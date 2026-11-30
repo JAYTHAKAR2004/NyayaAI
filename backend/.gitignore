@@ -1,7 +1,6 @@
-@(
-    ".venv/"
-    "__pycache__/"
-    "*.py[cod]"
-    ".env"
-    ".pytest_cache/"
-) | Set-Content backend/.gitignore
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+

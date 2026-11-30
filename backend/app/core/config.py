@@ -8,7 +8,9 @@ class Settings(BaseSettings):
     """Central configuration for the NyayaAI backend."""
 
     APP_NAME: str = "NyayaAI"
+
     APP_VERSION: str = "1.0.0"
+    DATABASE_URL: str
     ENVIRONMENT: str = "development"
 
     API_V1_PREFIX: str = "/api/v1"
