@@ -6,6 +6,9 @@ frontend/build/
 frontend/coverage/
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
+# IDE
+.idea/
+.vscode/
 
 # Python
 __pycache__/
@@ -15,6 +18,9 @@ __pycache__/
 venv/
 env/
 .pytest_cache/
+# Testing
+.pytest_cache/
+.coverage
 
 # Environment & secrets
 .env
