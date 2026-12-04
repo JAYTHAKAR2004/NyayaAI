@@ -1,0 +1,16 @@
+
+services:
+  chromadb:
+    image: ghcr.io/chroma-core/chroma:latest
+    container_name: nyayaai-chromadb
+    ports:
+      - "127.0.0.1:8002:8000"
+    environment:
+      IS_PERSISTENT: "TRUE"
+    volumes:
+      - nyayaai_chroma_data:/chroma/chroma
+    restart: unless-stopped
+
+volumes:
+  nyayaai_chroma_data:
+    name: nyayaai_chroma_data
