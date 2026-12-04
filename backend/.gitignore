@@ -1,6 +1,20 @@
-.env
+# Python environment
 .venv/
+venv/
+
+# Python cache
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Generated RAG data
+storage/
+data/legal_docs/
+
+# Hugging Face cache
+.cache/
