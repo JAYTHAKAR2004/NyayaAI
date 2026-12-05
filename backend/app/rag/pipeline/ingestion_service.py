@@ -1,11 +1,11 @@
 
 import json
+import time
 from pathlib import Path
 
 from app.rag.ingestion.loader import load_pdf
 from app.rag.ingestion.cleaner import clean_documents
 from app.rag.ingestion.chunker import LegalDocumentChunker
-
 from app.rag.retrieval.hybrid_retriever import HybridRetriever
 
 
@@ -13,130 +13,140 @@ class RAGIngestionService:
 
     def __init__(
         self,
-        host: str = "localhost",
-        port: int = 8002,
-        corpus_file: str = "storage/rag_corpus.jsonl"
+        host="localhost",
+        port=8002,
+        corpus_file="storage/rag_corpus.jsonl",
     ):
-        # Persistent local corpus used to rebuild BM25 after restart.
         self.corpus_file = Path(corpus_file)
-
-        self.corpus_file.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
+        self.corpus_file.parent.mkdir(parents=True, exist_ok=True)
 
         self.chunker = LegalDocumentChunker()
+        self.retriever = HybridRetriever(host=host, port=port)
 
-        # Connect to Docker-based ChromaDB.
-        self.retriever = HybridRetriever(
-            host=host,
-            port=port
-        )
+        # Recover the corpus from ChromaDB, which is the
+        # persistent source of truth for vector-indexed chunks.
+        self.corpus = self._recover_corpus_from_chroma()
 
-        # Load previously ingested chunks.
-        self.corpus = self._load_saved_corpus()
-
-        # Rebuild BM25 index from saved chunks after restart.
         if self.corpus:
+            self._save_corpus()
             self.retriever.bm25.index_documents(self.corpus)
             self.retriever.indexed = True
-
-    def _load_saved_corpus(self) -> list[dict]:
-        if not self.corpus_file.exists():
-            return []
-
-        documents = []
-
-        with self.corpus_file.open("r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    documents.append(json.loads(line))
-
-        return documents
+            print(f"BM25 restored with {len(self.corpus)} chunks.")
 
     def _save_corpus(self):
-        temporary_file = self.corpus_file.with_suffix(".tmp")
-
-        with temporary_file.open("w", encoding="utf-8") as file:
+        with self.corpus_file.open("w", encoding="utf-8") as file:
             for chunk in self.corpus:
-                file.write(
-                    json.dumps(chunk, ensure_ascii=False) + "\n"
-                )
+                file.write(json.dumps(chunk, ensure_ascii=False) + "\n")
 
-        temporary_file.replace(self.corpus_file)
+    def _recover_corpus_from_chroma(self):
+        print("Recovering existing chunks from ChromaDB...")
 
-    def ingest_pdf(self, file_path: str) -> dict:
-        print(f"Loading PDF: {file_path}")
+        stored = self.retriever.vector.vector_store.get(
+            include=["documents", "metadatas"]
+        )
 
-        # 1. Extract PDF text page by page.
+        ids = stored.get("ids", [])
+        documents = stored.get("documents", [])
+        metadatas = stored.get("metadatas", [])
+
+        recovered = []
+
+        for index, chroma_id in enumerate(ids):
+            content = documents[index]
+            metadata = metadatas[index] or {}
+
+            if not content:
+                continue
+
+            recovered.append({
+                "id": metadata.get("chunk_id", chroma_id),
+                "content": content,
+                "metadata": metadata,
+            })
+
+        print(f"Recovered {len(recovered)} chunks from ChromaDB.")
+        return recovered
+
+    def ingest_pdf(self, file_path):
+        print("\nLoading PDF...")
         raw_documents = load_pdf(file_path)
-
-        if not raw_documents:
-            raise ValueError(
-                "No extractable text found in the PDF. "
-                "The PDF may require OCR."
-            )
 
         print(f"Extracted pages: {len(raw_documents)}")
 
-        # 2. Clean extracted text.
         cleaned_documents = clean_documents(raw_documents)
-
-        if not cleaned_documents:
-            raise ValueError("No usable text found after cleaning.")
-
         print(f"Cleaned pages: {len(cleaned_documents)}")
 
-        # 3. Create legal document chunks.
         new_chunks = self.chunker.chunk_documents(cleaned_documents)
-
-        if not new_chunks:
-            raise ValueError("No chunks were generated.")
-
         print(f"Generated chunks: {len(new_chunks)}")
 
-        # 4. Avoid duplicate chunks using deterministic IDs.
-        existing_ids = {
-            chunk["id"] for chunk in self.corpus
-        }
+        existing_ids = {chunk["id"] for chunk in self.corpus}
 
         unique_chunks = [
             chunk for chunk in new_chunks
             if chunk["id"] not in existing_ids
         ]
 
-        if not unique_chunks:
-            return {
-                "status": "already_ingested",
-                "source": Path(file_path).name,
-                "pages_processed": len(cleaned_documents),
-                "new_chunks": 0,
-                "total_chunks": len(self.corpus)
-            }
+        print(f"Already indexed: {len(existing_ids)}")
+        print(f"New chunks to process: {len(unique_chunks)}")
 
-        # 5. Generate embeddings and store chunks in Docker ChromaDB.
-        self.retriever.vector.add_documents(unique_chunks)
+        batch_size = 20
+        total_batches = (
+            len(unique_chunks) + batch_size - 1
+        ) // batch_size
 
-        # 6. Update persistent local corpus.
-        self.corpus.extend(unique_chunks)
-        self._save_corpus()
+        added_count = 0
 
-        # 7. Rebuild BM25 over the complete corpus.
-        self.retriever.bm25.index_documents(self.corpus)
-        self.retriever.indexed = True
+        for batch_number, start in enumerate(
+            range(0, len(unique_chunks), batch_size),
+            start=1,
+        ):
+            batch = unique_chunks[start:start + batch_size]
+
+            print(
+                f"\nProcessing batch {batch_number}/{total_batches} "
+                f"({len(batch)} chunks)..."
+            )
+
+            # One outer batch at a time. If embedding fails,
+            # the already completed batches remain recoverable.
+            self.retriever.vector.add_documents(
+                batch,
+                batch_size=len(batch),
+                max_retries=1,
+            )
+
+            # Re-read ChromaDB after every successful batch.
+            # This also handles partial insertion safely.
+            self.corpus = self._recover_corpus_from_chroma()
+            self._save_corpus()
+
+            if self.corpus:
+                self.retriever.bm25.index_documents(self.corpus)
+                self.retriever.indexed = True
+
+            added_count += len(batch)
+
+            print(
+                f"Corpus checkpoint saved. "
+                f"ChromaDB currently contains {len(self.corpus)} chunks."
+            )
+
+            # Pace Gemini requests between batches.
+            if batch_number < total_batches:
+                time.sleep(32)
 
         return {
-            "status": "success",
-            "source": Path(file_path).name,
-            "pages_processed": len(cleaned_documents),
-            "new_chunks": len(unique_chunks),
-            "total_chunks": len(self.corpus)
+            "pdf": str(file_path),
+            "total_chunks_generated": len(new_chunks),
+            "chunks_added_this_run": added_count,
+            "total_chunks_in_chroma": len(self.corpus),
+            "corpus_file": str(self.corpus_file),
         }
 
-    def search(self, query: str, k: int = 5) -> list[dict]:
+    def search(self, query, k=5):
         if not self.retriever.indexed:
             raise RuntimeError(
-                "No corpus indexed. Ingest a PDF first."
+                "RAG index is not initialized. Ingest a document first."
             )
 
         return self.retriever.search(query, k=k)
