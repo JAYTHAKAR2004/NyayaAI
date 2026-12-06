@@ -103,17 +103,20 @@
 - **Duplicate Article Detections:** None
 - **Sequence Anomalies:** None
 - **Impossible Part Associations:** None
-- **Uncertain Detections / Boundaries (6):**
-  - Article `31D` (PDF pages 49–49, confidence=medium): glued_footnote_superscript_stripped
-  - Article `32A` (PDF pages 50–50, confidence=medium): glued_footnote_superscript_stripped
-  - Article `268A` (PDF pages 184–184, confidence=medium): glued_footnote_superscript_stripped
-  - Article `329A` (PDF pages 219–219, confidence=medium): glued_footnote_superscript_stripped
-  - Article `330A` (PDF pages 221–221, confidence=medium): ascii_dot_hyphen_delimiter
-  - Article `359A` (PDF pages 248–248, confidence=medium): glued_footnote_superscript_stripped
-- **Rejected Ambiguous Candidates Logged for Review:** 2
-  - PDF Page 88 (`3`, out_of_sequence_numbered_clause_after_art_124): `3. The first proviso was omitted by s. 2, ibid. The proviso was as under:—`
-  - PDF Page 187 (`4`, out_of_sequence_numbered_clause_after_art_272): `4. (w.e.f. 9-6-2000).`
-- **Footnote-Zone Candidates Flagged:** 699
+- **Uncertain Detections / Boundaries (0):**
+  - None
+- **Verified Manual-Review Accepted Articles (6):**
+  - Article `31D` (PDF page 49, glued_footnote_superscript_stripped): Verified against PDF p.49: prefix '731D' has footnote marker 7; Art. 31D omitted by Constitution (Forty-third Amendment) Act, 1977, s. 2.
+  - Article `32A` (PDF page 50, glued_footnote_superscript_stripped): Verified against PDF p.50: prefix '132A' has footnote marker 1; Art. 32A omitted by Constitution (Forty-third Amendment) Act, 1977, s. 3.
+  - Article `268A` (PDF page 184, glued_footnote_superscript_stripped): Verified against PDF p.184: prefix '4268A' has footnote marker 4; Art. 268A omitted by Constitution (One Hundred and First Amendment) Act, 2016, s. 7.
+  - Article `329A` (PDF page 219, glued_footnote_superscript_stripped): Verified against PDF p.219: prefix '3329A' has footnote marker 3; Art. 329A omitted by Constitution (Forty-fourth Amendment) Act, 1978, s. 36.
+  - Article `330A` (PDF page 221, ascii_dot_hyphen_delimiter): Verified against PDF p.221: prefix '1[330A' has footnote marker 1; uses ASCII '.-' delimiter; active Art. 330A inserted by 106th Amendment Act, 2023.
+  - Article `359A` (PDF page 248, glued_footnote_superscript_stripped): Verified against PDF p.248: prefix '3359A' has footnote marker 3; Art. 359A omitted by Constitution (Sixty-third Amendment) Act, 1989, s. 3.
+- **Verified Manual-Review Rejected Candidates (2):**
+  - PDF Page 88 (candidate `3`): Verified against PDF p.88: '3. The first proviso was omitted by s. 2, ibid.' is a footnote explaining the omitted proviso to Article 124, not an Article.
+  - PDF Page 187 (candidate `4`): Verified against PDF p.187: '4. (w.e.f. 9-6-2000).' is a continuation line of the amendment footnote for omitted Article 272, not an Article.
+- **Unverified Rejected Ambiguous Candidates:** 0
+- **Footnote-Zone Review Candidates (Main Constitution):** 470 (All regions footnote-zone lines: 698)
 - **Total Rows in `manual_review_candidates.csv`:** 478
 
 - **Total Chapters Extracted:** 23

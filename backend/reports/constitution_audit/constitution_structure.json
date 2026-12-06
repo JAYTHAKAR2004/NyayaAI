@@ -1,7 +1,7 @@
 {
   "metadata": {
     "source_pdf": "data\\legal_docs\\constitution.pdf",
-    "generated_at_utc": "2026-12-06T06:14:16.148297+00:00",
+    "generated_at_utc": "2026-12-06T08:03:33.359373+00:00",
     "total_pages": 402
   },
   "regions": [
@@ -1400,6 +1400,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1. Name and territory of the Union.—(1) India, that is Bharat,"
     },
     {
@@ -1428,6 +1431,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2. Admission or establishment of new States.—Parliament may"
     },
     {
@@ -1451,11 +1457,14 @@
       "is_substituted": false,
       "footnote_marker": "3",
       "has_leading_bracket": true,
-      "omission_evidence": "Omitted by the Constitution (Thirty-sixth Amendment) Act, 1975, s. 5 (w.e.f. 26-4-1975).] 3. Formation of new States and alteration of areas,",
+      "omission_evidence": "Omitted by the Constitution (Thirty-sixth Amendment) Act, 1975, s. 5 (w.e.f. 26-4-1975).]",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[2A. [Sikkim to be associated with the Union.].—Omitted by the"
     },
     {
@@ -1485,6 +1494,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3. Formation of new States and alteration of areas,"
     },
     {
@@ -1513,6 +1525,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4. Laws made under articles 2 and 3 to provide for the"
     },
     {
@@ -1541,6 +1556,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "5. Citizenship at the commencement of the Constitution.—At the"
     },
     {
@@ -1569,6 +1587,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "6. Rights of citizenship of certain persons who have migrated to"
     },
     {
@@ -1598,6 +1619,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "7. Rights of citizenship of certain migrants to Pakistan.—"
     },
     {
@@ -1626,6 +1650,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "8. Rights of citizenship of certain persons of Indian origin residing"
     },
     {
@@ -1654,6 +1681,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "9. Persons voluntarily acquiring citizenship of a foreign State not to"
     },
     {
@@ -1682,6 +1712,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "10. Continuance of the rights of citizenship.—Every person who is or"
     },
     {
@@ -1710,6 +1743,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "11. Parliament to regulate the right of citizenship by law.—Nothing"
     },
     {
@@ -1738,6 +1774,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "12. Definition.—In this Part, unless the context otherwise requires, “the"
     },
     {
@@ -1766,6 +1805,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "13. Laws inconsistent with or in derogation of the fundamental"
     },
     {
@@ -1794,6 +1836,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "14. Equality before law.—The State shall not deny to any person"
     },
     {
@@ -1824,6 +1869,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "15. Prohibition of discrimination on grounds of religion, race, caste,"
     },
     {
@@ -1853,6 +1901,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "16. Equality of opportunity in matters of public employment.—(1)"
     },
     {
@@ -1881,6 +1932,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "17. Abolition of Untouchability.—“Untouchability” is abolished and its"
     },
     {
@@ -1909,6 +1963,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "18. Abolition of titles.—(1) No title, not being a military or academic"
     },
     {
@@ -1939,6 +1996,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "19. Protection of certain rights regarding freedom of speech, etc.—"
     },
     {
@@ -1967,6 +2027,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "20. Protection in respect of conviction for offences.—(1) No person"
     },
     {
@@ -1995,6 +2058,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "21. Protection of life and personal liberty.—No person shall be"
     },
     {
@@ -2023,6 +2089,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[21A. Right to education.—The State shall provide free and"
     },
     {
@@ -2053,6 +2122,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "22. Protection against arrest and detention in certain cases.—(1) No"
     },
     {
@@ -2081,6 +2153,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "23. Prohibition of traffic in human beings and forced labour.—(1)"
     },
     {
@@ -2109,6 +2184,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "24. Prohibition of employment of children in factories, etc.—No child"
     },
     {
@@ -2137,6 +2215,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "25. Freedom of conscience and free profession, practice and"
     },
     {
@@ -2166,6 +2247,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "26. Freedom to manage religious affairs.—Subject to public order,"
     },
     {
@@ -2194,6 +2278,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "27. Freedom as to payment of taxes for promotion of any particular"
     },
     {
@@ -2222,6 +2309,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "28. Freedom as to attendance at religious instruction or religious"
     },
     {
@@ -2250,6 +2340,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "29. Protection of interests of minorities.—(1) Any section of the"
     },
     {
@@ -2279,6 +2372,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "30. Right of minorities to establish and administer educational"
     },
     {
@@ -2307,6 +2403,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "31. [Compulsory acquisition of property.].—Omitted by the Constitution"
     },
     {
@@ -2337,6 +2436,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[31A. Saving of laws providing for acquisition of estates, etc.—"
     },
     {
@@ -2365,6 +2467,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[31B. Validation of certain Acts and Regulations.—Without"
     },
     {
@@ -2393,6 +2498,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[31C. Saving of laws giving effect to certain directive principles.—"
     },
     {
@@ -2418,11 +2526,14 @@
       "has_leading_bracket": false,
       "omission_evidence": "Omitted by the Constitution (Forty-third Amendment) Act,1977, s. 2 (w.e.f.13-4-1978).",
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "glued_footnote_superscript_stripped"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.49: prefix '731D' has footnote marker 7; Art. 31D omitted by Constitution (Forty-third Amendment) Act, 1977, s. 2.",
       "raw_heading": "731D. [Saving of laws in respect of anti-national activities.].—Omitted"
     },
     {
@@ -2451,6 +2562,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "32. Remedies for enforcement of rights conferred by this Part.—(1)"
     },
     {
@@ -2476,11 +2590,14 @@
       "has_leading_bracket": false,
       "omission_evidence": "Omitted by the Constitution (Forty-third Amendment) Act, 1977, s. 3 (w.e.f. 13-4-1978).",
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "glued_footnote_superscript_stripped"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.50: prefix '132A' has footnote marker 1; Art. 32A omitted by Constitution (Forty-third Amendment) Act, 1977, s. 3.",
       "raw_heading": "132A. [Constitutional validity of State laws not to be considered in"
     },
     {
@@ -2509,6 +2626,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[33. Power of Parliament to modify the rights conferred by this Part"
     },
     {
@@ -2537,6 +2657,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "34. Restriction on rights conferred by this Part while martial law is"
     },
     {
@@ -2565,6 +2688,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "35. Legislation to give effect to the provisions of this Part.—"
     },
     {
@@ -2593,6 +2719,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "36. Definition.—In this Part, unless the context otherwise requires, “the"
     },
     {
@@ -2621,6 +2750,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "37. Application of the principles contained in this Part.—The"
     },
     {
@@ -2649,6 +2781,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "38. State to secure a social order for the promotion of welfare of the"
     },
     {
@@ -2678,6 +2813,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "39. Certain principles of policy to be followed by the State.—The"
     },
     {
@@ -2706,6 +2844,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[39A. Equal justice and free legal aid.—The State shall secure that the"
     },
     {
@@ -2734,6 +2875,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "40. Organisation of village panchayats.—The State shall take steps to"
     },
     {
@@ -2762,6 +2906,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "41. Right to work, to education and to public assistance in certain"
     },
     {
@@ -2790,6 +2937,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "42. Provision for just and humane conditions of work and maternity"
     },
     {
@@ -2818,6 +2968,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "43. Living wage, etc., for workers.—The State shall endeavour to"
     },
     {
@@ -2846,6 +2999,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[43A. Participation of workers in management of industries.—The"
     },
     {
@@ -2874,6 +3030,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[43B. Promotion of co-operative societies.—The State shall endeavour"
     },
     {
@@ -2902,6 +3061,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "44. Uniform civil code for the citizens.—The State shall endeavour to"
     },
     {
@@ -2930,6 +3092,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[45. Provision for early childhood care and education to children"
     },
     {
@@ -2958,6 +3123,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "46. Promotion of educational and economic interests of Scheduled"
     },
     {
@@ -2986,6 +3154,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "47. Duty of the State to raise the level of nutrition and the standard"
     },
     {
@@ -3014,6 +3185,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "48. Organisation of agriculture and animal husbandry.—The State"
     },
     {
@@ -3042,6 +3216,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[48A. Protection and improvement of environment and"
     },
     {
@@ -3070,6 +3247,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "49. Protection of monuments and places and objects of national"
     },
     {
@@ -3098,6 +3278,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "50. Separation of judiciary from executive.—The State shall take steps"
     },
     {
@@ -3126,6 +3309,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "51. Promotion of international peace and security.—The State shall"
     },
     {
@@ -3154,6 +3340,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "51A. Fundamental duties.—It shall be the duty of every citizen of"
     },
     {
@@ -3182,6 +3371,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "52. The President of India.—There shall be a President of India."
     },
     {
@@ -3210,6 +3402,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "53. Executive power of the Union.—(1) The executive power of the Union"
     },
     {
@@ -3238,6 +3433,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "54. Election of President.—The President shall be elected by the"
     },
     {
@@ -3267,6 +3465,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "55. Manner of election of President.—(1) As far as practicable, there"
     },
     {
@@ -3295,6 +3496,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "56. Term of office of President.—(1) The President shall hold office for"
     },
     {
@@ -3323,6 +3527,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "57. Eligibility for re-election.—A person who holds, or who has held,"
     },
     {
@@ -3351,6 +3558,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "58. Qualifications for election as President.—(1) No person shall be"
     },
     {
@@ -3379,6 +3589,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "59. Conditions of President's office.—(1) The President shall not be a"
     },
     {
@@ -3408,6 +3621,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "60. Oath or affirmation by the President.—Every President and every"
     },
     {
@@ -3436,6 +3652,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "61. Procedure for impeachment of the President.—(1) When a"
     },
     {
@@ -3464,6 +3683,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "62. Time of holding election to fill vacancy in the office of President"
     },
     {
@@ -3492,6 +3714,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "63. The Vice-President of India.—There shall be a Vice-President of India."
     },
     {
@@ -3521,6 +3746,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "64. The Vice-President to be ex officio Chairman of the Council of"
     },
     {
@@ -3549,6 +3777,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "65. The Vice-President to act as President or to discharge his"
     },
     {
@@ -3578,6 +3809,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "66. Election of Vice-President.—(1) The Vice-President shall be"
     },
     {
@@ -3606,6 +3840,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "67. Term of office of Vice-President.—The Vice-President shall hold"
     },
     {
@@ -3634,6 +3871,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "68. Time of holding election to fill vacancy in the office of Vice-"
     },
     {
@@ -3663,6 +3903,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "69. Oath or affirmation by the Vice-President.—Every Vice-"
     },
     {
@@ -3691,6 +3934,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "70. Discharge of President's functions in other contingencies.—"
     },
     {
@@ -3719,6 +3965,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[71. Matters relating to, or connected with, the election of a"
     },
     {
@@ -3748,6 +3997,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "72. Power of President to grant pardons, etc., and to suspend, remit"
     },
     {
@@ -3776,6 +4028,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "73. Extent of executive power of the Union.—(1) Subject to the"
     },
     {
@@ -3804,6 +4059,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "74. Council of Ministers to aid and advise President.—1[(1) There shall"
     },
     {
@@ -3833,6 +4091,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "75. Other provisions as to Ministers.—(1) The Prime Minister shall be"
     },
     {
@@ -3861,6 +4122,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "76. Attorney-General for India.—(1) The President shall appoint a"
     },
     {
@@ -3889,6 +4153,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "77. Conduct of business of the Government of India.—(1) All"
     },
     {
@@ -3917,6 +4184,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "78. Duties of Prime Minister as respects the furnishing of information"
     },
     {
@@ -3945,6 +4215,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "79. Constitution of Parliament.—There shall be a Parliament for the"
     },
     {
@@ -3974,6 +4247,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "80. Composition of the Council of States.—(1) 1[2*** The Council of"
     },
     {
@@ -4003,6 +4279,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[81. Composition of the House of the People.—(1) 4[Subject to the"
     },
     {
@@ -4032,6 +4311,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "82. Readjustment after each census.—Upon the completion of each"
     },
     {
@@ -4060,6 +4342,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "83. Duration of Houses of Parliament.—(1) The Council of States"
     },
     {
@@ -4088,6 +4373,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "84. Qualification for membership of Parliament.—A person shall not"
     },
     {
@@ -4116,6 +4404,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[85. Sessions of Parliament, prorogation and dissolution.—(1) The"
     },
     {
@@ -4144,6 +4435,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "86. Right of President to address and send messages to Houses.—(1)"
     },
     {
@@ -4172,6 +4466,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "87. Special address by the President.—(1) At the commencement of"
     },
     {
@@ -4200,6 +4497,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "88. Rights of Ministers and Attorney-General as respects Houses.—"
     },
     {
@@ -4228,6 +4528,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "89. The Chairman and Deputy Chairman of the Council of States.—(1)"
     },
     {
@@ -4256,6 +4559,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "90. Vacation and resignation of, and removal from, the office of"
     },
     {
@@ -4284,6 +4590,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "91. Power of the Deputy Chairman or other person to perform the"
     },
     {
@@ -4313,6 +4622,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "92. The Chairman or the Deputy Chairman not to preside while a"
     },
     {
@@ -4341,6 +4653,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "93. The Speaker and Deputy Speaker of the House of the People.—"
     },
     {
@@ -4369,6 +4684,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "94. Vacation and resignation of, and removal from, the offices of"
     },
     {
@@ -4397,6 +4715,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "95. Power of the Deputy Speaker or other person to perform the"
     },
     {
@@ -4425,6 +4746,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "96. The Speaker or the Deputy Speaker not to preside while a"
     },
     {
@@ -4453,6 +4777,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "97. Salaries and allowances of the Chairman and Deputy Chairman"
     },
     {
@@ -4481,6 +4808,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "98. Secretariat of Parliament.—(1) Each House of Parliament shall"
     },
     {
@@ -4509,6 +4839,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "99. Oath or affirmation by members.—Every member of either House"
     },
     {
@@ -4537,6 +4870,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "100. Voting in Houses, power of Houses to act notwithstanding"
     },
     {
@@ -4566,6 +4902,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "101. Vacation of seats.— (1) No person shall be a member of both"
     },
     {
@@ -4594,6 +4933,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "102. Disqualifications for membership.—(1) A person shall be"
     },
     {
@@ -4623,6 +4965,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[103. Decision on questions as to disqualifications of members.—"
     },
     {
@@ -4651,6 +4996,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "104. Penalty for sitting and voting before making oath or affirmation"
     },
     {
@@ -4680,6 +5028,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "105. Powers, privileges, etc., of the Houses of Parliament and of the"
     },
     {
@@ -4708,6 +5059,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "106. Salaries and allowances of members.—Members of either House"
     },
     {
@@ -4736,6 +5090,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "107. Provisions as to introduction and passing of Bills.—(1) Subject"
     },
     {
@@ -4765,6 +5122,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "108. Joint sitting of both Houses in certain cases.—(1) If after a Bill"
     },
     {
@@ -4794,6 +5154,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "109. Special procedure in respect of Money Bills.—(1) A Money Bill"
     },
     {
@@ -4823,6 +5186,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "110. Definition of “Money Bills”.—(1) For the purposes of this"
     },
     {
@@ -4851,6 +5217,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "111. Assent to Bills.—When a Bill has been passed by the Houses of"
     },
     {
@@ -4880,6 +5249,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "112. Annual financial statement.—(1) The President shall in respect of"
     },
     {
@@ -4909,6 +5281,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "113. Procedure in Parliament with respect to estimates.—(1) So"
     },
     {
@@ -4937,6 +5312,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "114. Appropriation Bills.—(1) As soon as may be after the grants under"
     },
     {
@@ -4966,6 +5344,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "115. Supplementary, additional or excess grants.—(1) The President"
     },
     {
@@ -4994,6 +5375,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "116. Votes on account, votes of credit and exceptional"
     },
     {
@@ -5023,6 +5407,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "117. Special provisions as to financial Bills.—(1) A Bill or amendment"
     },
     {
@@ -5051,6 +5438,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "118. Rules of procedure.—(1) Each House of Parliament may make"
     },
     {
@@ -5079,6 +5469,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "119. Regulation by law of procedure in Parliament in relation to"
     },
     {
@@ -5107,6 +5500,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "120. Language to be used in Parliament.—(1) Notwithstanding"
     },
     {
@@ -5135,6 +5531,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "121. Restriction on discussion in Parliament.—No discussion shall"
     },
     {
@@ -5163,6 +5562,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "122. Courts not to inquire into proceedings of Parliament.—(1) The"
     },
     {
@@ -5192,6 +5594,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "123. Power of President to promulgate Ordinances during recess of"
     },
     {
@@ -5221,6 +5626,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "124. Establishment and constitution of the Supreme Court.—(1)"
     },
     {
@@ -5250,6 +5658,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[124A. National Judicial Appointments Commission.—(1) There"
     },
     {
@@ -5278,6 +5689,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "124B. Functions of Commission.––It shall be the duty of the National"
     },
     {
@@ -5306,6 +5720,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "124C. Power of Parliament to make law.––Parliament may, by law,"
     },
     {
@@ -5335,6 +5752,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "125. Salaries, etc., of Judges.— 1[(1) There shall be paid to the Judges"
     },
     {
@@ -5363,6 +5783,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "126. Appointment of acting Chief Justice.—When the office of Chief"
     },
     {
@@ -5391,6 +5814,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "127. Appointment of ad hoc Judges.—(1) If at any time there should"
     },
     {
@@ -5420,6 +5846,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "128. Attendance of retired Judges at sittings of the Supreme"
     },
     {
@@ -5448,6 +5877,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "129. Supreme Court to be a court of record.—The Supreme Court"
     },
     {
@@ -5476,6 +5908,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "130. Seat of Supreme Court.—The Supreme Court shall sit in Delhi or"
     },
     {
@@ -5504,6 +5939,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "131. Original jurisdiction of the Supreme Court.—Subject to the"
     },
     {
@@ -5532,6 +5970,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[131A. Exclusive jurisdiction of the Supreme Court in regard to"
     },
     {
@@ -5561,6 +6002,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "132. Appellate jurisdiction of the Supreme Court in appeals from"
     },
     {
@@ -5589,6 +6033,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "133. Appellate jurisdiction of the Supreme Court in appeals from"
     },
     {
@@ -5618,6 +6065,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "134. Appellate jurisdiction of the Supreme Court in regard to"
     },
     {
@@ -5646,6 +6096,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[134A. Certificate for appeal to the Supreme Court.—Every High"
     },
     {
@@ -5674,6 +6127,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "135. Jurisdiction and powers of the Federal Court under existing"
     },
     {
@@ -5702,6 +6158,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "136. Special leave to appeal by the Supreme Court.—(1)"
     },
     {
@@ -5730,6 +6189,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "137. Review of judgments or orders by the Supreme Court.—Subject"
     },
     {
@@ -5758,6 +6220,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "138. Enlargement of the jurisdiction of the Supreme Court.—(1) The"
     },
     {
@@ -5786,6 +6251,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "139. Conferment on the Supreme Court of powers to issue certain"
     },
     {
@@ -5814,6 +6282,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[139A. Transfer of certain cases.—2[(1) Where cases involving the"
     },
     {
@@ -5842,6 +6313,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "140. Ancillary powers of the Supreme Court.—Parliament may by"
     },
     {
@@ -5870,6 +6344,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "141. Law declared by Supreme Court to be binding on all courts.—"
     },
     {
@@ -5898,6 +6375,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "142. Enforcement of decrees and orders of the Supreme Court and"
     },
     {
@@ -5926,6 +6406,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "143. Power of the President to consult the Supreme Court.—(1) If at"
     },
     {
@@ -5954,6 +6437,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "144. Civil and judicial authorities to act in aid of the Supreme"
     },
     {
@@ -5982,6 +6468,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[144A. [Special provisions as to disposal of questions relating to"
     },
     {
@@ -6012,6 +6501,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "145. Rules of Court, etc.—(1) Subject to the provisions of any law"
     },
     {
@@ -6040,6 +6532,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "146. Officers and servants and the expenses of the Supreme Court.—"
     },
     {
@@ -6068,6 +6563,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "147. Interpretation.—In this Chapter and in Chapter V of Part VI,"
     },
     {
@@ -6096,6 +6594,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "148. Comptroller and Auditor-General of India.—(1) There shall be a"
     },
     {
@@ -6124,6 +6625,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "149. Duties and powers of the Comptroller and Auditor-General.—"
     },
     {
@@ -6152,6 +6656,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[150. Form of accounts of the Union and of the States.—The"
     },
     {
@@ -6180,6 +6687,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "151. Audit reports.—(1) The reports of the Comptroller and Auditor-"
     },
     {
@@ -6208,6 +6718,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "152. Definition.—In this Part, unless the context otherwise requires, the"
     },
     {
@@ -6236,6 +6749,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "153. Governors of States.—There shall be a Governor for each State:"
     },
     {
@@ -6264,6 +6780,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "154. Executive power of State.—(1) The executive power of the State"
     },
     {
@@ -6292,6 +6811,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "155. Appointment of Governor.—The Governor of a State shall be"
     },
     {
@@ -6321,6 +6843,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "156. Term of office of Governor.—(1) The Governor shall hold office"
     },
     {
@@ -6349,6 +6874,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "157. Qualifications for appointment as Governor.—No person shall"
     },
     {
@@ -6377,6 +6905,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "158. Conditions of Governor's office.—(1) The Governor shall not be a"
     },
     {
@@ -6405,6 +6936,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "159. Oath or affirmation by the Governor.—Every Governor and"
     },
     {
@@ -6433,6 +6967,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "160. Discharge of the functions of the Governor in certain"
     },
     {
@@ -6461,6 +6998,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "161. Power of Governor to grant pardons, etc., and to suspend, remit"
     },
     {
@@ -6489,6 +7029,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "162. Extent of executive power of State.—Subject to the provisions of"
     },
     {
@@ -6517,6 +7060,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "163. Council of Ministers to aid and advise Governor.—(1) There shall"
     },
     {
@@ -6547,6 +7093,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "164. Other provisions as to Ministers.—(1) The Chief Minister shall"
     },
     {
@@ -6575,6 +7124,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "165. Advocate-General for the State.—(1) The Governor of each State"
     },
     {
@@ -6604,6 +7156,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "166. Conduct of Business of the Government of a State.—(1) All"
     },
     {
@@ -6632,6 +7187,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "167. Duties of Chief Minister as respects the furnishing of"
     },
     {
@@ -6661,6 +7219,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "168. Constitution of Legislatures in States.—(1) For every State there"
     },
     {
@@ -6689,6 +7250,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "169. Abolition or creation of Legislative Councils in States.—(1)"
     },
     {
@@ -6719,6 +7283,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[170. Composition of the Legislative Assemblies.—(1) Subject to the"
     },
     {
@@ -6748,6 +7315,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "171. Composition of the Legislative Councils.—(1) The total number"
     },
     {
@@ -6776,6 +7346,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "172. Duration of State Legislatures.—(1) Every Legislative Assembly"
     },
     {
@@ -6805,6 +7378,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "173. Qualification for membership of the State Legislature.—A"
     },
     {
@@ -6833,6 +7409,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[174. Sessions of the State Legislature, prorogation and"
     },
     {
@@ -6861,6 +7440,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "175. Right of Governor to address and send messages to the House"
     },
     {
@@ -6889,6 +7471,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "176. Special address by the Governor.—(1) At the commencement of"
     },
     {
@@ -6917,6 +7502,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "177. Rights of Ministers and Advocate-General as respects the"
     },
     {
@@ -6945,6 +7533,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "178. The Speaker and Deputy Speaker of the Legislative"
     },
     {
@@ -6973,6 +7564,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "179. Vacation and resignation of, and removal from, the offices of"
     },
     {
@@ -7001,6 +7595,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "180. Power of the Deputy Speaker or other person to perform the"
     },
     {
@@ -7029,6 +7626,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "181. The Speaker or the Deputy Speaker not to preside while a"
     },
     {
@@ -7057,6 +7657,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "182. The Chairman and Deputy Chairman of the Legislative"
     },
     {
@@ -7085,6 +7688,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "183. Vacation and resignation of, and removal from, the offices of"
     },
     {
@@ -7114,6 +7720,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "184. Power of the Deputy Chairman or other person to perform the"
     },
     {
@@ -7142,6 +7751,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "185. The Chairman or the Deputy Chairman not to preside while a"
     },
     {
@@ -7170,6 +7782,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "186. Salaries and allowances of the Speaker and Deputy Speaker"
     },
     {
@@ -7199,6 +7814,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "187. Secretariat of State Legislature.—(1) The House or each House"
     },
     {
@@ -7227,6 +7845,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "188. Oath or affirmation by members.—Every member of the"
     },
     {
@@ -7255,6 +7876,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "189. Voting in Houses, power of Houses to act notwithstanding"
     },
     {
@@ -7283,6 +7907,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "190. Vacation of seats.—(1) No person shall be a member of both"
     },
     {
@@ -7311,6 +7938,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "191. Disqualifications for membership.—(1) A person shall be"
     },
     {
@@ -7340,6 +7970,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[192. Decision on questions as to disqualifications of members.—(1)"
     },
     {
@@ -7368,6 +8001,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "193. Penalty for sitting and voting before making oath or affirmation"
     },
     {
@@ -7397,6 +8033,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "194. Powers, privileges, etc., of the Houses of Legislatures and of the"
     },
     {
@@ -7425,6 +8064,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "195. Salaries and allowances of members.—Members of the"
     },
     {
@@ -7453,6 +8095,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "196. Provisions as to introduction and passing of Bills.—(1) Subject"
     },
     {
@@ -7482,6 +8127,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "197. Restriction on powers of Legislative Council as to Bills other"
     },
     {
@@ -7511,6 +8159,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "198. Special procedure in respect of Money Bills.—(1) A Money Bill"
     },
     {
@@ -7540,6 +8191,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "199. Definition of “Money Bills”.—(1) For the purposes of this"
     },
     {
@@ -7568,6 +8222,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "200. Assent to Bills.—When a Bill has been passed by the Legislative"
     },
     {
@@ -7597,6 +8254,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "201. Bills reserved for consideration.—When a Bill is reserved by a"
     },
     {
@@ -7625,6 +8285,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "202. Annual financial statement.—(1) The Governor shall in respect of"
     },
     {
@@ -7654,6 +8317,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "203. Procedure in Legislature with respect to estimates.—(1) So"
     },
     {
@@ -7682,6 +8348,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "204. Appropriation Bills.—(1) As soon as may be after the grants under"
     },
     {
@@ -7711,6 +8380,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "205. Supplementary, additional or excess grants.—(1) The Governor"
     },
     {
@@ -7740,6 +8412,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "206. Votes on account, votes of credit and exceptional grants.—"
     },
     {
@@ -7768,6 +8443,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "207. Special provisions as to financial Bills.—(1) A Bill or amendment"
     },
     {
@@ -7797,6 +8475,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "208. Rules of procedure.—(1) A House of the Legislature of a State"
     },
     {
@@ -7825,6 +8506,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "209. Regulation by law of procedure in the Legislature of the State in"
     },
     {
@@ -7854,6 +8538,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "210. Language to be used in the Legislature.—(1) Notwithstanding"
     },
     {
@@ -7882,6 +8569,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "211. Restriction on discussion in the Legislature.—No discussion"
     },
     {
@@ -7910,6 +8600,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "212. Courts not to inquire into proceedings of the Legislature.—(1)"
     },
     {
@@ -7940,6 +8633,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "213. Power of Governor to promulgate Ordinances during recess of"
     },
     {
@@ -7968,6 +8664,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "214. High Courts for States.—1*** There shall be a High Court for each"
     },
     {
@@ -7996,6 +8695,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "215. High Courts to be courts of record.—Every High Court shall be a"
     },
     {
@@ -8024,6 +8726,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "216. Constitution of High Courts.—Every High Court shall consist of a"
     },
     {
@@ -8054,6 +8759,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "217. Appointment and conditions of the office of a Judge of a High"
     },
     {
@@ -8082,6 +8790,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "218. Application of certain provisions relating to Supreme Court to"
     },
     {
@@ -8110,6 +8821,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "219. Oath or affirmation by Judges of High Courts.—Every person"
     },
     {
@@ -8138,6 +8852,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[220. Restriction on practice after being a permanent Judge.—No"
     },
     {
@@ -8167,6 +8884,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "221. Salaries, etc., of Judges.—5[(1) There shall be paid to the Judges"
     },
     {
@@ -8195,6 +8915,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "222. Transfer of a Judge from one High Court to another.—(1) The"
     },
     {
@@ -8223,6 +8946,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "223. Appointment of acting Chief Justice.—When the office of Chief"
     },
     {
@@ -8252,6 +8978,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[224. Appointment of additional and acting Judges.—(1) If by"
     },
     {
@@ -8280,6 +9009,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[224A. Appointment of retired Judges at sittings of High Courts.—"
     },
     {
@@ -8308,6 +9040,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "225. Jurisdiction of existing High Courts.—Subject to the provisions"
     },
     {
@@ -8337,6 +9072,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[226. Power of High Courts to issue certain writs.—(1)"
     },
     {
@@ -8365,6 +9103,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[226A. Constitutional validity of Central laws not to be considered in"
     },
     {
@@ -8394,6 +9135,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "227. Power of superintendence over all courts by the High Court.—"
     },
     {
@@ -8422,6 +9166,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "228. Transfer of certain cases to High Court.—If the High Court is"
     },
     {
@@ -8450,6 +9197,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[228A. Special provisions as to disposal of questions relating to"
     },
     {
@@ -8478,6 +9228,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "229. Officers and servants and the expenses of High Courts.—(1)"
     },
     {
@@ -8507,6 +9260,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[230. Extension of jurisdiction of High Courts to Union"
     },
     {
@@ -8535,6 +9291,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "231. Establishment of a common High Court for two or more"
     },
     {
@@ -8563,6 +9322,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "[232. Interpretation.—Articles 230, 231 and 232 subs. by articles 230"
     },
     {
@@ -8592,6 +9354,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "233. Appointment of district judges.—(1) Appointments of persons to"
     },
     {
@@ -8620,6 +9385,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[233A. Validation of appointments of, and judgments, etc.,"
     },
     {
@@ -8648,6 +9416,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "234. Recruitment of persons other than district judges to the judicial"
     },
     {
@@ -8676,6 +9447,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "235. Control over subordinate courts.—The control over district"
     },
     {
@@ -8704,6 +9478,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "236. Interpretation.—In this Chapter—"
     },
     {
@@ -8733,6 +9510,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "237. Application of the provisions of this Chapter to certain class or"
     },
     {
@@ -8761,6 +9541,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[239. Administration of Union territories.—(1) Save as otherwise"
     },
     {
@@ -8790,6 +9573,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3*[239A. Creation of local Legislatures or Council of Ministers or"
     },
     {
@@ -8820,6 +9606,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[239AA. Special provisions with respect to Delhi.—(1) As from the"
     },
     {
@@ -8849,6 +9638,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "239AB. Provision in case of failure of constitutional machinery.—If"
     },
     {
@@ -8878,6 +9670,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[239B. Power of administrator to promulgate Ordinances during"
     },
     {
@@ -8907,6 +9702,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[240. Power of President to make regulations for certain Union"
     },
     {
@@ -8935,6 +9733,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "241. High Courts for Union territories.—(1) Parliament may by law"
     },
     {
@@ -8963,6 +9764,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "242. [Coorg.].—Omitted by the Constitution (Seventh Amendment) Act,"
     },
     {
@@ -8991,6 +9795,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243. Definitions.—In this Part, unless the context otherwise requires,—"
     },
     {
@@ -9019,6 +9826,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243A. Gram Sabha.—A Gram Sabha may exercise such powers and"
     },
     {
@@ -9047,6 +9857,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243B. Constitution of Panchayats.—(1) There shall be constituted in"
     },
     {
@@ -9076,6 +9889,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243C. Composition of Panchayats.—(1) Subject to the provisions of"
     },
     {
@@ -9104,6 +9920,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243D. Reservation of seats.—(1) Seats shall be reserved for—"
     },
     {
@@ -9132,6 +9951,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243E. Duration of Panchayats, etc.—(1) Every Panchayat, unless"
     },
     {
@@ -9160,6 +9982,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243F. Disqualifications for membership.— (1) A person shall be"
     },
     {
@@ -9188,6 +10013,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243G. Powers, authority and responsibilities of Panchayats.—"
     },
     {
@@ -9216,6 +10044,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243H. Powers to impose taxes by, and Funds of, the Panchayats.—"
     },
     {
@@ -9245,6 +10076,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243I. Constitution of Finance Commission to review financial"
     },
     {
@@ -9273,6 +10107,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243J. Audit of accounts of Panchayats.—The Legislature of a State"
     },
     {
@@ -9302,6 +10139,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243K. Elections to the Panchayats.—(1) The superintendence,"
     },
     {
@@ -9330,6 +10170,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243L. Application to Union territories.—The provisions of this Part"
     },
     {
@@ -9359,6 +10202,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243M. Part not to apply to certain areas.—(1) Nothing in this Part"
     },
     {
@@ -9387,6 +10233,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243N. Continuance of existing laws and Panchayats.—"
     },
     {
@@ -9415,6 +10264,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243O. Bar to interference by courts in electoral matters.—"
     },
     {
@@ -9443,6 +10295,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243P. Definitions.—In this Part, unless the context otherwise"
     },
     {
@@ -9472,6 +10327,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243Q. Constitution of Municipalities.—(1) There shall be constituted"
     },
     {
@@ -9500,6 +10358,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243R. Composition of Municipalities.—(1) Save as provided in"
     },
     {
@@ -9528,6 +10389,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243S. Constitution and composition of Wards Committees, etc.—(1)"
     },
     {
@@ -9557,6 +10421,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243T. Reservation of seats.—(1) Seats shall be reserved for the"
     },
     {
@@ -9585,6 +10452,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243U. Duration of Municipalities, etc.—(1) Every Municipality, unless"
     },
     {
@@ -9613,6 +10483,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243V. Disqualifications for membership.—(1) A person shall be"
     },
     {
@@ -9641,6 +10514,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243W. Powers, authority and responsibilities of Municipalities,"
     },
     {
@@ -9670,6 +10546,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243X. Power to impose taxes by, and Funds of, the Municipalities.—"
     },
     {
@@ -9698,6 +10577,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243Y. Finance Commission.—(1) The Finance Commission constituted"
     },
     {
@@ -9726,6 +10608,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243Z. Audit of accounts of Municipalities.—The Legislature of a State"
     },
     {
@@ -9754,6 +10639,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZA. Elections to the Municipalities.—(1) The superintendence,"
     },
     {
@@ -9782,6 +10670,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZB. Application to Union territories.—The provisions of this Part"
     },
     {
@@ -9810,6 +10701,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZC. Part not to apply to certain areas.—(1) Nothing in this Part"
     },
     {
@@ -9839,6 +10733,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZD. Committee for district planning.—(1) There shall be"
     },
     {
@@ -9868,6 +10765,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZE. Committee for Metropolitan planning.—(1) There shall be"
     },
     {
@@ -9896,6 +10796,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZF. Continuance of existing laws and Municipalities.—"
     },
     {
@@ -9924,6 +10827,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZG. Bar to interference by courts in electoral matters.—"
     },
     {
@@ -9952,6 +10858,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZH. Definitions.—In this Part, unless the context otherwise"
     },
     {
@@ -9980,6 +10889,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZI. Incorporation of co-operative societies.—Subject to the"
     },
     {
@@ -10008,6 +10920,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZJ. Number and term of members of board and its office"
     },
     {
@@ -10036,6 +10951,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZK. Election of members of board.—(1) Notwithstanding anything"
     },
     {
@@ -10065,6 +10983,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZL. Supersession and suspension of board and interim"
     },
     {
@@ -10093,6 +11014,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZM. Audit of accounts of co-operative societies.—(1) The"
     },
     {
@@ -10121,6 +11045,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZN. Convening of general body meetings.—The Legislature of a"
     },
     {
@@ -10149,6 +11076,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZO. Right of a member to get information.—(1) The Legislature"
     },
     {
@@ -10177,6 +11107,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZP. Returns.—Every co-operative society shall file returns, within"
     },
     {
@@ -10206,6 +11139,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZQ. Offences and penalties.—(1) The Legislature of a State may,"
     },
     {
@@ -10234,6 +11170,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZR. Application to multi-State co-operative societies.—The"
     },
     {
@@ -10262,6 +11201,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZS. Application to Union territories.—The provisions of this Part"
     },
     {
@@ -10290,6 +11232,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "243ZT. Continuance of existing laws.— Notwithstanding anything in"
     },
     {
@@ -10318,6 +11263,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "244. Administration of Scheduled Areas and Tribal Areas.—(1) The"
     },
     {
@@ -10347,6 +11295,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "6[244A. Formation of an autonomous State comprising certain tribal"
     },
     {
@@ -10375,6 +11326,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "245. Extent of laws made by Parliament and by the Legislatures of"
     },
     {
@@ -10403,6 +11357,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "246. Subject-matter of laws made by Parliament and by the"
     },
     {
@@ -10432,6 +11389,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[246A. Special provision with respect to goods and services tax.—(1)"
     },
     {
@@ -10460,6 +11420,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "247. Power of Parliament to provide for the establishment of certain"
     },
     {
@@ -10488,6 +11451,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "248. Residuary powers of legislation.—(1) 1[Subject to article 246A,"
     },
     {
@@ -10517,6 +11483,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "249. Power of Parliament to legislate with respect to a matter in the"
     },
     {
@@ -10545,6 +11514,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "250. Power of Parliament to legislate with respect to any matter in"
     },
     {
@@ -10573,6 +11545,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "251. Inconsistency between laws made by Parliament under articles"
     },
     {
@@ -10602,6 +11577,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "252. Power of Parliament to legislate for two or more States by"
     },
     {
@@ -10630,6 +11608,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "253. Legislation for giving effect to international agreements.—"
     },
     {
@@ -10658,6 +11639,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "254. Inconsistency between laws made by Parliament and laws made"
     },
     {
@@ -10687,6 +11671,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "255. Requirements as to recommendations and previous sanctions to"
     },
     {
@@ -10715,6 +11702,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "256. Obligation of States and the Union.—The executive power of every"
     },
     {
@@ -10743,6 +11733,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "257. Control of the Union over States in certain cases.—(1) The"
     },
     {
@@ -10771,6 +11764,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[257A. [Assistance to States by deployment of armed forces or other"
     },
     {
@@ -10799,6 +11795,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "258. Power of the Union to confer powers, etc., on States in certain"
     },
     {
@@ -10827,6 +11826,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[258A. Power of the States to entrust functions to the Union.—"
     },
     {
@@ -10855,6 +11857,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "[259. Armed Forces in States in Part B of the First Schedule.].—"
     },
     {
@@ -10883,6 +11888,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "260. Jurisdiction of the Union in relation to territories outside"
     },
     {
@@ -10911,6 +11919,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "261. Public acts, records and judicial proceedings.—(1) Full faith and"
     },
     {
@@ -10939,6 +11950,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "262. Adjudication of disputes relating to waters of inter-State rivers"
     },
     {
@@ -10967,6 +11981,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "263. Provisions with respect to an inter-State Council.—If at any time"
     },
     {
@@ -10995,6 +12012,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[264. Interpretation.—In this Part, “Finance Commission” means a"
     },
     {
@@ -11023,6 +12043,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "265. Taxes not to be imposed save by authority of law.—No tax shall"
     },
     {
@@ -11051,6 +12074,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "266. Consolidated Funds and public accounts of India and of the"
     },
     {
@@ -11080,6 +12106,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "267. Contingency Fund.—(1) Parliament may by law establish a"
     },
     {
@@ -11108,6 +12137,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "268. Duties levied by the Union but collected and appropriated by"
     },
     {
@@ -11133,11 +12165,14 @@
       "has_leading_bracket": false,
       "omission_evidence": "Omitted by the Constitution (One Hundred and First Amendment) Act, 2016, s. 7 (w.e.f. 16-9-2016).",
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "glued_footnote_superscript_stripped"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.184: prefix '4268A' has footnote marker 4; Art. 268A omitted by Constitution (One Hundred and First Amendment) Act, 2016, s. 7.",
       "raw_heading": "4268A. [Service tax levied by Union and collected and appropriated by"
     },
     {
@@ -11166,6 +12201,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "269. Taxes levied and collected by the Union but assigned to the"
     },
     {
@@ -11195,6 +12233,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "5[269A. Levy and collection of goods and services tax in course of"
     },
     {
@@ -11224,6 +12265,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[270. Taxes levied and distributed between the Union and the"
     },
     {
@@ -11252,6 +12296,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "271. Surcharge on certain duties and taxes for purposes of the"
     },
     {
@@ -11280,6 +12327,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "[272. Taxes which are levied and collected by the Union and may be"
     },
     {
@@ -11309,6 +12359,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "273. Grants in lieu of export duty on jute and jute products.—(1)"
     },
     {
@@ -11337,6 +12390,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "274. Prior recommendation of President required to Bills affecting"
     },
     {
@@ -11366,6 +12422,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "275. Grants from the Union to certain States.—(1) Such sums as"
     },
     {
@@ -11395,6 +12454,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "276. Taxes on professions, trades, callings and employments.—(1)"
     },
     {
@@ -11423,6 +12485,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "277. Savings.—Any taxes, duties, cesses or fees which, immediately"
     },
     {
@@ -11451,6 +12516,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "278. [Agreement with States in Part B of the First Schedule with regard"
     },
     {
@@ -11479,6 +12547,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "279. Calculation of “net proceeds”, etc.—(1) In the foregoing"
     },
     {
@@ -11509,6 +12580,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[279A. Goods and Services Tax Council.—(1) The President shall,"
     },
     {
@@ -11537,6 +12611,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "280. Finance Commission.—(1) The President shall, within two years"
     },
     {
@@ -11565,6 +12642,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "281. Recommendations of the Finance Commission.—The President"
     },
     {
@@ -11593,6 +12673,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "282. Expenditure defrayable by the Union or a State out of its"
     },
     {
@@ -11621,6 +12704,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "283. Custody, etc., of Consolidated Funds, Contingency Funds and"
     },
     {
@@ -11650,6 +12736,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "284. Custody of suitors' deposits and other moneys received by"
     },
     {
@@ -11678,6 +12767,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "285. Exemption of property of the Union from State taxation.—(1)"
     },
     {
@@ -11706,6 +12798,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "286. Restrictions as to imposition of tax on the sale or purchase of"
     },
     {
@@ -11735,6 +12830,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "287. Exemption from taxes on electricity.—Save in so far as"
     },
     {
@@ -11763,6 +12861,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "288. Exemption from taxation by States in respect of water or"
     },
     {
@@ -11792,6 +12893,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "289. Exemption of property and income of a State from Union"
     },
     {
@@ -11820,6 +12924,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "290. Adjustment in respect of certain expenses and pensions.—"
     },
     {
@@ -11848,6 +12955,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[290A. Annual payment to certain Devaswom Funds.—A sum of"
     },
     {
@@ -11871,11 +12981,14 @@
       "is_substituted": false,
       "footnote_marker": null,
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Twenty-sixth Amendment) Act, 1971, s. 2 (w.e.f. 28-12-1971). CHAPTER II.—BORROWING",
+      "omission_evidence": "Omitted by the Constitution (Twenty-sixth Amendment) Act, 1971, s. 2 (w.e.f. 28-12-1971).",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "291. [Privy  purse  sums  of  Rulers.].—Omitted  by  the  Constitution"
     },
     {
@@ -11904,6 +13017,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "292. Borrowing by the Government of India.—The executive power"
     },
     {
@@ -11932,6 +13048,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "293. Borrowing by States.—(1) Subject to the provisions of this article,"
     },
     {
@@ -11961,6 +13080,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "294. Succession to property, assets, rights, liabilities and obligations"
     },
     {
@@ -11989,6 +13111,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "295. Succession to property, assets, rights, liabilities and obligations"
     },
     {
@@ -12018,6 +13143,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "296. Property accruing by escheat or lapse or as bona vacantia.—"
     },
     {
@@ -12046,6 +13174,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[297. Things of value within territorial waters or continental shelf"
     },
     {
@@ -12074,6 +13205,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[298. Power to carry on trade, etc.—The executive power of the"
     },
     {
@@ -12102,6 +13236,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "299. Contracts.—(1) All contracts made in the exercise of the executive"
     },
     {
@@ -12130,6 +13267,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "300. Suits and proceedings.—(1) The Government of India may sue or"
     },
     {
@@ -12158,6 +13298,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "300A. Persons not to be deprived of property save by authority of"
     },
     {
@@ -12186,6 +13329,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "301. Freedom of trade, commerce and intercourse.—Subject to the"
     },
     {
@@ -12214,6 +13360,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "302. Power of Parliament to impose restrictions on trade, commerce"
     },
     {
@@ -12242,6 +13391,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "303. Restrictions on the legislative powers of the Union and of the"
     },
     {
@@ -12271,6 +13423,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "304. Restrictions on trade, commerce and intercourse among"
     },
     {
@@ -12299,6 +13454,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[305. Saving of existing laws and laws providing for State"
     },
     {
@@ -12327,6 +13485,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "306. [Power of certain States in Part B of the First Schedule to"
     },
     {
@@ -12355,6 +13516,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "307. Appointment of authority for carrying out the purposes of"
     },
     {
@@ -12383,6 +13547,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "308. Interpretation.—In this Part, unless the context otherwise requires,"
     },
     {
@@ -12411,6 +13578,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "309. Recruitment and conditions of service of persons serving the"
     },
     {
@@ -12440,6 +13610,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "310. Tenure of office of persons serving the Union or a State.—(1)"
     },
     {
@@ -12468,6 +13641,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "311. Dismissal, removal or reduction in rank of persons employed in"
     },
     {
@@ -12496,6 +13672,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "312. All-India services.—(1) Notwithstanding anything in 1[Chapter VI"
     },
     {
@@ -12526,6 +13705,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[312A. Power of Parliament to vary or revoke conditions of service"
     },
     {
@@ -12554,6 +13736,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "313. Transitional provisions.—Until other provision is made in this"
     },
     {
@@ -12582,6 +13767,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "314. [Provision for protection of existing officers of certain services.].—"
     },
     {
@@ -12610,6 +13798,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "315. Public Service Commissions for the Union and for the States.—"
     },
     {
@@ -12640,6 +13831,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "316. Appointment and term of office of members.—(1) The Chairman"
     },
     {
@@ -12668,6 +13862,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "317. Removal and suspension of a member of a Public Service"
     },
     {
@@ -12697,6 +13894,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "318. Power to make regulations as to conditions of service of"
     },
     {
@@ -12725,6 +13925,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "319. Prohibition as to the holding of offices by members of"
     },
     {
@@ -12755,6 +13958,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "320. Functions of Public Service Commissions.—(1) It shall be the"
     },
     {
@@ -12783,6 +13989,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "321. Power to extend functions of Public Service Commissions.—An"
     },
     {
@@ -12811,6 +14020,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "322. Expenses of Public Service Commissions.—The expenses of the"
     },
     {
@@ -12839,6 +14051,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "323. Reports of Public Service Commissions.—(1) It shall be the duty"
     },
     {
@@ -12868,6 +14083,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "323A. Administrative tribunals.—(1) Parliament may, by law, provide"
     },
     {
@@ -12897,6 +14115,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "323B. Tribunals for other matters.—(1) The appropriate Legislature"
     },
     {
@@ -12926,6 +14147,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "324. Superintendence, direction and control of elections to be vested"
     },
     {
@@ -12954,6 +14178,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "325. No person to be ineligible for inclusion in, or to claim to be"
     },
     {
@@ -12982,6 +14209,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "326. Elections to the House of the People and to the Legislative"
     },
     {
@@ -13010,6 +14240,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "327. Power of Parliament to make provision with respect to elections"
     },
     {
@@ -13038,6 +14271,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "328. Power of Legislature of a State to make provision with respect"
     },
     {
@@ -13066,6 +14302,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "329. Bar  to  interference  by  courts  in  electoral  matters.—"
     },
     {
@@ -13091,11 +14330,14 @@
       "has_leading_bracket": false,
       "omission_evidence": "Omitted by the Constitution (Forty-fourth Amendment) Act, 1978, s. 36 (w.e.f. 20-6-1979).",
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "glued_footnote_superscript_stripped"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.219: prefix '3329A' has footnote marker 3; Art. 329A omitted by Constitution (Forty-fourth Amendment) Act, 1978, s. 36.",
       "raw_heading": "3329A. [Special provision as to elections to Parliament in the case of"
     },
     {
@@ -13125,6 +14367,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "330. Reservation of seats for Scheduled Castes and Scheduled Tribes"
     },
     {
@@ -13150,11 +14395,14 @@
       "has_leading_bracket": true,
       "omission_evidence": null,
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "ascii_dot_hyphen_delimiter"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.221: prefix '1[330A' has footnote marker 1; uses ASCII '.-' delimiter; active Art. 330A inserted by 106th Amendment Act, 2023.",
       "raw_heading": "1[330A. Reservation of seats for women in the House of the People.-"
     },
     {
@@ -13183,6 +14431,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "331. Representation of the Anglo-Indian Community in the House of"
     },
     {
@@ -13213,6 +14464,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "332. Reservation of seats for Scheduled Castes and Scheduled Tribes"
     },
     {
@@ -13241,6 +14495,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[332A. Reservation of seats for women in the Legislative"
     },
     {
@@ -13269,6 +14526,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "333. Representation of the Anglo-Indian community in the"
     },
     {
@@ -13298,6 +14558,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "334. 4[Reservation of seats and special representation to cease after"
     },
     {
@@ -13326,6 +14589,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[334A. Reservation  of  seats  for  women  take  effect.  —  (1)"
     },
     {
@@ -13355,6 +14621,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "335. Claims of Scheduled Castes and Scheduled Tribes to services"
     },
     {
@@ -13383,6 +14652,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "336. Special provision for Anglo-Indian community in certain"
     },
     {
@@ -13411,6 +14683,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "337. Special provision with respect to educational grants for the"
     },
     {
@@ -13440,6 +14715,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "338. 1[National Commission for Scheduled Castes].—2[3[(1) There"
     },
     {
@@ -13470,6 +14748,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "4[338A. National Commission for Scheduled Tribes.—(1) There shall"
     },
     {
@@ -13500,6 +14781,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[338B. National Commission for Backward Classes.—(1) There shall"
     },
     {
@@ -13528,6 +14812,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "339. Control of the Union over the administration of Scheduled"
     },
     {
@@ -13556,6 +14843,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "340. Appointment of a Commission to investigate the conditions of"
     },
     {
@@ -13585,6 +14875,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "341. Scheduled Castes.—(1) The President 4[may with respect to any"
     },
     {
@@ -13613,6 +14906,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "342. Scheduled Tribes.—(1) The President 4[may with respect to any"
     },
     {
@@ -13641,6 +14937,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[342A. Socially and educationally backward classes.—(1) The"
     },
     {
@@ -13669,6 +14968,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "343. Official language of the Union.—(1) The official language of the"
     },
     {
@@ -13698,6 +15000,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "344. Commission and Committee of Parliament on official"
     },
     {
@@ -13726,6 +15031,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "345. Official language or languages of a State.—Subject to the"
     },
     {
@@ -13755,6 +15063,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "346. Official language for communication between one State and"
     },
     {
@@ -13783,6 +15094,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "347. Special provision relating to language spoken by a section of the"
     },
     {
@@ -13812,6 +15126,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "348. Language to be used in the Supreme Court and in the High"
     },
     {
@@ -13840,6 +15157,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "349. Special procedure for enactment of certain laws relating to"
     },
     {
@@ -13868,6 +15188,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "350. Language to be used in representations for redress of"
     },
     {
@@ -13896,6 +15219,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[350A. Facilities for instruction in mother-tongue at primary"
     },
     {
@@ -13924,6 +15250,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "350B. Special Officer for linguistic minorities.—(1) There shall be a"
     },
     {
@@ -13952,6 +15281,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "351. Directive for development of the Hindi language.—It shall be the"
     },
     {
@@ -13982,6 +15314,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "352. Proclamation of Emergency.—(1) If the President is satisfied that"
     },
     {
@@ -14011,6 +15346,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "353. Effect of Proclamation of Emergency.—While a Proclamation"
     },
     {
@@ -14039,6 +15377,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "354. Application of provisions relating to distribution of revenues"
     },
     {
@@ -14067,6 +15408,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "355. Duty of the Union to protect States against external aggression"
     },
     {
@@ -14098,6 +15442,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "356. Provisions in case of failure of constitutional machinery in"
     },
     {
@@ -14127,6 +15474,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "357. Exercise of legislative powers under Proclamation issued under"
     },
     {
@@ -14156,6 +15506,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "358. Suspension of provisions of article 19 during emergencies.—"
     },
     {
@@ -14185,6 +15538,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "359. Suspension of the enforcement of the rights conferred by"
     },
     {
@@ -14208,13 +15564,16 @@
       "is_substituted": false,
       "footnote_marker": "3",
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Sixty-third Amendment) Act, 1989, s. 3 (w.e.f. 6-1-1990). 360. Provisions as to financial emergency.—(1) If the President is",
+      "omission_evidence": "Omitted by the Constitution (Sixty-third Amendment) Act, 1989, s. 3 (w.e.f. 6-1-1990).",
       "inline_detected": false,
-      "confidence": "medium",
-      "uncertain_boundaries": true,
-      "uncertainty_reasons": [
+      "confidence": "high",
+      "uncertain_boundaries": false,
+      "uncertainty_reasons": [],
+      "parsing_notes": [
         "glued_footnote_superscript_stripped"
       ],
+      "manual_review_status": "verified_manual_review",
+      "manual_review_note": "Verified against PDF p.248: prefix '3359A' has footnote marker 3; Art. 359A omitted by Constitution (Sixty-third Amendment) Act, 1989, s. 3.",
       "raw_heading": "3359A. [Application of this Part to the State of Punjab.].—Omitted by"
     },
     {
@@ -14244,6 +15603,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "360. Provisions as to financial emergency.—(1) If the President is"
     },
     {
@@ -14272,6 +15634,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "361. Protection of President and Governors and Rajpramukhs.—(1)"
     },
     {
@@ -14300,6 +15665,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[361A. Protection of publication of proceedings of Parliament and"
     },
     {
@@ -14329,6 +15697,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[361B. Disqualification for appointment on remunerative political"
     },
     {
@@ -14352,11 +15723,14 @@
       "is_substituted": false,
       "footnote_marker": null,
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Twenty-sixth Amendment) Act, 1971, s. 2 (w.e.f. 28-12-1971). 363. Bar to interference by courts in disputes arising out of certain",
+      "omission_evidence": "Omitted by the Constitution (Twenty-sixth Amendment) Act, 1971, s. 2 (w.e.f. 28-12-1971).",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "362. [Rights and privileges of Rulers of Indian States.].—Omitted by the"
     },
     {
@@ -14385,6 +15759,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "363. Bar to interference by courts in disputes arising out of certain"
     },
     {
@@ -14414,6 +15791,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[363A. Recognition granted to Rulers of Indian States to cease and"
     },
     {
@@ -14442,6 +15822,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "364. Special provisions as to major ports and aerodromes.—(1)"
     },
     {
@@ -14470,6 +15853,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "365. Effect of failure to comply with, or to give effect to, directions"
     },
     {
@@ -14503,6 +15889,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "366. Definitions.—In this Constitution, unless the context otherwise"
     },
     {
@@ -14531,6 +15920,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "367. Interpretation.—(1) Unless the context otherwise requires, the"
     },
     {
@@ -14560,6 +15952,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "368. 1[Power of Parliament to amend the Constitution and"
     },
     {
@@ -14588,6 +15983,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "369. Temporary power to Parliament to make laws with respect to"
     },
     {
@@ -14617,6 +16015,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[370. Temporary provisions with respect to the State of Jammu"
     },
     {
@@ -14645,6 +16046,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[371. Special  provision  with  respect  to  the  States  of   2***"
     },
     {
@@ -14676,6 +16080,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "6[371A. Special provision with respect to the State of Nagaland.—(1)"
     },
     {
@@ -14705,6 +16112,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[371B. Special provision with respect to the State of Assam.—"
     },
     {
@@ -14733,6 +16143,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[371C. Special provision with respect to the State of Manipur.—(1)"
     },
     {
@@ -14765,6 +16178,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "3[371D. Special provisions with respect to 4[the State of Andhra"
     },
     {
@@ -14793,6 +16209,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "371E. Establishment of Central University in Andhra Pradesh.—"
     },
     {
@@ -14824,6 +16243,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[371F. Special provisions with respect to the State of Sikkim.—"
     },
     {
@@ -14852,6 +16274,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[371G. Special provision with respect to the State of Mizoram.—"
     },
     {
@@ -14881,6 +16306,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[371H. Special provision with respect to the State of Arunachal"
     },
     {
@@ -14909,6 +16337,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[371-I. Special provision with respect to the State of Goa.—"
     },
     {
@@ -14938,6 +16369,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[371J. Special provisions with respect to State of Karnataka.—"
     },
     {
@@ -14967,6 +16401,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "372. Continuance in force of existing laws and their adaptation.—(1)"
     },
     {
@@ -14995,6 +16432,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[372A. Power of the President to adapt laws.—(1) For the purposes"
     },
     {
@@ -15023,6 +16463,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "373. Power of President to make order in respect of persons under"
     },
     {
@@ -15051,6 +16494,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "374. Provisions as to Judges of the Federal Court and proceedings"
     },
     {
@@ -15079,6 +16525,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "375. Courts, authorities and officers to continue to function subject"
     },
     {
@@ -15107,6 +16556,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "376. Provisions as to Judges of High Courts.—(1) Notwithstanding"
     },
     {
@@ -15135,6 +16587,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "377. Provisions as to Comptroller and Auditor-General of India.—The"
     },
     {
@@ -15163,6 +16618,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "378. Provisions as to Public Service Commissions.—(1) The members"
     },
     {
@@ -15191,6 +16649,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "1[378A. Special provision as to duration of Andhra Pradesh"
     },
     {
@@ -15219,6 +16680,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "379. [Provisions as to provisional Parliament and the Speaker and"
     },
     {
@@ -15242,11 +16706,14 @@
       "is_substituted": false,
       "footnote_marker": null,
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956). 381. [Council of Ministers of the President.].—Omitted by the",
+      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956).",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "380. [Provision as to President.].—Omitted by the Constitution (Seventh"
     },
     {
@@ -15270,11 +16737,14 @@
       "is_substituted": false,
       "footnote_marker": null,
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956). 382. [Provisions as to provisional Legislatures for States in Part",
+      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956).",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "381. [Council of Ministers of the President.].—Omitted by the"
     },
     {
@@ -15303,6 +16773,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "382. [Provisions as to provisional Legislatures for States in Part A of the"
     },
     {
@@ -15331,6 +16804,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "383. [Provision as to Governors of Provinces.].—Omitted by the"
     },
     {
@@ -15354,11 +16830,14 @@
       "is_substituted": false,
       "footnote_marker": null,
       "has_leading_bracket": false,
-      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956). 385. [Provision as to provisional Legislatures in States in Part B",
+      "omission_evidence": "Omitted by the Constitution (Seventh Amendment) Act, 1956, s. 29 and Sch. (w.e.f. 1-11-1956).",
       "inline_detected": false,
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "384. [Council of Ministers of the Governors.].—Omitted by the"
     },
     {
@@ -15387,6 +16866,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "385. [Provision as to provisional Legislatures in States in Part B of the"
     },
     {
@@ -15415,6 +16897,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "386. [Council of Ministers for States in Part B of the First Schedule.].—"
     },
     {
@@ -15443,6 +16928,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "387. [Special provision as to determination of population for the"
     },
     {
@@ -15471,6 +16959,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "388. [Provisions as to the filling of casual vacancies in the provisional"
     },
     {
@@ -15499,6 +16990,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "389. [Provision as to Bills pending in the Dominion Legislatures and in"
     },
     {
@@ -15527,6 +17021,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "390. [Money received or raised or expenditure incurred between the"
     },
     {
@@ -15555,6 +17052,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "391. [Power of the President to amend the First and Fourth Schedules in"
     },
     {
@@ -15584,6 +17084,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "392. Power of the President to remove difficulties.—(1) The President"
     },
     {
@@ -15612,6 +17115,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "393. Short title.—This Constitution may be called the Constitution of"
     },
     {
@@ -15640,6 +17146,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "394. Commencement.—This article and articles 5, 6, 7, 8, 9, 60, 324,"
     },
     {
@@ -15668,6 +17177,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "2[394A. Authoritative text in the Hindi language.—(1) The President"
     },
     {
@@ -15696,6 +17208,9 @@
       "confidence": "high",
       "uncertain_boundaries": false,
       "uncertainty_reasons": [],
+      "parsing_notes": [],
+      "manual_review_status": null,
+      "manual_review_note": null,
       "raw_heading": "395. Repeals.— The Indian Independence Act, 1947, and the"
     }
   ],
@@ -16238,66 +17753,70 @@
     "duplicate_article_detections": {},
     "sequence_anomalies": [],
     "impossible_part_associations": [],
-    "uncertain_boundary_articles": [
+    "uncertain_boundary_articles": [],
+    "unverified_uncertain_articles_count": 0,
+    "verified_manual_review_accepted_count": 6,
+    "verified_manual_review_rejected_count": 2,
+    "verified_manual_review_accepted": [
       {
         "article_number": "31D",
-        "start_page": 49,
-        "end_page": 49,
-        "confidence": "medium",
-        "reasons": [
-          "glued_footnote_superscript_stripped"
-        ]
+        "pdf_page_number": 49,
+        "classification_reason": "glued_footnote_superscript_stripped",
+        "verification_note": "Verified against PDF p.49: prefix '731D' has footnote marker 7; Art. 31D omitted by Constitution (Forty-third Amendment) Act, 1977, s. 2."
       },
       {
         "article_number": "32A",
-        "start_page": 50,
-        "end_page": 50,
-        "confidence": "medium",
-        "reasons": [
-          "glued_footnote_superscript_stripped"
-        ]
+        "pdf_page_number": 50,
+        "classification_reason": "glued_footnote_superscript_stripped",
+        "verification_note": "Verified against PDF p.50: prefix '132A' has footnote marker 1; Art. 32A omitted by Constitution (Forty-third Amendment) Act, 1977, s. 3."
       },
       {
         "article_number": "268A",
-        "start_page": 184,
-        "end_page": 184,
-        "confidence": "medium",
-        "reasons": [
-          "glued_footnote_superscript_stripped"
-        ]
+        "pdf_page_number": 184,
+        "classification_reason": "glued_footnote_superscript_stripped",
+        "verification_note": "Verified against PDF p.184: prefix '4268A' has footnote marker 4; Art. 268A omitted by Constitution (One Hundred and First Amendment) Act, 2016, s. 7."
       },
       {
         "article_number": "329A",
-        "start_page": 219,
-        "end_page": 219,
-        "confidence": "medium",
-        "reasons": [
-          "glued_footnote_superscript_stripped"
-        ]
+        "pdf_page_number": 219,
+        "classification_reason": "glued_footnote_superscript_stripped",
+        "verification_note": "Verified against PDF p.219: prefix '3329A' has footnote marker 3; Art. 329A omitted by Constitution (Forty-fourth Amendment) Act, 1978, s. 36."
       },
       {
         "article_number": "330A",
-        "start_page": 221,
-        "end_page": 221,
-        "confidence": "medium",
-        "reasons": [
-          "ascii_dot_hyphen_delimiter"
-        ]
+        "pdf_page_number": 221,
+        "classification_reason": "ascii_dot_hyphen_delimiter",
+        "verification_note": "Verified against PDF p.221: prefix '1[330A' has footnote marker 1; uses ASCII '.-' delimiter; active Art. 330A inserted by 106th Amendment Act, 2023."
       },
       {
         "article_number": "359A",
-        "start_page": 248,
-        "end_page": 248,
-        "confidence": "medium",
-        "reasons": [
-          "glued_footnote_superscript_stripped"
-        ]
+        "pdf_page_number": 248,
+        "classification_reason": "glued_footnote_superscript_stripped",
+        "verification_note": "Verified against PDF p.248: prefix '3359A' has footnote marker 3; Art. 359A omitted by Constitution (Sixty-third Amendment) Act, 1989, s. 3."
       }
     ],
+    "verified_manual_review_rejected": [
+      {
+        "candidate_number": "3",
+        "pdf_page_number": 88,
+        "classification_reason": "out_of_sequence_numbered_clause_after_art_124",
+        "verification_note": "Verified against PDF p.88: '3. The first proviso was omitted by s. 2, ibid.' is a footnote explaining the omitted proviso to Article 124, not an Article.",
+        "raw_heading": "3. The first proviso was omitted by s. 2, ibid. The proviso was as under:—"
+      },
+      {
+        "candidate_number": "4",
+        "pdf_page_number": 187,
+        "classification_reason": "no_heading_delimiter_in_header_window",
+        "verification_note": "Verified against PDF p.187: '4. (w.e.f. 9-6-2000).' is a continuation line of the amendment footnote for omitted Article 272, not an Article.",
+        "raw_heading": "4. (w.e.f. 9-6-2000)."
+      }
+    ],
+    "unverified_rejected_ambiguous_count": 0,
+    "footnote_review_candidates_count": 470,
     "manual_review_candidates_count": 478,
-    "rejected_ambiguous_candidates_count": 2,
+    "rejected_ambiguous_candidates_count": 0,
     "schedules_detected_count": 12,
     "appendices_detected_count": 3,
-    "potential_footnote_false_positives_count": 699
+    "potential_footnote_false_positives_count": 698
   }
 }
