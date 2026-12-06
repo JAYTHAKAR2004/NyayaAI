@@ -164,6 +164,50 @@ def _render_markdown_report(
             f"{ac_item['reason']}"
         )
 
+    zl = report.zero_text_loss_validation or {}
+    lines.extend(
+        [
+            "",
+            "## 7. Zero-Text-Loss Validation (All 505 Articles)",
+            "",
+            f"- **Total Articles Checked:** {zl.get('total_articles', 0)}",
+            f"- **Passed (`pass`):** {zl.get('passed_articles', 0)}",
+            f"- **Failed:** {zl.get('failed_articles', 0)}",
+            f"- **Uncertain:** {zl.get('uncertain_articles', 0)}",
+            f"- **Total Missing Characters:** {zl.get('total_missing_characters', 0)}",
+            f"- **Total Duplicate Characters:** {zl.get('total_duplicate_characters', 0)}",
+            f"- **Total Unmatched Characters:** {zl.get('total_unmatched_characters', 0)}",
+        ]
+    )
+    mismatches = zl.get("mismatches", [])
+    if mismatches:
+        lines.append("")
+        lines.append("### Mismatches / Uncertain Cases")
+        lines.append("")
+        for mm in mismatches:
+            lines.append(
+                f"- Article `{mm['article_number']}` (`{mm['validation_status']}`): "
+                f"recon={mm['reconstructed_characters']}, emit={mm['emitted_characters']}, "
+                f"missing={mm['missing_characters']}, dup={mm['duplicate_characters']}, "
+                f"unmatched={mm['unmatched_characters']}"
+            )
+
+    lines.extend(
+        [
+            "",
+            "### Full Article Audit Table",
+            "",
+            "| article_number | reconstructed_characters | emitted_characters | missing_characters | duplicate_characters | validation_status |",
+            "| :--- | ---: | ---: | ---: | ---: | :--- |",
+        ]
+    )
+    for row in zl.get("articles", []):
+        lines.append(
+            f"| {row['article_number']} | {row['reconstructed_characters']} | "
+            f"{row['emitted_characters']} | {row['missing_characters']} | "
+            f"{row['duplicate_characters']} | {row['validation_status']} |"
+        )
+
     return "\n".join(lines) + "\n"
 
 
@@ -244,15 +288,18 @@ def main() -> int:
 
     write_deliverables(args.output_dir, chunks_run1, report, deterministic_second_run)
 
+    zl = report.zero_text_loss_validation or {}
     logger.info(
         "Chunker v2 complete: %d total chunks (%d source-derived, %d synthetic) | "
-        "articles=%d/%d | multi-page=%d | deterministic=%s | scalar_valid=%s",
+        "articles=%d/%d | multi-page=%d | zero_loss=%d/%d | deterministic=%s | scalar_valid=%s",
         report.total_chunks,
         report.source_derived_chunks,
         report.synthetic_records_count,
         report.article_coverage["chunked_unique_articles"],
         report.article_coverage["audited_articles_total"],
         report.multi_page_articles_reconstructed,
+        zl.get("passed_articles", 0),
+        zl.get("total_articles", 0),
         deterministic_second_run,
         report.metadata_scalar_valid,
     )

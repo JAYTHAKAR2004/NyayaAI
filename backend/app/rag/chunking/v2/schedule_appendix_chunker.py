@@ -369,6 +369,27 @@ def chunk_schedules(
                     section_splits.append(
                         (m.group(0).strip()[:90], text[p_start:p_end], p_start, p_end)
                     )
+
+                # Merge standalone heading-only splits (e.g. "TABLE") forward so no tiny orphan emits
+                merged_splits: list[tuple[str, str, int, int]] = []
+                idx_s = 0
+                while idx_s < len(section_splits):
+                    s_lbl, s_txt, s_start, s_end = section_splits[idx_s]
+                    if s_txt.strip().upper() == "TABLE" and idx_s + 1 < len(section_splits):
+                        n_lbl, n_txt, _, n_end = section_splits[idx_s + 1]
+                        merged_splits.append(
+                            (
+                                f"{s_lbl} — {n_lbl}",
+                                f"{s_txt.strip()}\n{n_txt.lstrip()}",
+                                s_start,
+                                n_end,
+                            )
+                        )
+                        idx_s += 2
+                    else:
+                        merged_splits.append((s_lbl, s_txt, s_start, s_end))
+                        idx_s += 1
+                section_splits = merged_splits
         elif sched_num == "III":
             form_re = re.compile(r"(?m)^\s*([IVX]+(?:\s*[A-B])?)\s*\n\s*(Form\s+of\s+[^\n]+)")
             form_matches = list(form_re.finditer(text))

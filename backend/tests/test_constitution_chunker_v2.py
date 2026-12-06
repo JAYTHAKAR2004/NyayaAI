@@ -13,9 +13,22 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.rag.chunking.v2.clause_parser import parse_clause_hierarchy
-from app.rag.chunking.v2.constitution_chunker_v2 import ConstitutionChunkerV2
-from app.rag.chunking.v2.models import LegalChunkV2
-from app.rag.chunking.v2.text_cleaner import CleanedPage, resolve_page_footnotes
+from app.rag.chunking.v2.constitution_chunker_v2 import (
+    ConstitutionChunkerV2,
+    validate_article_zero_text_loss,
+)
+from app.rag.chunking.v2.models import (
+    LegalChunkV2,
+    ReconstructedArticle,
+    SourceSpan,
+    compute_source_hash,
+)
+from app.rag.chunking.v2.text_cleaner import (
+    CleanedPage,
+    clean_page_record,
+    load_cleaned_pages,
+    resolve_page_footnotes,
+)
 
 STRUCTURE_JSON = BACKEND_ROOT / "reports" / "constitution_audit" / "constitution_structure.json"
 PAGE_TEXT_JSONL = BACKEND_ROOT / "reports" / "constitution_audit" / "page_text.jsonl"
@@ -337,7 +350,15 @@ def test_footnote_association_and_page_local_isolation(corpus_run):
     assert unresolved[0].text == ""
 
     _, report = corpus_run
-    assert len(report.unresolved_or_ambiguous_footnotes) == 46
+    assert len(report.unresolved_or_ambiguous_footnotes) == 3
+    assert {
+        (item["unit_id"], item["pdf_page_number"], item["marker"])
+        for item in report.unresolved_or_ambiguous_footnotes
+    } == {
+        ("80", 67, "**"),
+        ("214", 130, "1"),
+        ("332A", 223, "1"),
+    }
     assert all(
         item["resolution_status"] == "unresolved"
         for item in report.unresolved_or_ambiguous_footnotes
@@ -350,7 +371,7 @@ def test_determinism_and_continuation_breadcrumbs(corpus_run):
     chunker_b = ConstitutionChunkerV2(target_chunk_size=1200, soft_max_chunk_size=1500)
     chunks_b, report_b = chunker_b.run(STRUCTURE_JSON, PAGE_TEXT_JSONL)
 
-    assert len(chunks_a) == len(chunks_b) == 701
+    assert len(chunks_a) == len(chunks_b) == 798
     assert [c.id for c in chunks_a] == [c.id for c in chunks_b]
     assert [c.metadata["source_text_hash"] for c in chunks_a] == [
         c.metadata["source_text_hash"] for c in chunks_b
@@ -362,7 +383,422 @@ def test_determinism_and_continuation_breadcrumbs(corpus_run):
         if c.metadata["unit_type"] == "article" and int(c.metadata["chunk_index"]) > 0
     ]
     assert len(continuations) > 0
+    nested_continuations = [
+        c for c in continuations if str(c.metadata.get("parent_clause_path", ""))
+    ]
+    assert len(nested_continuations) > 0
     for cont in continuations:
         assert "[Continued" in cont.content
+        p_path = str(cont.metadata.get("parent_clause_path", ""))
+        if p_path:
+            assert f"[Continued | Parent: {p_path}]" in cont.content
         assert len(cont.source_spans) >= 1
         assert cont.clause_paths or cont.metadata["chunk_type"] == "provision_continuation"
+
+
+def test_synthetic_nested_article_zero_text_loss_and_no_duplication():
+    """Multi-level synthetic Article (>soft_max) preserves (1), (a)-(b), (i)-(ii), proviso & explanation."""
+    filler_a = "This sub-clause safeguards statutory procedural rights across all public proceedings. " * 6
+    filler_b = "This sub-clause governs reasoned administrative decisions and timely appellate notice. " * 6
+    body = (
+        "998. Comprehensive procedural safeguards.—\n"
+        "(1) Every citizen shall enjoy the following protections:\n"
+        f"(a) {filler_a}\n"
+        f"(b) {filler_b}\n"
+        "(i) first Roman ground guaranteeing written reasons;\n"
+        "(ii) second Roman ground guaranteeing fair hearing;\n"
+        "Provided that emergency interim orders shall record reasons in writing.\n"
+        "(2) The appropriate Legislature may prescribe uniform implementation rules.\n"
+        "Explanation.—For the purposes of this article, notice includes electronic service."
+    )
+    clauses, ambig = parse_clause_hierarchy(body)
+    assert ambig == []
+
+    art = ReconstructedArticle(
+        article_number="998",
+        base_number=998,
+        suffix="",
+        title="Comprehensive procedural safeguards",
+        part_number="III",
+        part_title="FUNDAMENTAL RIGHTS",
+        chapter_number=None,
+        chapter_title=None,
+        topic_subheading=None,
+        body_text=body,
+        pdf_pages=[998],
+        printed_pages=["998"],
+        source_spans=[SourceSpan(998, "998", 0, len(body), 0, len(body))],
+        source_text_hash=compute_source_hash(body),
+        provision_status="active",
+        editorial_origin="original",
+        is_active=True,
+        is_omitted=False,
+        is_repealed=False,
+        is_inserted=False,
+        is_substituted=False,
+        omission_evidence="",
+        manual_review_status="verified",
+        boundary_validation_status="verified_exact",
+        clauses=clauses,
+        ambiguous_clauses=[],
+        amendments=[],
+        unresolved_footnotes=[],
+        boundary_notes=[],
+    )
+
+    chunker = ConstitutionChunkerV2(target_chunk_size=650, soft_max_chunk_size=900)
+    emitted = chunker._chunk_article(art)
+    assert len(emitted) >= 2
+
+    joined = "\n".join(c.content for c in emitted)
+    assert "(1) Every citizen shall enjoy the following protections:" in joined
+    assert "(a) This sub-clause safeguards" in joined
+    assert "(b) This sub-clause governs" in joined
+    assert "(i) first Roman ground" in joined
+    assert "(ii) second Roman ground" in joined
+    assert "Provided that emergency interim orders" in joined
+    assert "(2) The appropriate Legislature" in joined
+    assert "Explanation.—For the purposes of this article" in joined
+    # Parent intro line must appear once (never duplicated into child continuation chunks)
+    assert joined.count("Every citizen shall enjoy the following protections:") == 1
+
+    res = validate_article_zero_text_loss(art, emitted)
+    assert res["validation_status"] == "pass"
+    assert res["missing_characters"] == 0
+    assert res["duplicate_characters"] == 0
+    assert res["unmatched_characters"] == 0
+
+    assert any(
+        str(c.metadata.get("parent_clause_path", "")) == "(1)"
+        and "[Continued | Parent: (1)]" in c.content
+        for c in emitted[1:]
+    )
+
+
+def test_article_19_preserves_all_seven_freedoms(corpus_run):
+    """Article 19 must preserve (1)(a)-(g) alongside clauses (2)-(6)."""
+    chunks, _ = corpus_run
+    a19_chunks = [c for c in chunks if c.metadata.get("article_number") == "19"]
+    assert len(a19_chunks) >= 3
+    full_19 = " ".join(a19_chunks[0].content.split() + [ " ".join(c.content.split()) for c in a19_chunks[1:] ])
+
+    expected_fragments = [
+        "(a) to freedom of speech and expression",
+        "(b) to assemble peaceably and without arms",
+        "(c) to form associations or unions",
+        "(d) to move freely throughout the territory of India",
+        "(e) to reside and settle in any part of the territory of India",
+        "(f)*",
+        "(g) to practise any profession, or to carry on any occupation, trade or business",
+        "(2) Nothing in sub-clause (a)",
+        "(3) Nothing in sub-clause (b)",
+        "(4) Nothing in sub-clause (c)",
+        "(5) Nothing in",
+        "(6) Nothing in sub-clause (g)",
+    ]
+    for frag in expected_fragments:
+        assert frag in full_19, f"Missing Article 19 fragment: {frag}"
+
+
+def test_all_505_articles_zero_text_loss_and_key_repairs(corpus_run):
+    """Every one of the 505 Articles (especially 31A, 239AA, 352, 356, 370, 371A) must pass zero-text-loss."""
+    _, report = corpus_run
+    zl = report.zero_text_loss_validation
+    assert zl["total_articles"] == 505
+    assert zl["passed_articles"] == 505
+    assert zl["failed_articles"] == 0
+    assert zl["uncertain_articles"] == 0
+    assert zl["total_missing_characters"] == 0
+    assert zl["total_duplicate_characters"] == 0
+    assert zl["total_unmatched_characters"] == 0
+    assert zl["mismatches"] == []
+
+    by_num = {row["article_number"]: row for row in zl["articles"]}
+    for key_art in ("15", "19", "22", "31A", "239AA", "338", "352", "356", "368", "370", "371A", "371D"):
+        row = by_num[key_art]
+        assert row["validation_status"] == "pass"
+        assert row["missing_characters"] == 0
+        assert row["duplicate_characters"] == 0
+        assert row["unmatched_characters"] == 0
+        assert row["emitted_characters"] == row["reconstructed_characters"] > 0
+
+
+def test_zero_text_loss_validator_rejects_defects():
+    """Validator must flag missing, duplicated, unmatched, and empty comparisons instead of passing."""
+    body = "21. Protection of life and personal liberty.—No person shall be deprived of his life."
+    art = ReconstructedArticle(
+        article_number="21",
+        base_number=21,
+        suffix="",
+        title="Protection of life",
+        part_number="III",
+        part_title="FUNDAMENTAL RIGHTS",
+        chapter_number=None,
+        chapter_title=None,
+        topic_subheading=None,
+        body_text=body,
+        pdf_pages=[42],
+        printed_pages=["11"],
+        source_spans=[SourceSpan(42, "11", 0, len(body), 0, len(body))],
+        source_text_hash=compute_source_hash(body),
+        provision_status="active",
+        editorial_origin="original",
+        is_active=True,
+        is_omitted=False,
+        is_repealed=False,
+        is_inserted=False,
+        is_substituted=False,
+        omission_evidence="",
+        manual_review_status="verified",
+        boundary_validation_status="verified_exact",
+        clauses=[],
+        ambiguous_clauses=[],
+        amendments=[],
+        unresolved_footnotes=[],
+        boundary_notes=[],
+    )
+
+    missing_chunk = LegalChunkV2(
+        id="c_miss",
+        content="21. Protection of life and personal liberty.—",
+        metadata={"chunk_index": 0, "is_synthetic": False},
+    )
+    res_miss = validate_article_zero_text_loss(art, [missing_chunk])
+    assert res_miss["validation_status"] == "fail_missing_text"
+    assert res_miss["missing_characters"] > 0
+
+    dup_chunk = LegalChunkV2(
+        id="c_dup_1",
+        content=body,
+        metadata={"chunk_index": 0, "is_synthetic": False},
+    )
+    dup_chunk_2 = LegalChunkV2(
+        id="c_dup_2",
+        content="[Constitution of India | Part III | Article 21: Protection of life] [Continued]\nProtection of life and personal liberty.",
+        metadata={"chunk_index": 1, "is_synthetic": False},
+    )
+    res_dup = validate_article_zero_text_loss(art, [dup_chunk, dup_chunk_2])
+    assert res_dup["validation_status"] == "fail_duplicate_text"
+    assert res_dup["duplicate_characters"] > 0
+
+    extra_chunk = LegalChunkV2(
+        id="c_extra",
+        content=body + " Fabricated trailing clause.",
+        metadata={"chunk_index": 0, "is_synthetic": False},
+    )
+    res_extra = validate_article_zero_text_loss(art, [extra_chunk])
+    assert res_extra["validation_status"] == "fail_unmatched_text"
+    assert res_extra["unmatched_characters"] > 0
+
+    res_empty = validate_article_zero_text_loss(art, [])
+    assert res_empty["validation_status"] == "uncertain_empty"
+
+
+def test_article_124_page_88_footnote_extraction_and_clause_preservation(corpus_run):
+    """PDF page 88 footnotes (1, *, 2, 3, 4) must separate cleanly without removing Art. 124 clauses."""
+    p88_rec = next(
+        json.loads(line)
+        for line in PAGE_TEXT_JSONL.read_text(encoding="utf-8").splitlines()
+        if line.strip() and json.loads(line)["pdf_page_number"] == 88
+    )
+    cleaned = clean_page_record(p88_rec)
+
+    for marker in ("1", "\uf02a", "2", "3", "4"):
+        assert marker in cleaned.footnotes, f"Missing p.88 footnote marker {marker!r}"
+    assert "The first proviso was omitted by s. 2, ibid." in cleaned.footnotes["3"]
+    assert "Supreme Court (Number of Judges) Amendment Act, 2026" in cleaned.footnotes["\uf02a"]
+
+    leaked_markers = [
+        "1. Ins. by the Constitution (Thirty-eighth Amendment)",
+        "Now “thirty-seven” vide the Supreme Court",
+        "2. Subs. by the Constitution (Ninety-ninth Amendment)",
+        "3. The first proviso was omitted by s. 2",
+        "4. Subs. by s. 2, ibid.",
+    ]
+    for leak in leaked_markers:
+        assert leak not in cleaned.body_text
+
+    # Genuine constitutional provisions on page 88 must remain intact in body_text
+    preserved_clauses = [
+        "124. Establishment and constitution of the Supreme Court.—(1)",
+        "(2) Every Judge of the Supreme Court shall be appointed",
+        "3[* * * * *]",
+        "4[Provided that]—",
+        "(a) a Judge may, by writing under his hand",
+        "(b) a Judge may be removed from his office",
+    ]
+    for clause_txt in preserved_clauses:
+        assert clause_txt in cleaned.body_text
+
+    chunks, _ = corpus_run
+    a124_chunks = [c for c in chunks if c.metadata.get("article_number") == "124"]
+    assert len(a124_chunks) >= 2
+    full_124 = "\n".join(c.content for c in a124_chunks)
+    for leak in leaked_markers:
+        assert leak not in full_124
+    for clause_txt in preserved_clauses:
+        assert clause_txt in full_124
+    assert all(c.metadata["unresolved_footnotes_count"] == 0 for c in a124_chunks)
+
+    # Safeguard: numbered Article headings like "3. Formation of new States..." must NOT be stripped
+    art3_rec = {
+        "pdf_page_index": 33,
+        "pdf_page_number": 34,
+        "printed_page_number": "3",
+        "classification": "Main Constitution",
+        "running_header": None,
+        "text": (
+            "3 THE CONSTITUTION OF INDIA\n"
+            "(Part I.—The Union and its Territory)\n\n"
+            "3. Formation of new States and alteration of areas, boundaries or names of existing States.—"
+            "Parliament may by law form a new State.\n"
+            "4. Laws made under articles 2 and 3.—Any law referred to in article 2 or article 3.\n\n"
+            "1. Subs. by the Constitution (Fifth Amendment) Act, 1955, s. 2."
+        ),
+    }
+    cleaned_art3 = clean_page_record(art3_rec)
+    assert "3. Formation of new States" in cleaned_art3.body_text
+    assert "4. Laws made under articles 2 and 3" in cleaned_art3.body_text
+    assert "1. Subs. by" not in cleaned_art3.body_text
+    assert "1" in cleaned_art3.footnotes
+
+
+def _raw_page(pdf_page_number: int) -> dict:
+    for line in PAGE_TEXT_JSONL.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rec = json.loads(line)
+            if rec["pdf_page_number"] == pdf_page_number:
+                return rec
+    raise AssertionError(f"Page {pdf_page_number} not found in page_text.jsonl")
+
+
+def test_schedule_ii_page_299_preserves_paragraph_11_and_part_e(corpus_run):
+    """PDF page 299 Paragraph 11 ('11. In this Part...') and PART E must stay in body_text."""
+    cleaned = clean_page_record(_raw_page(299))
+
+    expected_body = [
+        "11. In this Part, unless the context otherwise requires,—",
+        "(a) the expression “Chief Justice” includes an acting Chief Justice",
+        "(b) “actual service” includes—",
+        "(i) time spent by a Judge on duty",
+        "(ii) vacations, excluding any time",
+        "(iii) joining time on transfer",
+        "PART E",
+        "PROVISIONS AS TO THE COMPTROLLER AND AUDITOR-GENERAL OF INDIA",
+        "12. (1) There shall be paid to the Comptroller and Auditor-General",
+    ]
+    for snippet in expected_body:
+        assert snippet in cleaned.body_text, f"Missing on p.299 body_text: {snippet}"
+
+    assert "*" in cleaned.footnotes
+    assert "The Comptroller and Auditor-General of India shall be paid" in cleaned.footnotes["*"]
+    assert "The Comptroller and Auditor-General of India shall be paid" not in cleaned.body_text
+
+    chunks, _ = corpus_run
+    sch2_text = "\n".join(
+        c.content for c in chunks
+        if c.metadata.get("unit_type") == "schedule_section"
+        and c.metadata.get("schedule_number") == "II"
+    )
+    for snippet in expected_body:
+        assert snippet in sch2_text
+    assert "The Comptroller and Auditor-General of India shall be paid" not in sch2_text
+
+
+def test_schedule_v_page_309_preserves_paragraph_6_scheduled_areas(corpus_run):
+    """PDF page 309 Paragraph 6 ('6. Scheduled Areas.—...') must stay in body_text."""
+    cleaned = clean_page_record(_raw_page(309))
+
+    expected_body = [
+        "PART C",
+        "SCHEDULED AREAS",
+        "6. Scheduled Areas.—(1) In this Constitution, the expression",
+        "“Scheduled Areas” means such areas as the President may by order",
+        "(2) The President may at any time by order",
+        "(a) direct that the whole or any specified part of a Scheduled Area",
+        "2[(aa) increase the area of any Scheduled Area in a State",
+        "(b) alter, but only by way of rectification of boundaries",
+    ]
+    for snippet in expected_body:
+        assert snippet in cleaned.body_text, f"Missing on p.309 body_text: {snippet}"
+
+    for marker in ("1", "\uf02a", "\uf02a\uf02a", "2"):
+        assert marker in cleaned.footnotes
+    assert "1. The words “or Rajpramukh” omitted" not in cleaned.body_text
+    assert "See the Scheduled Areas (Part A States) Order" not in cleaned.body_text
+
+    chunks, _ = corpus_run
+    sch5_text = "\n".join(
+        c.content for c in chunks
+        if c.metadata.get("unit_type") == "schedule_section"
+        and c.metadata.get("schedule_number") == "V"
+    )
+    for snippet in expected_body:
+        assert snippet in sch5_text
+    assert "1. The words “or Rajpramukh” omitted" not in sch5_text
+
+
+def test_schedule_footnote_extraction_and_table_merge(corpus_run):
+    """Schedule footnotes across Schedules I/IV/VI must extract cleanly and TABLE merges with PART I."""
+    cleaned_pages = load_cleaned_pages(PAGE_TEXT_JSONL)
+
+    # Check Schedule I p.289 (1. **Entry 15..., 4 Ins. by...), Schedule IV p.304 (1. Fourth Schedule Subs...)
+    assert "1" in cleaned_pages[289].footnotes
+    assert "4" in cleaned_pages[289].footnotes
+    assert "**Entry 15 relating to Jammu and Kashmir" not in cleaned_pages[289].body_text
+    assert "4 Ins. by" not in cleaned_pages[289].body_text
+
+    assert "1" in cleaned_pages[304].footnotes
+    assert "Fourth Schedule Subs. by" in cleaned_pages[304].footnotes["1"]
+    assert "1. Fourth Schedule Subs. by" not in cleaned_pages[304].body_text
+
+    # Check Schedule VI p.312 (1. Ins. by..., 2. Paragraph 2 has been amended...)
+    for m in ("1", "2", "3"):
+        assert m in cleaned_pages[312].footnotes
+    assert "1. Ins. by the North-Eastern Areas" not in cleaned_pages[312].body_text
+    assert "2. Paragraph 2 has been amended" not in cleaned_pages[312].body_text
+
+    # Check Schedule VI p.315-317 (2. Paragraph 3 has been amended... + (Foot-note Continue))
+    assert "2" in cleaned_pages[315].footnotes
+    assert "Paragraph 3 has been amended" in cleaned_pages[315].footnotes["2"]
+    assert "2. Paragraph 3 has been amended" not in cleaned_pages[315].body_text
+    assert cleaned_pages[316].body_text == ""
+    assert "(Foot-note Continue)" in cleaned_pages[316].footnote_text
+    assert cleaned_pages[317].body_text == ""
+
+    # Check Schedule VI p.328, p.332, p.337, p.339
+    assert "1" in cleaned_pages[328].footnotes
+    assert "Paragraph 12AA ins. by" in cleaned_pages[328].footnotes["1"]
+    assert "2" in cleaned_pages[332].footnotes
+    assert "1" in cleaned_pages[337].footnotes
+    assert "Sub. by" in cleaned_pages[337].footnotes["1"]
+    assert "1" in cleaned_pages[339].footnotes and "2" in cleaned_pages[339].footnotes
+
+    # Verify emitted Schedule chunks have zero footnote leaks and no orphan 'TABLE' chunk
+    chunks, report = corpus_run
+    assert report.contamination_checks["footnote_block_leaks"] == 0
+    assert report.zero_text_loss_validation["passed_articles"] == 505
+
+    sch_chunks = [c for c in chunks if c.metadata.get("unit_type") == "schedule_section"]
+    sch6_chunks = [c for c in sch_chunks if c.metadata.get("schedule_number") == "VI"]
+    assert not any(c.content.strip() == "TABLE" for c in sch6_chunks)
+    assert any(
+        "TABLE" in c.content and "PART I" in c.content and "The North Cachar Hills District" in c.content
+        for c in sch6_chunks
+    )
+
+    forbidden_schedule_leaks = [
+        "**Entry 15 relating to Jammu and Kashmir deleted",
+        "1. Fourth Schedule Subs. by",
+        "1. Ins. by the North-Eastern Areas",
+        "1. Sub. by the Government of Union Territory",
+        "2. Paragraph 2 has been amended",
+        "2. Paragraph 3 has been amended",
+        "(Foot-note Continue)",
+    ]
+    all_sch_text = "\n".join(c.content for c in sch_chunks)
+    for leak in forbidden_schedule_leaks:
+        assert leak not in all_sch_text, f"Leaked Schedule footnote still present: {leak}"
+
+
+

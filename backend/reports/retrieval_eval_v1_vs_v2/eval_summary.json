@@ -1,0 +1,2048 @@
+{
+  "generated_at_utc": "2026-12-06T18:14:41.376353+00:00",
+  "evaluation_phase": "stage2_phase_2a_offline",
+  "modes_evaluated": [
+    "bm25"
+  ],
+  "retrieval_config": {
+    "top_k": 10,
+    "candidate_k": 20,
+    "rrf_constant": 60,
+    "ks": [
+      1,
+      3,
+      5,
+      10
+    ]
+  },
+  "query_counts": {
+    "total": 60,
+    "slice_a_total": 39,
+    "slice_a_source_derived": 39,
+    "slice_b_v2_only": 20,
+    "slice_c_synthetic_omitted_provision_handling": 1
+  },
+  "corpus_coverage": {
+    "v1": {
+      "total_chunks": 800,
+      "front_matter_chunks_pp1_31": 69,
+      "body_chunks_pp32_plus": 731,
+      "pdf_page_min": 1,
+      "pdf_page_max": 224,
+      "body_page_count": 193,
+      "source_level_targets_covered": 40,
+      "source_level_targets_missing": 20,
+      "synthetic_targets_covered": 0,
+      "eval_coverage_pct": 66.67
+    },
+    "v2": {
+      "total_chunks": 798,
+      "source_derived_chunks": 797,
+      "synthetic_chunks": 1,
+      "source_level_targets_covered": 59,
+      "source_level_targets_missing": 1,
+      "synthetic_targets_covered": 1,
+      "eval_coverage_pct": 98.33
+    }
+  },
+  "modes": {
+    "bm25": {
+      "slice_a_comparable_excluding_synthetic": {
+        "slice": "overlap_pp32_224",
+        "synthetic_included": false,
+        "query_count": 39,
+        "v1": {
+          "query_count": 39,
+          "mrr_at_10": 0.775641,
+          "k_metrics": {
+            "1": {
+              "precision": 0.615385,
+              "recall": 0.615385,
+              "exact_article_hit_rate": 0.605263,
+              "multi_page_coverage": 0.3,
+              "front_matter_leak_rate": 0.25641,
+              "running_header_leak_rate": 0.102564,
+              "raw_footnote_leak_rate": 0.051282,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "3": {
+              "precision": 0.384615,
+              "recall": 0.948718,
+              "exact_article_hit_rate": 0.947368,
+              "multi_page_coverage": 0.566667,
+              "front_matter_leak_rate": 0.264957,
+              "running_header_leak_rate": 0.059829,
+              "raw_footnote_leak_rate": 0.034188,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "5": {
+              "precision": 0.25641,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.611111,
+              "front_matter_leak_rate": 0.225641,
+              "running_header_leak_rate": 0.05641,
+              "raw_footnote_leak_rate": 0.030769,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "10": {
+              "precision": 0.141026,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.644444,
+              "front_matter_leak_rate": 0.15641,
+              "running_header_leak_rate": 0.071795,
+              "raw_footnote_leak_rate": 0.041026,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            }
+          }
+        },
+        "v2": {
+          "query_count": 39,
+          "mrr_at_10": 0.893162,
+          "k_metrics": {
+            "1": {
+              "precision": 0.820513,
+              "recall": 0.820513,
+              "exact_article_hit_rate": 0.815789,
+              "multi_page_coverage": 0.488889,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "3": {
+              "precision": 0.452991,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.977778,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "5": {
+              "precision": 0.287179,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.977778,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "10": {
+              "precision": 0.153846,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 1.0,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            }
+          }
+        },
+        "delta": {
+          "mrr_at_10_delta": 0.117521,
+          "k_metrics": {
+            "1": {
+              "precision": 0.205128,
+              "recall": 0.205128,
+              "exact_article_hit_rate": 0.210526,
+              "multi_page_coverage": 0.188889,
+              "front_matter_leak_rate": -0.25641,
+              "running_header_leak_rate": -0.102564,
+              "raw_footnote_leak_rate": -0.051282
+            },
+            "3": {
+              "precision": 0.068376,
+              "recall": 0.025641,
+              "exact_article_hit_rate": 0.026316,
+              "multi_page_coverage": 0.411111,
+              "front_matter_leak_rate": -0.264957,
+              "running_header_leak_rate": -0.059829,
+              "raw_footnote_leak_rate": -0.034188
+            },
+            "5": {
+              "precision": 0.030769,
+              "recall": 0.0,
+              "exact_article_hit_rate": 0.0,
+              "multi_page_coverage": 0.366667,
+              "front_matter_leak_rate": -0.225641,
+              "running_header_leak_rate": -0.05641,
+              "raw_footnote_leak_rate": -0.030769
+            },
+            "10": {
+              "precision": 0.01282,
+              "recall": 0.0,
+              "exact_article_hit_rate": 0.0,
+              "multi_page_coverage": 0.355556,
+              "front_matter_leak_rate": -0.15641,
+              "running_header_leak_rate": -0.071795,
+              "raw_footnote_leak_rate": -0.041026
+            }
+          }
+        },
+        "win_loss_tie": {
+          "v2_wins": 14,
+          "v1_wins": 6,
+          "ties": 19
+        },
+        "per_query_deltas": [
+          {
+            "query_id": "Q001",
+            "query": "What does Article 1 say about India being a Union of States and its territory?",
+            "category": "direct_citation",
+            "v1_mrr": 0.5,
+            "v2_mrr": 0.5,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q002",
+            "query": "Explain equality before law and equal protection of the laws under Article 14.",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q003",
+            "query": "What does Article 17 provide regarding the abolition of Untouchability?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q004",
+            "query": "What is protected by Article 21 regarding life and personal liberty?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q005",
+            "query": "What remedies are available in the Supreme Court under Article 32 for Fundamental Rights?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q006",
+            "query": "What does Article 44 state about a uniform civil code throughout India?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q007",
+            "query": "How is a Money Bill defined under Article 110 of the Constitution?",
+            "category": "direct_citation",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.4,
+            "v2_p5": 0.4,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q008",
+            "query": "What is the binding effect of Supreme Court law declared under Article 141?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q009",
+            "query": "What does Article 214 provide regarding High Courts for States?",
+            "category": "direct_citation",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q010",
+            "query": "What powers of election superintendence are vested in the Election Commission under Article 324?",
+            "category": "direct_citation",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.4,
+            "v2_p5": 0.6,
+            "p5_delta": 0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q011",
+            "query": "What sovereign socialist secular democratic values and justice goals are stated in the Preamble?",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q012",
+            "query": "How is 'the State' defined for the purpose of Fundamental Rights in Part III?",
+            "category": "conceptual",
+            "v1_mrr": 0.0,
+            "v2_mrr": 0.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.0,
+            "v2_p5": 0.0,
+            "p5_delta": 0.0,
+            "v1_r5": 0.0,
+            "v2_r5": 0.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q013",
+            "query": "Equality of opportunity in matters of public employment and prohibition of discrimination in state offices",
+            "category": "conceptual",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.6,
+            "p5_delta": 0.4,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q014",
+            "query": "Constitutional protection against ex post facto criminal laws, double jeopardy, and compelled self-incrimination",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q015",
+            "query": "Freedom of conscience and right freely to profess, practise and propagate religion",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.4,
+            "v2_p5": 0.2,
+            "p5_delta": -0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q016",
+            "query": "Directive principle on equal justice and free legal aid for economically weaker citizens",
+            "category": "conceptual",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q017",
+            "query": "Constitutional mandate for organising village panchayats as units of self-government",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q018",
+            "query": "What are the Fundamental Duties of every citizen of India listed in Part IVA?",
+            "category": "conceptual",
+            "v1_mrr": 0.5,
+            "v2_mrr": 0.5,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q019",
+            "query": "Power of the President to grant pardons, reprieves, respites or remissions of punishment",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 0.5,
+            "mrr_delta": -0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q020",
+            "query": "Ordinance-making power of the President when Parliament is not in session",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 0.333333,
+            "mrr_delta": -0.666667,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q021",
+            "query": "Role and constitution of the Finance Commission every fifth year",
+            "category": "conceptual",
+            "v1_mrr": 0.5,
+            "v2_mrr": 0.5,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q022",
+            "query": "Constitutional protection that no person shall be deprived of property save by authority of law",
+            "category": "conceptual",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q023",
+            "query": "Prohibition of discrimination on grounds of religion, race, caste, sex or place of birth under Article 15",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.6,
+            "p5_delta": 0.4,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q024",
+            "query": "Six freedoms including freedom of speech, peaceful assembly, and right to practise any profession under Article 19",
+            "category": "multi_page_article",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.4,
+            "v2_p5": 0.6,
+            "p5_delta": 0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q025",
+            "query": "Safeguards against arrest and preventive detention including production before magistrate within twenty-four hours",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.4,
+            "v2_p5": 0.6,
+            "p5_delta": 0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q026",
+            "query": "Composition of the Council of States (Rajya Sabha) and allocation of nominated and state seats under Article 80",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.4,
+            "v2_p5": 0.2,
+            "p5_delta": -0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q027",
+            "query": "Establishment and constitution of the Supreme Court, appointment and removal of Judges under Article 124",
+            "category": "multi_page_article",
+            "v1_mrr": 0.333333,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.666667,
+            "v1_p5": 0.4,
+            "v2_p5": 0.6,
+            "p5_delta": 0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q028",
+            "query": "Power of High Courts to issue writs of habeas corpus, mandamus, prohibition, quo warranto and certiorari under Article 226",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 0.5,
+            "mrr_delta": -0.5,
+            "v1_p5": 0.4,
+            "v2_p5": 0.4,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q029",
+            "query": "Special provisions for the National Capital Territory of Delhi, Legislative Assembly and Lieutenant Governor under Article 239AA",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.8,
+            "v2_p5": 0.6,
+            "p5_delta": -0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q030",
+            "query": "Supersession and suspension of co-operative society boards and six-month limit under Article 243ZL",
+            "category": "multi_page_article",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.4,
+            "v2_p5": 0.4,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q031",
+            "query": "Does Article 74 bind the President to act in accordance with the advice of the Council of Ministers and bar courts from inquiring into that advice?",
+            "category": "clause_proviso",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q032",
+            "query": "Supreme Court power under Article 142 to pass any decree or order necessary for doing complete justice",
+            "category": "clause_proviso",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q033",
+            "query": "Appointment, oath, removal and conditions of service of the Comptroller and Auditor-General of India under Article 148",
+            "category": "clause_proviso",
+            "v1_mrr": 0.333333,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.666667,
+            "v1_p5": 0.2,
+            "v2_p5": 0.4,
+            "p5_delta": 0.2,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q034",
+            "query": "Free and compulsory education for children aged six to fourteen years under Article 21A",
+            "category": "omitted_inserted",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q035",
+            "query": "What is the current status of Article 31D on anti-national activities?",
+            "category": "omitted_inserted",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q036",
+            "query": "What happened to Article 32A concerning constitutional validity of State laws in Article 32 proceedings?",
+            "category": "omitted_inserted",
+            "v1_mrr": 0.5,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.5,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q037",
+            "query": "Is Article 268A on service tax levied by Union and collected by Union and States still active or omitted?",
+            "category": "omitted_inserted",
+            "v1_mrr": 0.25,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.75,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q038",
+            "query": "What is the omission status of Article 329A relating to elections of Prime Minister and Speaker?",
+            "category": "omitted_inserted",
+            "v1_mrr": 0.333333,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.666667,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          },
+          {
+            "query_id": "Q039",
+            "query": "What does inserted Article 330A provide on reservation of seats for women in the House of the People?",
+            "category": "omitted_inserted",
+            "v1_mrr": 1.0,
+            "v2_mrr": 1.0,
+            "mrr_delta": 0.0,
+            "v1_p5": 0.2,
+            "v2_p5": 0.2,
+            "p5_delta": 0.0,
+            "v1_r5": 1.0,
+            "v2_r5": 1.0,
+            "r5_delta": 0.0
+          }
+        ]
+      },
+      "slice_a_comparable_including_synthetic": {
+        "slice": "overlap_pp32_224",
+        "synthetic_included": true,
+        "query_count": 39,
+        "v1": {
+          "query_count": 39,
+          "mrr_at_10": 0.775641,
+          "k_metrics": {
+            "1": {
+              "precision": 0.615385,
+              "recall": 0.615385,
+              "exact_article_hit_rate": 0.605263,
+              "multi_page_coverage": 0.3,
+              "front_matter_leak_rate": 0.25641,
+              "running_header_leak_rate": 0.102564,
+              "raw_footnote_leak_rate": 0.051282,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "3": {
+              "precision": 0.384615,
+              "recall": 0.948718,
+              "exact_article_hit_rate": 0.947368,
+              "multi_page_coverage": 0.566667,
+              "front_matter_leak_rate": 0.264957,
+              "running_header_leak_rate": 0.059829,
+              "raw_footnote_leak_rate": 0.034188,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "5": {
+              "precision": 0.25641,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.611111,
+              "front_matter_leak_rate": 0.225641,
+              "running_header_leak_rate": 0.05641,
+              "raw_footnote_leak_rate": 0.030769,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "10": {
+              "precision": 0.141026,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.644444,
+              "front_matter_leak_rate": 0.15641,
+              "running_header_leak_rate": 0.071795,
+              "raw_footnote_leak_rate": 0.041026,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            }
+          }
+        },
+        "v2": {
+          "query_count": 39,
+          "mrr_at_10": 0.893162,
+          "k_metrics": {
+            "1": {
+              "precision": 0.820513,
+              "recall": 0.820513,
+              "exact_article_hit_rate": 0.815789,
+              "multi_page_coverage": 0.488889,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "3": {
+              "precision": 0.452991,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.977778,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "5": {
+              "precision": 0.287179,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 0.977778,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            },
+            "10": {
+              "precision": 0.153846,
+              "recall": 0.974359,
+              "exact_article_hit_rate": 0.973684,
+              "multi_page_coverage": 1.0,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 38,
+              "multi_page_query_count": 15
+            }
+          }
+        },
+        "delta": {
+          "mrr_at_10_delta": 0.117521,
+          "k_metrics": {
+            "1": {
+              "precision": 0.205128,
+              "recall": 0.205128,
+              "exact_article_hit_rate": 0.210526,
+              "multi_page_coverage": 0.188889,
+              "front_matter_leak_rate": -0.25641,
+              "running_header_leak_rate": -0.102564,
+              "raw_footnote_leak_rate": -0.051282
+            },
+            "3": {
+              "precision": 0.068376,
+              "recall": 0.025641,
+              "exact_article_hit_rate": 0.026316,
+              "multi_page_coverage": 0.411111,
+              "front_matter_leak_rate": -0.264957,
+              "running_header_leak_rate": -0.059829,
+              "raw_footnote_leak_rate": -0.034188
+            },
+            "5": {
+              "precision": 0.030769,
+              "recall": 0.0,
+              "exact_article_hit_rate": 0.0,
+              "multi_page_coverage": 0.366667,
+              "front_matter_leak_rate": -0.225641,
+              "running_header_leak_rate": -0.05641,
+              "raw_footnote_leak_rate": -0.030769
+            },
+            "10": {
+              "precision": 0.01282,
+              "recall": 0.0,
+              "exact_article_hit_rate": 0.0,
+              "multi_page_coverage": 0.355556,
+              "front_matter_leak_rate": -0.15641,
+              "running_header_leak_rate": -0.071795,
+              "raw_footnote_leak_rate": -0.041026
+            }
+          }
+        }
+      },
+      "slice_b_v2_only": {
+        "slice": "v2_only_pp225_402",
+        "v1_status": "unavailable",
+        "v1_unavailable_reason": "PDF pages 225-402 are not indexed in v1 (truncated corpus stops at page 224). Reported as unavailable (None), never assigned 0.",
+        "query_count": 20,
+        "v1": null,
+        "v2": {
+          "query_count": 20,
+          "mrr_at_10": 0.85,
+          "k_metrics": {
+            "1": {
+              "precision": 0.75,
+              "recall": 0.75,
+              "exact_article_hit_rate": 0.923077,
+              "multi_page_coverage": 0.40625,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 13,
+              "multi_page_query_count": 16
+            },
+            "3": {
+              "precision": 0.683333,
+              "recall": 0.95,
+              "exact_article_hit_rate": 1.0,
+              "multi_page_coverage": 0.723958,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 13,
+              "multi_page_query_count": 16
+            },
+            "5": {
+              "precision": 0.57,
+              "recall": 0.95,
+              "exact_article_hit_rate": 1.0,
+              "multi_page_coverage": 0.8125,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 13,
+              "multi_page_query_count": 16
+            },
+            "10": {
+              "precision": 0.385,
+              "recall": 0.95,
+              "exact_article_hit_rate": 1.0,
+              "multi_page_coverage": 0.84375,
+              "front_matter_leak_rate": 0.0,
+              "running_header_leak_rate": 0.0,
+              "raw_footnote_leak_rate": 0.0,
+              "article_query_count": 13,
+              "multi_page_query_count": 16
+            }
+          }
+        },
+        "delta": null
+      },
+      "category_breakdown_slice_a_comparable": {
+        "clause_proviso": {
+          "v1": {
+            "query_count": 3,
+            "mrr_at_10": 0.777778,
+            "k_metrics": {
+              "1": {
+                "precision": 0.666667,
+                "recall": 0.666667,
+                "exact_article_hit_rate": 0.666667,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.333333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.222222,
+                "running_header_leak_rate": 0.111111,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.2,
+                "running_header_leak_rate": 0.066667,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.1,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.2,
+                "running_header_leak_rate": 0.033333,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "v2": {
+            "query_count": 3,
+            "mrr_at_10": 1.0,
+            "k_metrics": {
+              "1": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.444444,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.266667,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.133333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 3,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "delta": {
+            "mrr_at_10_delta": 0.222222,
+            "k_metrics": {
+              "1": {
+                "precision": 0.333333,
+                "recall": 0.333333,
+                "exact_article_hit_rate": 0.333333,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0
+              },
+              "3": {
+                "precision": 0.111111,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.222222,
+                "running_header_leak_rate": -0.111111,
+                "raw_footnote_leak_rate": 0.0
+              },
+              "5": {
+                "precision": 0.066667,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.2,
+                "running_header_leak_rate": -0.066667,
+                "raw_footnote_leak_rate": 0.0
+              },
+              "10": {
+                "precision": 0.033333,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.2,
+                "running_header_leak_rate": -0.033333,
+                "raw_footnote_leak_rate": 0.0
+              }
+            }
+          }
+        },
+        "conceptual": {
+          "v1": {
+            "query_count": 12,
+            "mrr_at_10": 0.75,
+            "k_metrics": {
+              "1": {
+                "precision": 0.583333,
+                "recall": 0.583333,
+                "exact_article_hit_rate": 0.545455,
+                "multi_page_coverage": 0.3,
+                "front_matter_leak_rate": 0.25,
+                "running_header_leak_rate": 0.166667,
+                "raw_footnote_leak_rate": 0.083333,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "3": {
+                "precision": 0.333333,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": 0.222222,
+                "running_header_leak_rate": 0.111111,
+                "raw_footnote_leak_rate": 0.027778,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": 0.216667,
+                "running_header_leak_rate": 0.1,
+                "raw_footnote_leak_rate": 0.016667,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "10": {
+                "precision": 0.108333,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": 0.141667,
+                "running_header_leak_rate": 0.116667,
+                "raw_footnote_leak_rate": 0.016667,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              }
+            }
+          },
+          "v2": {
+            "query_count": 12,
+            "mrr_at_10": 0.736111,
+            "k_metrics": {
+              "1": {
+                "precision": 0.583333,
+                "recall": 0.583333,
+                "exact_article_hit_rate": 0.545455,
+                "multi_page_coverage": 0.3,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "3": {
+                "precision": 0.361111,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "5": {
+                "precision": 0.216667,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              },
+              "10": {
+                "precision": 0.116667,
+                "recall": 0.916667,
+                "exact_article_hit_rate": 0.909091,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 11,
+                "multi_page_query_count": 5
+              }
+            }
+          },
+          "delta": {
+            "mrr_at_10_delta": -0.013889,
+            "k_metrics": {
+              "1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.0,
+                "front_matter_leak_rate": -0.25,
+                "running_header_leak_rate": -0.166667,
+                "raw_footnote_leak_rate": -0.083333
+              },
+              "3": {
+                "precision": 0.027778,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": -0.222222,
+                "running_header_leak_rate": -0.111111,
+                "raw_footnote_leak_rate": -0.027778
+              },
+              "5": {
+                "precision": 0.016667,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": -0.216667,
+                "running_header_leak_rate": -0.1,
+                "raw_footnote_leak_rate": -0.016667
+              },
+              "10": {
+                "precision": 0.008334,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": -0.141667,
+                "running_header_leak_rate": -0.116667,
+                "raw_footnote_leak_rate": -0.016667
+              }
+            }
+          }
+        },
+        "direct_citation": {
+          "v1": {
+            "query_count": 10,
+            "mrr_at_10": 0.85,
+            "k_metrics": {
+              "1": {
+                "precision": 0.7,
+                "recall": 0.7,
+                "exact_article_hit_rate": 0.7,
+                "multi_page_coverage": 0.25,
+                "front_matter_leak_rate": 0.1,
+                "running_header_leak_rate": 0.1,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "3": {
+                "precision": 0.366666,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.75,
+                "front_matter_leak_rate": 0.3,
+                "running_header_leak_rate": 0.033333,
+                "raw_footnote_leak_rate": 0.033333,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "5": {
+                "precision": 0.24,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.75,
+                "front_matter_leak_rate": 0.2,
+                "running_header_leak_rate": 0.06,
+                "raw_footnote_leak_rate": 0.04,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "10": {
+                "precision": 0.13,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.13,
+                "running_header_leak_rate": 0.11,
+                "raw_footnote_leak_rate": 0.1,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              }
+            }
+          },
+          "v2": {
+            "query_count": 10,
+            "mrr_at_10": 0.95,
+            "k_metrics": {
+              "1": {
+                "precision": 0.9,
+                "recall": 0.9,
+                "exact_article_hit_rate": 0.9,
+                "multi_page_coverage": 0.5,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "3": {
+                "precision": 0.433333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "5": {
+                "precision": 0.26,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              },
+              "10": {
+                "precision": 0.13,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 10,
+                "multi_page_query_count": 2
+              }
+            }
+          },
+          "delta": {
+            "mrr_at_10_delta": 0.1,
+            "k_metrics": {
+              "1": {
+                "precision": 0.2,
+                "recall": 0.2,
+                "exact_article_hit_rate": 0.2,
+                "multi_page_coverage": 0.25,
+                "front_matter_leak_rate": -0.1,
+                "running_header_leak_rate": -0.1,
+                "raw_footnote_leak_rate": 0.0
+              },
+              "3": {
+                "precision": 0.066667,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.25,
+                "front_matter_leak_rate": -0.3,
+                "running_header_leak_rate": -0.033333,
+                "raw_footnote_leak_rate": -0.033333
+              },
+              "5": {
+                "precision": 0.02,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.25,
+                "front_matter_leak_rate": -0.2,
+                "running_header_leak_rate": -0.06,
+                "raw_footnote_leak_rate": -0.04
+              },
+              "10": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.0,
+                "front_matter_leak_rate": -0.13,
+                "running_header_leak_rate": -0.11,
+                "raw_footnote_leak_rate": -0.1
+              }
+            }
+          }
+        },
+        "multi_page_article": {
+          "v1": {
+            "query_count": 8,
+            "mrr_at_10": 0.854167,
+            "k_metrics": {
+              "1": {
+                "precision": 0.75,
+                "recall": 0.75,
+                "exact_article_hit_rate": 0.75,
+                "multi_page_coverage": 0.3125,
+                "front_matter_leak_rate": 0.25,
+                "running_header_leak_rate": 0.125,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "3": {
+                "precision": 0.583333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.5625,
+                "front_matter_leak_rate": 0.208333,
+                "running_header_leak_rate": 0.041667,
+                "raw_footnote_leak_rate": 0.041667,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "5": {
+                "precision": 0.425,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.645833,
+                "front_matter_leak_rate": 0.2,
+                "running_header_leak_rate": 0.025,
+                "raw_footnote_leak_rate": 0.05,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "10": {
+                "precision": 0.25,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.645833,
+                "front_matter_leak_rate": 0.1625,
+                "running_header_leak_rate": 0.0125,
+                "raw_footnote_leak_rate": 0.025,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              }
+            }
+          },
+          "v2": {
+            "query_count": 8,
+            "mrr_at_10": 0.9375,
+            "k_metrics": {
+              "1": {
+                "precision": 0.875,
+                "recall": 0.875,
+                "exact_article_hit_rate": 0.875,
+                "multi_page_coverage": 0.604167,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "3": {
+                "precision": 0.708333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.958333,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "5": {
+                "precision": 0.5,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.958333,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              },
+              "10": {
+                "precision": 0.2875,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 1.0,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 8,
+                "multi_page_query_count": 8
+              }
+            }
+          },
+          "delta": {
+            "mrr_at_10_delta": 0.083333,
+            "k_metrics": {
+              "1": {
+                "precision": 0.125,
+                "recall": 0.125,
+                "exact_article_hit_rate": 0.125,
+                "multi_page_coverage": 0.291667,
+                "front_matter_leak_rate": -0.25,
+                "running_header_leak_rate": -0.125,
+                "raw_footnote_leak_rate": 0.0
+              },
+              "3": {
+                "precision": 0.125,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.395833,
+                "front_matter_leak_rate": -0.208333,
+                "running_header_leak_rate": -0.041667,
+                "raw_footnote_leak_rate": -0.041667
+              },
+              "5": {
+                "precision": 0.075,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.3125,
+                "front_matter_leak_rate": -0.2,
+                "running_header_leak_rate": -0.025,
+                "raw_footnote_leak_rate": -0.05
+              },
+              "10": {
+                "precision": 0.0375,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": 0.354167,
+                "front_matter_leak_rate": -0.1625,
+                "running_header_leak_rate": -0.0125,
+                "raw_footnote_leak_rate": -0.025
+              }
+            }
+          }
+        },
+        "omitted_inserted": {
+          "v1": {
+            "query_count": 6,
+            "mrr_at_10": 0.597222,
+            "k_metrics": {
+              "1": {
+                "precision": 0.333333,
+                "recall": 0.333333,
+                "exact_article_hit_rate": 0.333333,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.666667,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.166667,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.277778,
+                "recall": 0.833333,
+                "exact_article_hit_rate": 0.833333,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.388889,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.055556,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.333333,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.033333,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.1,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.2,
+                "running_header_leak_rate": 0.016667,
+                "raw_footnote_leak_rate": 0.033333,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "v2": {
+            "query_count": 6,
+            "mrr_at_10": 1.0,
+            "k_metrics": {
+              "1": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.333333,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.1,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 6,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "delta": {
+            "mrr_at_10_delta": 0.402778,
+            "k_metrics": {
+              "1": {
+                "precision": 0.666667,
+                "recall": 0.666667,
+                "exact_article_hit_rate": 0.666667,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.666667,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": -0.166667
+              },
+              "3": {
+                "precision": 0.055555,
+                "recall": 0.166667,
+                "exact_article_hit_rate": 0.166667,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.388889,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": -0.055556
+              },
+              "5": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.333333,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": -0.033333
+              },
+              "10": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": 0.0,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": -0.2,
+                "running_header_leak_rate": -0.016667,
+                "raw_footnote_leak_rate": -0.033333
+              }
+            }
+          }
+        }
+      },
+      "category_breakdown_slice_b_v2_only": {
+        "v2_only_article": {
+          "v1": null,
+          "v2": {
+            "query_count": 13,
+            "mrr_at_10": 0.961538,
+            "k_metrics": {
+              "1": {
+                "precision": 0.923077,
+                "recall": 0.923077,
+                "exact_article_hit_rate": 0.923077,
+                "multi_page_coverage": 0.575,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 13,
+                "multi_page_query_count": 10
+              },
+              "3": {
+                "precision": 0.717949,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.9,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 13,
+                "multi_page_query_count": 10
+              },
+              "5": {
+                "precision": 0.584615,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.958333,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 13,
+                "multi_page_query_count": 10
+              },
+              "10": {
+                "precision": 0.353846,
+                "recall": 1.0,
+                "exact_article_hit_rate": 1.0,
+                "multi_page_coverage": 0.983333,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 13,
+                "multi_page_query_count": 10
+              }
+            }
+          },
+          "delta": null
+        },
+        "v2_only_schedule_appendix": {
+          "v1": null,
+          "v2": {
+            "query_count": 7,
+            "mrr_at_10": 0.642857,
+            "k_metrics": {
+              "1": {
+                "precision": 0.428571,
+                "recall": 0.428571,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": 0.125,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 6
+              },
+              "3": {
+                "precision": 0.619048,
+                "recall": 0.857143,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": 0.430556,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 6
+              },
+              "5": {
+                "precision": 0.542857,
+                "recall": 0.857143,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": 0.569444,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 6
+              },
+              "10": {
+                "precision": 0.442857,
+                "recall": 0.857143,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": 0.611111,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 6
+              }
+            }
+          },
+          "delta": null
+        }
+      },
+      "slice_c": {
+        "slice": "synthetic_omitted_provision_handling",
+        "query_count": 1,
+        "query_ids": [
+          "Q040"
+        ],
+        "design_note": "Two independent targets, never merged into one metric: (1) source-level part_omission_notice (PDF p.142, comparable with v1; no Article target so Exact Article Hit is N/A); (2) exact synthetic Article 238 record (v2 only).",
+        "part_omission_notice": {
+          "v1": {
+            "query_count": 1,
+            "mrr_at_10": 1.0,
+            "k_metrics": {
+              "1": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.333333,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.666667,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.6,
+                "running_header_leak_rate": 0.2,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.1,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.4,
+                "running_header_leak_rate": 0.1,
+                "raw_footnote_leak_rate": 0.2,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "v2_excluding_synthetic": {
+            "query_count": 1,
+            "mrr_at_10": 0.0,
+            "k_metrics": {
+              "1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "v2_including_synthetic": {
+            "query_count": 1,
+            "mrr_at_10": 0.0,
+            "k_metrics": {
+              "1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              }
+            }
+          }
+        },
+        "synthetic_article_record": {
+          "v1": null,
+          "v1_status": "unavailable",
+          "v1_unavailable_reason": "v1 contains no synthetic Article 238 explanatory record (a Chunker v2 artifact). Exact synthetic-record retrieval is therefore unavailable for v1 (N/A), never scored.",
+          "v2_excluding_synthetic": {
+            "query_count": 1,
+            "mrr_at_10": 0.0,
+            "k_metrics": {
+              "1": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "v2_including_synthetic": {
+            "query_count": 1,
+            "mrr_at_10": 1.0,
+            "k_metrics": {
+              "1": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "3": {
+                "precision": 0.333333,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "5": {
+                "precision": 0.2,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              },
+              "10": {
+                "precision": 0.1,
+                "recall": 1.0,
+                "exact_article_hit_rate": null,
+                "multi_page_coverage": null,
+                "front_matter_leak_rate": 0.0,
+                "running_header_leak_rate": 0.0,
+                "raw_footnote_leak_rate": 0.0,
+                "article_query_count": 0,
+                "multi_page_query_count": 0
+              }
+            }
+          },
+          "delta": null
+        }
+      }
+    }
+  }
+}

@@ -23,7 +23,7 @@ STANDALONE_PAGE_NUM_RE = re.compile(
 
 PART_HEADING_RE = re.compile(
     r"^\s*(?:[\*†\s]*(?:\d+\s*)?[\*†\s]*\[|[\*†]+\s*)?"
-    r"PART\s+([IVX]+[A-Z]?)\b(.*)$"
+    r"PART\s+(?:[IVX]+[A-Z]?|[A-F])\b(.*)$"
 )
 CHAPTER_HEADING_RE = re.compile(
     r"^\s*(?:[\*†\s]*(?:\d+\s*)?[\*†\s]*\[|[\*†]+\s*)?"
@@ -31,14 +31,26 @@ CHAPTER_HEADING_RE = re.compile(
 )
 
 FOOTNOTE_START_RE = re.compile(
-    r"^\s*(?:(\d{1,2})\.|([\*†]+))\s+"
-    r"(?:Subs\.|Ins\.|Omitted|Added|Rep\.|Repealed|Cl\.|Clause|Sub-clause|"
-    r"Arts?\.?|Articles?|The\s+words|Certain\s+words|Re-numbered|Amended|Original|"
-    r"See\s+|Now\s+|Substituted|Inserted|Proviso|Explanation|Paragraph|Para\.|"
-    r"Entry|Entries|Item|Heading|Part\s+|Chapter\s+|The\s+heading|For\s+|In\s+|"
+    r"^\s*(?:"
+    r"(?:(\d{1,2})\.|(\d{1,2})(?=\s+(?:Subs?\.|Ins\.|Omitted|Added|Rep\.)))\s+"
+    r"(?:Subs?\.|Ins\.|Omitted|Added|Rep\.|Repealed|Cls?\.|Clause|Sub-clause|"
+    r"Arts?\.?|Articles?|"
+    r"The\s+(?:words?|first|second|third|fourth|proviso|clause|sub-clause|sub-clauses|"
+    r"article|articles|explanation|paragraph|entry|entries|item|items|"
+    r"brackets|figures|letters|heading)\b|"
+    r"Certain\s+words|Re-numbered|Amended|Original|"
+    r"See\s+|Now\s+|Substituted|Inserted|Proviso|Explanation|"
+    r"(?:First|Second|Third)\s+proviso|"
+    r"Paragraph\s+\d+[A-Z]{0,3}\s+(?:has\s+been\b|was\b|omitted\b|ins\.|subs?\.|renumbered\b|substituted\b|inserted\b|added\b|repealed\b)|"
+    r"Para\.|"
+    r"(?:\*{1,2}\s*)?Entr(?:y|ies)\b|Item|Heading|Part\s+|Chapter\s+|For\s+|"
+    r"In\s+(?:its\s+application|relation\s+to|article|clause|sub-clause|paragraph|sub-paragraph|entry|item|exercise\s+of\s+the\s+powers)\b|"
     r"Section\s+|s\.|w\.e\.f\.|This\s+article|Came\s+into|Notification|"
-    r"Read\s+with|Extended|Modified|Applicable|As\s+from|Schedule|"
-    r"\(w\.e\.f\.|Act,\s+\d{4}|Ibid\.)",
+    r"Read\s+with|Extended|Modified|Applicable|As\s+from|"
+    r"(?:(?:First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth|Eleventh|Twelfth)\s+)?Schedule\b|"
+    r"\(w\.e\.f\.|Act,\s+\d{4}|Ibid\.)"
+    r"|([\*†]+)\s+(?=[A-Za-z“\"'])"
+    r")",
     re.IGNORECASE,
 )
 
@@ -78,12 +90,15 @@ def parse_page_footnotes(footnote_text: str) -> dict[str, str]:
         stripped = line.strip()
         if not stripped:
             continue
-        m_start = re.match(r"^(?:(\d{1,2})\.|([\*†]+))\s+(.*)$", stripped)
-        if m_start and (FOOTNOTE_START_RE.match(stripped) or m_start.group(2)):
+        m_start = re.match(
+            r"^(?:(\d{1,2})\.|(\d{1,2})(?=\s+(?:Subs?\.|Ins\.|Omitted|Added|Rep\.))|([\*†]+))\s+(.*)$",
+            stripped,
+        )
+        if m_start and (FOOTNOTE_START_RE.match(stripped) or m_start.group(3)):
             if current_key is not None and buffer:
                 footnotes[current_key] = re.sub(r"\s+", " ", " ".join(buffer)).strip()
-            current_key = m_start.group(1) or m_start.group(2)
-            buffer = [m_start.group(3)]
+            current_key = m_start.group(1) or m_start.group(2) or m_start.group(3)
+            buffer = [m_start.group(4)]
         elif current_key is not None:
             buffer.append(stripped)
 
@@ -112,10 +127,13 @@ def _find_footnote_block_start(lines: list[str]) -> int | None:
     first_fn = candidate_indices[-1]
     for idx in reversed(candidate_indices[:-1]):
         gap_lines = [ln.strip() for ln in lines[idx + 1 : first_fn] if ln.strip()]
-        if len(gap_lines) <= 12 and not any(
+        if len(gap_lines) <= 25 and not any(
             PART_HEADING_RE.match(g)
             or CHAPTER_HEADING_RE.match(g)
-            or re.match(r"^\s*\d+[A-Z]?\.\s+[A-Z][a-z]+.*[—–]", g)
+            or (
+                re.match(r"^\s*\d+[A-Z]?\.\s+[A-Z][a-z]+.*[—–]", g)
+                and not FOOTNOTE_START_RE.match(g)
+            )
             for g in gap_lines
         ):
             first_fn = idx
@@ -125,7 +143,13 @@ def _find_footnote_block_start(lines: list[str]) -> int | None:
     non_empty_total = sum(1 for ln in lines if ln.strip())
     non_empty_before = sum(1 for ln in lines[:first_fn] if ln.strip())
     if non_empty_total > 10 and non_empty_before < max(2, int(non_empty_total * 0.3)):
-        return None
+        first_fn_line = lines[first_fn].strip()
+        preceded_by_blank = first_fn > 0 and not lines[first_fn - 1].strip()
+        starts_footnote_seq = bool(
+            re.match(r"^(?:1(?:\.|\s+(?:Subs?\.|Ins\.|Omitted|Added|Rep\.))|[\*†]+)\s+", first_fn_line)
+        )
+        if not (non_empty_before >= 4 and preceded_by_blank and starts_footnote_seq):
+            return None
 
     return first_fn
 
@@ -222,12 +246,34 @@ def load_cleaned_pages(page_text_jsonl_path: Path) -> dict[int, CleanedPage]:
         raise FileNotFoundError(f"page_text.jsonl not found: {page_text_jsonl_path}")
 
     pages: dict[int, CleanedPage] = {}
+    open_schedule_footnote = False
     with page_text_jsonl_path.open("r", encoding="utf-8") as f:
         for line in f:
             if not line.strip():
                 continue
             rec = json.loads(line)
             cleaned = clean_page_record(rec)
+            if cleaned.classification == "Schedules I–XII" and cleaned.body_text:
+                is_explicit_cont = bool(
+                    re.match(r"^\(Foot-note\s+Continue\)", cleaned.body_text, re.I)
+                )
+                is_lower_cont = bool(
+                    open_schedule_footnote
+                    and re.match(r"^[a-z]", cleaned.body_text.lstrip())
+                )
+                if is_explicit_cont or is_lower_cont:
+                    cleaned.footnote_text = (
+                        f"{cleaned.body_text}\n{cleaned.footnote_text}".strip()
+                    )
+                    cleaned.body_text = ""
+                    cleaned.footnotes = parse_page_footnotes(cleaned.footnote_text)
+                    open_schedule_footnote = not bool(
+                        re.search(r'(?:”\.|"\.)\s*$', cleaned.footnote_text)
+                    )
+                else:
+                    open_schedule_footnote = False
+            else:
+                open_schedule_footnote = False
             pages[cleaned.pdf_page_number] = cleaned
     return pages
 
