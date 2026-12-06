@@ -6,6 +6,7 @@ import json
 import re
 import statistics
 from collections import Counter
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -73,8 +74,11 @@ class ConstitutionChunkerV2:
 
         # 2. Main Constitution Articles (multi-page reconstruction + clause splitting)
         reconstructed_articles = reconstruct_articles(structure_data, cleaned_pages)
+        article_chunks_by_num: dict[str, list[LegalChunkV2]] = {}
         for art in reconstructed_articles:
-            chunks.extend(self._chunk_article(art))
+            art_chunks = self._chunk_article(art)
+            article_chunks_by_num[art.article_number] = art_chunks
+            chunks.extend(art_chunks)
 
         # 3. Synthetic explanatory record for Article 238 / Part VII (never invented PDF location)
         synthetic_chunks = self._build_synthetic_explanatory_records(structure_data)
@@ -110,6 +114,7 @@ class ConstitutionChunkerV2:
         report = self._build_report(
             chunks=chunks,
             reconstructed_articles=reconstructed_articles,
+            article_chunks_by_num=article_chunks_by_num,
             structure_data=structure_data,
             metadata_scalar_valid=metadata_scalar_valid,
         )
@@ -120,44 +125,50 @@ class ConstitutionChunkerV2:
     # ------------------------------------------------------------------
 
     def _chunk_article(self, article: ReconstructedArticle) -> list[LegalChunkV2]:
-        """Keep complete Articles intact up to soft_max; otherwise split cleanly by clause."""
-        if len(article.body_text) <= self.soft_max_chunk_size or not article.clauses:
-            if len(article.body_text) <= self.soft_max_chunk_size:
-                all_paths = collect_clause_paths(article.clauses)
-                return [
-                    self._make_article_chunk(
-                        article=article,
-                        content=article.body_text,
-                        clause_paths=all_paths,
-                        parent_clause_path="",
-                        chunk_index=0,
-                        total_chunks=1,
-                        chunk_type="complete_provision",
-                        spans=article.source_spans,
-                    )
-                ]
+        """Keep complete Articles intact up to soft_max; otherwise split cleanly without data loss."""
+        if len(article.body_text) <= self.soft_max_chunk_size:
+            all_paths = collect_clause_paths(article.clauses)
+            return [
+                self._make_article_chunk(
+                    article=article,
+                    content=article.body_text,
+                    clause_paths=all_paths,
+                    parent_clause_path="",
+                    chunk_index=0,
+                    total_chunks=1,
+                    chunk_type="complete_provision",
+                    spans=article.source_spans,
+                )
+            ]
 
         # Build context header for continuation chunks
-        ctx_parts = [f"Constitution of India", f"Part {article.part_number}"]
+        ctx_parts = ["Constitution of India", f"Part {article.part_number}"]
         if article.chapter_number:
             ctx_parts.append(f"Chapter {article.chapter_number}")
         ctx_parts.append(f"Article {article.article_number}: {article.title}")
         base_header = "[" + " | ".join(ctx_parts) + "]"
 
-        # Extract heading intro before the first clause
-        first_clause_start = article.clauses[0].start_offset
-        heading_intro = article.body_text[:first_clause_start].strip()
+        if not article.clauses:
+            # Split long non-clause Articles cleanly at sentence boundaries without losing text
+            segments = self._split_text_slice(
+                text=article.body_text,
+                base_offset=0,
+                clause_paths=[],
+                parent_path="",
+            )
+            heading_intro = ""
+            first_clause_start = 0
+        else:
+            first_clause_start = article.clauses[0].start_offset
+            heading_intro = article.body_text[:first_clause_start].strip()
+            segments = []
+            self._collect_split_segments(
+                article.clauses,
+                parent_path="",
+                out=segments,
+            )
 
-        # Flatten leaf/branch segments bounded by target_chunk_size
-        segments: list[tuple[str, list[str], str, int, int]] = []
-        self._collect_split_segments(
-            article.clauses,
-            parent_header=base_header,
-            parent_path="",
-            out=segments,
-        )
-
-        # Group adjacent segments up to target_chunk_size
+        # Group adjacent segments up to target_chunk_size without dropping any segment
         grouped: list[tuple[str, list[str], str, int, int]] = []
         cur_texts: list[str] = [heading_intro] if heading_intro else []
         cur_paths: list[str] = []
@@ -166,12 +177,20 @@ class ConstitutionChunkerV2:
         cur_end = first_clause_start
 
         for seg_text, seg_paths, seg_parent, s_off, e_off in segments:
-            cur_len = sum(len(t) for t in cur_texts) + len(cur_texts) * 2
-            if cur_texts and (cur_len + len(seg_text) > self.target_chunk_size) and cur_paths:
+            had_ws_before = s_off <= 0 or article.body_text[s_off - 1].isspace()
+            cur_len = sum(len(t) for t in cur_texts) + max(0, len(cur_texts) - 1)
+            can_flush = (
+                bool(cur_texts)
+                and bool(cur_paths)
+                and had_ws_before
+                and (cur_len + len(seg_text) > self.target_chunk_size)
+                and (cur_len >= 250 or cur_len + len(seg_text) > self.soft_max_chunk_size)
+            )
+            if can_flush:
                 grouped.append(
                     (
                         "\n".join(cur_texts).strip(),
-                        cur_paths,
+                        list(dict.fromkeys(cur_paths)),
                         cur_parent,
                         cur_start,
                         cur_end,
@@ -191,7 +210,17 @@ class ConstitutionChunkerV2:
                 if not cur_texts:
                     cur_start = s_off
                     cur_parent = seg_parent
-                cur_texts.append(seg_text)
+                elif not cur_paths and seg_parent and not cur_parent:
+                    cur_parent = seg_parent
+
+                if (
+                    cur_texts
+                    and not had_ws_before
+                    and not cur_texts[-1].startswith("[Constitution of India |")
+                ):
+                    cur_texts[-1] = f"{cur_texts[-1]}{seg_text}"
+                else:
+                    cur_texts.append(seg_text)
                 cur_paths.extend(seg_paths)
                 cur_end = e_off
 
@@ -199,7 +228,7 @@ class ConstitutionChunkerV2:
             grouped.append(
                 (
                     "\n".join(cur_texts).strip(),
-                    cur_paths,
+                    list(dict.fromkeys(cur_paths)),
                     cur_parent,
                     cur_start,
                     cur_end,
@@ -229,52 +258,102 @@ class ConstitutionChunkerV2:
             )
         return results
 
+    def _split_text_slice(
+        self,
+        *,
+        text: str,
+        base_offset: int,
+        clause_paths: list[str],
+        parent_path: str,
+    ) -> list[tuple[str, list[str], str, int, int]]:
+        """Split a long leaf or un-claused text at sentence boundaries while preserving all text."""
+        if len(text) <= self.target_chunk_size:
+            return [(text, list(clause_paths), parent_path, base_offset, base_offset + len(text))]
+
+        sep_matches = list(re.finditer(r"(?<=[.!?।])\s+", text))
+        if not sep_matches:
+            return [(text, list(clause_paths), parent_path, base_offset, base_offset + len(text))]
+
+        atom_spans: list[tuple[int, int]] = []
+        pos = 0
+        for m in sep_matches:
+            if m.start() > pos:
+                atom_spans.append((pos, m.start()))
+            pos = m.end()
+        if pos < len(text):
+            atom_spans.append((pos, len(text)))
+
+        out: list[tuple[str, list[str], str, int, int]] = []
+        group_start = atom_spans[0][0]
+        group_end = atom_spans[0][1]
+
+        for a_start, a_end in atom_spans[1:]:
+            candidate = text[group_start:a_end].strip()
+            if len(candidate) > self.target_chunk_size and text[group_start:group_end].strip():
+                seg = text[group_start:group_end].strip()
+                out.append(
+                    (
+                        seg,
+                        list(clause_paths),
+                        parent_path,
+                        base_offset + group_start,
+                        base_offset + group_end,
+                    )
+                )
+                group_start = a_start
+                group_end = a_end
+            else:
+                group_end = a_end
+
+        tail = text[group_start:group_end].strip()
+        if tail:
+            out.append(
+                (
+                    tail,
+                    list(clause_paths),
+                    parent_path,
+                    base_offset + group_start,
+                    base_offset + group_end,
+                )
+            )
+        return out
+
     def _collect_split_segments(
         self,
         nodes: list[ClauseNode],
-        parent_header: str,
         parent_path: str,
         out: list[tuple[str, list[str], str, int, int]],
     ) -> None:
-        """Recursively break oversized clauses at child clause or sentence boundaries."""
+        """Traverse all clause nodes pre-order and always recurse into nested children.
+
+        `ClauseNode.text` holds only a node's own text up to its first child, so
+        parent nodes with short introductory text MUST still emit their intro
+        once and recurse unconditionally into all children, provisos, and
+        explanations without dropping or duplicating any statutory text.
+        """
         for node in nodes:
-            node_paths = [node.path] + collect_clause_paths(node.children)
-            if len(node.text) <= self.target_chunk_size:
-                out.append(
-                    (node.text, node_paths, parent_path, node.start_offset, node.end_offset)
-                )
-            elif node.children:
-                # Include text before first child if non-empty
-                intro_end = node.children[0].start_offset
-                if intro_end > node.start_offset:
-                    intro = node.text[: intro_end - node.start_offset].strip()
-                    if intro:
-                        out.append(
-                            (intro, [node.path], parent_path, node.start_offset, intro_end)
+            if node.text.strip():
+                if len(node.text) <= self.target_chunk_size:
+                    out.append(
+                        (node.text, [node.path], parent_path, node.start_offset, node.end_offset)
+                    )
+                else:
+                    split_parent = parent_path or node.path
+                    out.extend(
+                        self._split_text_slice(
+                            text=node.text,
+                            base_offset=node.start_offset,
+                            clause_paths=[node.path],
+                            parent_path=split_parent,
                         )
+                    )
+
+            if node.children:
                 self._collect_split_segments(
                     node.children,
-                    parent_header=parent_header,
                     parent_path=node.path,
                     out=out,
                 )
-            else:
-                # Sentence-level fallback for a single very long leaf clause
-                sentences = re.split(r"(?<=[.!?।])\s+", node.text)
-                buf = ""
-                for sent in sentences:
-                    cand = f"{buf} {sent}".strip()
-                    if buf and len(cand) > self.target_chunk_size:
-                        out.append(
-                            (buf, [node.path], parent_path or node.path, node.start_offset, node.end_offset)
-                        )
-                        buf = sent
-                    else:
-                        buf = cand
-                if buf:
-                    out.append(
-                        (buf, [node.path], parent_path or node.path, node.start_offset, node.end_offset)
-                    )
 
     @staticmethod
     def _slice_article_spans(
@@ -496,6 +575,7 @@ class ConstitutionChunkerV2:
         *,
         chunks: list[LegalChunkV2],
         reconstructed_articles: list[ReconstructedArticle],
+        article_chunks_by_num: dict[str, list[LegalChunkV2]],
         structure_data: dict[str, Any],
         metadata_scalar_valid: bool,
     ) -> ChunkingReport:
@@ -600,12 +680,54 @@ class ConstitutionChunkerV2:
         footnote_block_leaks = sum(
             1
             for c in source_chunks
-            if re.search(r"(?m)^\s*\d+\.\s+Subs\.\s+by\b", c.content)
+            if re.search(
+                r"(?m)^\s*\d{1,2}\.?\s+(?:(?:\*{1,2}\s*)?"
+                r"(?:Subs?\.|Ins\.|Omitted|Rep\.|Entry\s+\d+\s+relating|"
+                r"Fourth\s+Schedule\s+Subs\.|Paragraph\s+\d+\s+has\s+been\s+amended))",
+                c.content,
+            )
         )
 
         # Deterministic ID uniqueness check
         id_counts = Counter(c.id for c in chunks)
         duplicate_ids = sum(1 for cnt in id_counts.values() if cnt > 1)
+
+        # Zero-text-loss validation across all reconstructed Articles
+        article_loss_rows: list[dict[str, Any]] = []
+        mismatches: list[dict[str, Any]] = []
+        for art in reconstructed_articles:
+            row = validate_article_zero_text_loss(
+                art, article_chunks_by_num.get(art.article_number, [])
+            )
+            article_loss_rows.append(row)
+            if row["validation_status"] != "pass":
+                mismatches.append(row)
+
+        zero_loss_summary = {
+            "total_articles": len(article_loss_rows),
+            "passed_articles": sum(
+                1 for r in article_loss_rows if r["validation_status"] == "pass"
+            ),
+            "failed_articles": sum(
+                1
+                for r in article_loss_rows
+                if r["validation_status"].startswith("fail_")
+            ),
+            "uncertain_articles": sum(
+                1 for r in article_loss_rows if r["validation_status"] == "uncertain_empty"
+            ),
+            "total_missing_characters": sum(
+                int(r["missing_characters"]) for r in article_loss_rows
+            ),
+            "total_duplicate_characters": sum(
+                int(r["duplicate_characters"]) for r in article_loss_rows
+            ),
+            "total_unmatched_characters": sum(
+                int(r["unmatched_characters"]) for r in article_loss_rows
+            ),
+            "mismatches": mismatches,
+            "articles": article_loss_rows,
+        }
 
         return ChunkingReport(
             reconstruction_version=RECONSTRUCTION_VERSION,
@@ -643,4 +765,135 @@ class ConstitutionChunkerV2:
                 "duplicate_chunk_ids": duplicate_ids,
             },
             metadata_scalar_valid=metadata_scalar_valid,
+            zero_text_loss_validation=zero_loss_summary,
         )
+
+
+_SYNTHETIC_CONT_HEADER_RE = re.compile(
+    r"^\[Constitution of India \| .+?\] \[Continued(?: \| Parent: [^\]]+)?\]\s*"
+)
+
+
+def _norm_ws_only(text: str) -> str:
+    """Normalize only whitespace and line-wrap differences without altering content."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def validate_article_zero_text_loss(
+    article: ReconstructedArticle,
+    article_chunks: list[LegalChunkV2],
+) -> dict[str, Any]:
+    """Verify exact statutory text preservation between reconstructed Article and emitted chunks.
+
+    - Strips ONLY synthetic continuation breadcrumb headers from continuation chunks.
+    - Excludes separately stored amendment footnotes.
+    - Normalizes ONLY whitespace/line-wraps (never legal words, numbers, or punctuation).
+    - Separately reports missing, duplicate, and unmatched characters without silent passes.
+    """
+    recon_norm = _norm_ws_only(article.body_text)
+    stripped_parts: list[str] = []
+    for ch in sorted(article_chunks, key=lambda c: int(c.metadata.get("chunk_index", 0))):
+        if ch.metadata.get("is_synthetic"):
+            continue
+        txt = ch.content
+        if int(ch.metadata.get("chunk_index", 0)) > 0:
+            txt = _SYNTHETIC_CONT_HEADER_RE.sub("", txt, count=1)
+        stripped_parts.append(txt.strip())
+
+    emit_norm = _norm_ws_only(" ".join(p for p in stripped_parts if p))
+
+    if not recon_norm or not emit_norm:
+        missing_chars = len(recon_norm)
+        return {
+            "article_number": article.article_number,
+            "reconstructed_characters": len(recon_norm),
+            "emitted_characters": len(emit_norm),
+            "missing_characters": missing_chars,
+            "duplicate_characters": 0,
+            "unmatched_characters": len(emit_norm),
+            "validation_status": "uncertain_empty",
+            "missing_snippets": [recon_norm[:120]] if recon_norm else [],
+            "duplicate_snippets": [],
+            "unmatched_snippets": [emit_norm[:120]] if emit_norm else [],
+        }
+
+    if recon_norm == emit_norm:
+        return {
+            "article_number": article.article_number,
+            "reconstructed_characters": len(recon_norm),
+            "emitted_characters": len(emit_norm),
+            "missing_characters": 0,
+            "duplicate_characters": 0,
+            "unmatched_characters": 0,
+            "validation_status": "pass",
+            "missing_snippets": [],
+            "duplicate_snippets": [],
+            "unmatched_snippets": [],
+        }
+
+    matcher = SequenceMatcher(None, recon_norm, emit_norm, autojunk=False)
+    missing_chars = 0
+    duplicate_chars = 0
+    unmatched_chars = 0
+    missing_snips: list[str] = []
+    duplicate_snips: list[str] = []
+    unmatched_snips: list[str] = []
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        if tag in ("delete", "replace"):
+            del_seg = recon_norm[i1:i2].strip()
+            if del_seg:
+                missing_chars += i2 - i1
+                if len(missing_snips) < 5:
+                    missing_snips.append(del_seg[:120])
+        if tag in ("insert", "replace"):
+            ins_seg = emit_norm[j1:j2].strip()
+            if ins_seg:
+                # Classify extra emitted text as duplicate if already present in source
+                if len(ins_seg) >= 3 and ins_seg in recon_norm:
+                    duplicate_chars += j2 - j1
+                    if len(duplicate_snips) < 5:
+                        duplicate_snips.append(ins_seg[:120])
+                else:
+                    unmatched_chars += j2 - j1
+                    if len(unmatched_snips) < 5:
+                        unmatched_snips.append(ins_seg[:120])
+
+    if missing_chars == 0 and duplicate_chars == 0 and unmatched_chars == 0:
+        # Pure single-space difference around punctuation/chunk join boundary
+        # Still count raw length delta as unmatched so nothing is silently passed
+        unmatched_chars = abs(len(emit_norm) - len(recon_norm)) or 1
+        unmatched_snips.append("whitespace_boundary_delta")
+
+    failure_modes = [
+        flag
+        for flag, cond in (
+            ("missing", missing_chars > 0),
+            ("duplicate", duplicate_chars > 0),
+            ("unmatched", unmatched_chars > 0),
+        )
+        if cond
+    ]
+    if len(failure_modes) > 1:
+        status = "fail_mixed_mismatch"
+    elif failure_modes == ["missing"]:
+        status = "fail_missing_text"
+    elif failure_modes == ["duplicate"]:
+        status = "fail_duplicate_text"
+    else:
+        status = "fail_unmatched_text"
+
+    return {
+        "article_number": article.article_number,
+        "reconstructed_characters": len(recon_norm),
+        "emitted_characters": len(emit_norm),
+        "missing_characters": missing_chars,
+        "duplicate_characters": duplicate_chars,
+        "unmatched_characters": unmatched_chars,
+        "validation_status": status,
+        "missing_snippets": missing_snips,
+        "duplicate_snippets": duplicate_snips,
+        "unmatched_snippets": unmatched_snips,
+    }

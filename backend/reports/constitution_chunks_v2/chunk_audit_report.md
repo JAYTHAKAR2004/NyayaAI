@@ -3,7 +3,7 @@
 - **Reconstruction Version:** `v2.0`
 - **Corpus Version:** `constitution_2026_pocket_6th_ed`
 - **Source PDF:** `constitution.pdf`
-- **Total Chunks Emitted:** 701 (Source-derived: 700, Synthetic explanatory: 1)
+- **Total Chunks Emitted:** 798 (Source-derived: 797, Synthetic explanatory: 1)
 - **Deterministic ID Verified (Cross-Run Identical):** True
 - **ChromaDB Scalar Metadata Valid:** True
 
@@ -16,9 +16,9 @@
 | Region | Chunk Count |
 | :--- | ---: |
 | preamble | 1 |
-| main_constitution | 562 |
+| main_constitution | 666 |
 | synthetic_explanatory | 1 |
-| schedule | 121 |
+| schedule | 114 |
 | appendix | 16 |
 
 ### Chunks by Unit Type
@@ -26,9 +26,9 @@
 | Unit Type | Chunk Count |
 | :--- | ---: |
 | preamble | 1 |
-| article | 562 |
+| article | 666 |
 | synthetic_explanatory_record | 1 |
-| schedule_section | 121 |
+| schedule_section | 114 |
 | appendix_section | 16 |
 
 ### Article Coverage & Multi-Page Reconstruction
@@ -44,17 +44,17 @@
 
 | Schedule | Chunks |
 | :--- | ---: |
-| Schedule I | 7 |
-| Schedule II | 8 |
+| Schedule I | 6 |
+| Schedule II | 9 |
 | Schedule III | 6 |
 | Schedule IV | 2 |
 | Schedule V | 6 |
-| Schedule VI | 33 |
+| Schedule VI | 28 |
 | Schedule VII | 23 |
 | Schedule VIII | 1 |
 | Schedule IX | 25 |
-| Schedule X | 7 |
-| Schedule XI | 2 |
+| Schedule X | 6 |
+| Schedule XI | 1 |
 | Schedule XII | 1 |
 
 | Appendix | Chunks |
@@ -65,11 +65,11 @@
 
 ## 2. Chunk Size Distribution (Source-Derived Chunks)
 
-- **Count:** 700
-- **Min:** 5 chars | **Median:** 778 chars | **Mean:** 840.5 chars | **P95:** 1437 chars | **Max:** 8471 chars
-- **Chunks > 1,200 chars (soft target):** 110
-- **Chunks > 1,500 chars (soft max):** 31
-- **Chunks < 150 chars:** 29
+- **Count:** 797
+- **Min:** 64 chars | **Median:** 863 chars | **Mean:** 865.6 chars | **P95:** 1408 chars | **Max:** 8471 chars
+- **Chunks > 1,200 chars (soft target):** 111
+- **Chunks > 1,500 chars (soft max):** 28
+- **Chunks < 150 chars:** 28
 
 ## 3. Contamination & Integrity Checks
 
@@ -84,39 +84,532 @@
 
 ## 5. Unresolved / Ambiguous Footnote Associations
 
-- **Total Unresolved Marker Instances:** 46
+- **Total Unresolved Marker Instances:** 3
   - `article` `80` (PDF p.67, marker `**`): Marker '**' on PDF p.67 not found in same-page footnote block (possible page wrap)
-  - `article` `100` (PDF p.75, marker `1`): Marker '1' on PDF p.75 not found in same-page footnote block (possible page wrap)
-  - `article` `119` (PDF p.86, marker ``): Marker '' on PDF p.86 not found in same-page footnote block (possible page wrap)
-  - `article` `124` (PDF p.88, marker ``): Marker '' on PDF p.88 not found in same-page footnote block (possible page wrap)
-  - `article` `124` (PDF p.88, marker `2`): Marker '2' on PDF p.88 not found in same-page footnote block (possible page wrap)
-  - `article` `124` (PDF p.88, marker `3`): Marker '3' on PDF p.88 not found in same-page footnote block (possible page wrap)
-  - `article` `168` (PDF p.106, marker `4`): Marker '4' on PDF p.106 not found in same-page footnote block (possible page wrap)
-  - `article` `168` (PDF p.106, marker `9`): Marker '9' on PDF p.106 not found in same-page footnote block (possible page wrap)
-  - `article` `208` (PDF p.126, marker ``): Marker '' on PDF p.126 not found in same-page footnote block (possible page wrap)
   - `article` `214` (PDF p.130, marker `1`): Marker '1' on PDF p.130 not found in same-page footnote block (possible page wrap)
-  - `article` `217` (PDF p.131, marker `2`): Marker '2' on PDF p.131 not found in same-page footnote block (possible page wrap)
-  - `article` `224` (PDF p.134, marker `2`): Marker '2' on PDF p.134 not found in same-page footnote block (possible page wrap)
-  - `article` `264` (PDF p.183, marker `1`): Marker '1' on PDF p.183 not found in same-page footnote block (possible page wrap)
   - `article` `332A` (PDF p.223, marker `1`): Marker '1' on PDF p.223 not found in same-page footnote block (possible page wrap)
-  - `article` `352` (PDF p.241, marker `1`): Marker '1' on PDF p.241 not found in same-page footnote block (possible page wrap)
-  - `article` `370` (PDF p.262, marker ``): Marker '' on PDF p.262 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `I` (PDF p.289, marker `1`): Marker '1' on PDF p.289 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `I` (PDF p.289, marker `4`): Marker '4' on PDF p.289 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `I` (PDF p.289, marker `1`): Marker '1' on PDF p.289 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `I` (PDF p.289, marker `4`): Marker '4' on PDF p.289 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `II` (PDF p.299, marker `*`): Marker '*' on PDF p.299 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `IV` (PDF p.304, marker `1`): Marker '1' on PDF p.304 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `IV` (PDF p.304, marker `1`): Marker '1' on PDF p.304 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `IV` (PDF p.305, marker `14`): Marker '14' on PDF p.305 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.312, marker `1`): Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.312, marker `1`): Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.312, marker `1`): Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.324, marker `1`): Marker '1' on PDF p.324 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.324, marker `4`): Marker '4' on PDF p.324 not found in same-page footnote block (possible page wrap)
-  - `schedule_section` `VI` (PDF p.324, marker `1`): Marker '1' on PDF p.324 not found in same-page footnote block (possible page wrap)
 
 ## 6. Ambiguous Clause Markers Flagged
 
 - **Count:** 1
   - Article `243ZL` path `(1)/(v)`: Ambiguous marker '(v)' without clear sibling sequence
+
+## 7. Zero-Text-Loss Validation (All 505 Articles)
+
+- **Total Articles Checked:** 505
+- **Passed (`pass`):** 505
+- **Failed:** 0
+- **Uncertain:** 0
+- **Total Missing Characters:** 0
+- **Total Duplicate Characters:** 0
+- **Total Unmatched Characters:** 0
+
+### Full Article Audit Table
+
+| article_number | reconstructed_characters | emitted_characters | missing_characters | duplicate_characters | validation_status |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| 1 | 372 | 372 | 0 | 0 | pass |
+| 2 | 160 | 160 | 0 | 0 | pass |
+| 2A | 138 | 138 | 0 | 0 | pass |
+| 3 | 1323 | 1323 | 0 | 0 | pass |
+| 4 | 739 | 739 | 0 | 0 | pass |
+| 5 | 438 | 438 | 0 | 0 | pass |
+| 6 | 1203 | 1203 | 0 | 0 | pass |
+| 7 | 719 | 719 | 0 | 0 | pass |
+| 8 | 812 | 812 | 0 | 0 | pass |
+| 9 | 289 | 289 | 0 | 0 | pass |
+| 10 | 259 | 259 | 0 | 0 | pass |
+| 11 | 312 | 312 | 0 | 0 | pass |
+| 12 | 303 | 303 | 0 | 0 | pass |
+| 13 | 1130 | 1130 | 0 | 0 | pass |
+| 14 | 154 | 154 | 0 | 0 | pass |
+| 15 | 2690 | 2690 | 0 | 0 | pass |
+| 16 | 2660 | 2660 | 0 | 0 | pass |
+| 17 | 226 | 226 | 0 | 0 | pass |
+| 18 | 578 | 578 | 0 | 0 | pass |
+| 19 | 2882 | 2882 | 0 | 0 | pass |
+| 20 | 526 | 526 | 0 | 0 | pass |
+| 21 | 154 | 154 | 0 | 0 | pass |
+| 21A | 185 | 185 | 0 | 0 | pass |
+| 22 | 2744 | 2744 | 0 | 0 | pass |
+| 23 | 495 | 495 | 0 | 0 | pass |
+| 24 | 196 | 196 | 0 | 0 | pass |
+| 25 | 1095 | 1095 | 0 | 0 | pass |
+| 26 | 411 | 411 | 0 | 0 | pass |
+| 27 | 285 | 285 | 0 | 0 | pass |
+| 28 | 885 | 885 | 0 | 0 | pass |
+| 29 | 430 | 430 | 0 | 0 | pass |
+| 30 | 833 | 833 | 0 | 0 | pass |
+| 31 | 133 | 133 | 0 | 0 | pass |
+| 31A | 3032 | 3032 | 0 | 0 | pass |
+| 31B | 678 | 678 | 0 | 0 | pass |
+| 31C | 804 | 804 | 0 | 0 | pass |
+| 31D | 149 | 149 | 0 | 0 | pass |
+| 32 | 863 | 863 | 0 | 0 | pass |
+| 32A | 188 | 188 | 0 | 0 | pass |
+| 33 | 787 | 787 | 0 | 0 | pass |
+| 34 | 553 | 553 | 0 | 0 | pass |
+| 35 | 1210 | 1210 | 0 | 0 | pass |
+| 36 | 117 | 117 | 0 | 0 | pass |
+| 37 | 313 | 313 | 0 | 0 | pass |
+| 38 | 611 | 611 | 0 | 0 | pass |
+| 39 | 1025 | 1025 | 0 | 0 | pass |
+| 39A | 385 | 385 | 0 | 0 | pass |
+| 40 | 219 | 219 | 0 | 0 | pass |
+| 41 | 346 | 346 | 0 | 0 | pass |
+| 42 | 179 | 179 | 0 | 0 | pass |
+| 43 | 471 | 471 | 0 | 0 | pass |
+| 43A | 271 | 271 | 0 | 0 | pass |
+| 43B | 200 | 200 | 0 | 0 | pass |
+| 44 | 149 | 149 | 0 | 0 | pass |
+| 45 | 226 | 226 | 0 | 0 | pass |
+| 46 | 381 | 381 | 0 | 0 | pass |
+| 47 | 466 | 466 | 0 | 0 | pass |
+| 48 | 319 | 319 | 0 | 0 | pass |
+| 48A | 216 | 216 | 0 | 0 | pass |
+| 49 | 364 | 364 | 0 | 0 | pass |
+| 50 | 152 | 152 | 0 | 0 | pass |
+| 51 | 376 | 376 | 0 | 0 | pass |
+| 51A | 1363 | 1363 | 0 | 0 | pass |
+| 52 | 64 | 64 | 0 | 0 | pass |
+| 53 | 707 | 707 | 0 | 0 | pass |
+| 54 | 386 | 386 | 0 | 0 | pass |
+| 55 | 2022 | 2022 | 0 | 0 | pass |
+| 56 | 710 | 710 | 0 | 0 | pass |
+| 57 | 194 | 194 | 0 | 0 | pass |
+| 58 | 777 | 777 | 0 | 0 | pass |
+| 59 | 895 | 895 | 0 | 0 | pass |
+| 60 | 724 | 724 | 0 | 0 | pass |
+| 61 | 1294 | 1294 | 0 | 0 | pass |
+| 62 | 739 | 739 | 0 | 0 | pass |
+| 63 | 74 | 74 | 0 | 0 | pass |
+| 64 | 538 | 538 | 0 | 0 | pass |
+| 65 | 1115 | 1115 | 0 | 0 | pass |
+| 66 | 1434 | 1434 | 0 | 0 | pass |
+| 67 | 756 | 756 | 0 | 0 | pass |
+| 68 | 704 | 704 | 0 | 0 | pass |
+| 69 | 487 | 487 | 0 | 0 | pass |
+| 70 | 220 | 220 | 0 | 0 | pass |
+| 71 | 1034 | 1034 | 0 | 0 | pass |
+| 72 | 990 | 990 | 0 | 0 | pass |
+| 73 | 1036 | 1036 | 0 | 0 | pass |
+| 74 | 605 | 605 | 0 | 0 | pass |
+| 75 | 1663 | 1663 | 0 | 0 | pass |
+| 76 | 814 | 814 | 0 | 0 | pass |
+| 77 | 718 | 718 | 0 | 0 | pass |
+| 78 | 665 | 665 | 0 | 0 | pass |
+| 79 | 204 | 204 | 0 | 0 | pass |
+| 80 | 1184 | 1184 | 0 | 0 | pass |
+| 81 | 1780 | 1780 | 0 | 0 | pass |
+| 82 | 1132 | 1132 | 0 | 0 | pass |
+| 83 | 823 | 823 | 0 | 0 | pass |
+| 84 | 656 | 656 | 0 | 0 | pass |
+| 85 | 443 | 443 | 0 | 0 | pass |
+| 86 | 504 | 504 | 0 | 0 | pass |
+| 87 | 495 | 495 | 0 | 0 | pass |
+| 88 | 373 | 373 | 0 | 0 | pass |
+| 89 | 397 | 397 | 0 | 0 | pass |
+| 90 | 613 | 613 | 0 | 0 | pass |
+| 91 | 781 | 781 | 0 | 0 | pass |
+| 92 | 1049 | 1049 | 0 | 0 | pass |
+| 93 | 363 | 363 | 0 | 0 | pass |
+| 94 | 959 | 959 | 0 | 0 | pass |
+| 95 | 668 | 668 | 0 | 0 | pass |
+| 96 | 1069 | 1069 | 0 | 0 | pass |
+| 97 | 452 | 452 | 0 | 0 | pass |
+| 98 | 867 | 867 | 0 | 0 | pass |
+| 99 | 290 | 290 | 0 | 0 | pass |
+| 100 | 1237 | 1237 | 0 | 0 | pass |
+| 101 | 1749 | 1749 | 0 | 0 | pass |
+| 102 | 1075 | 1075 | 0 | 0 | pass |
+| 103 | 495 | 495 | 0 | 0 | pass |
+| 104 | 590 | 590 | 0 | 0 | pass |
+| 105 | 1322 | 1322 | 0 | 0 | pass |
+| 106 | 448 | 448 | 0 | 0 | pass |
+| 107 | 978 | 978 | 0 | 0 | pass |
+| 108 | 2629 | 2629 | 0 | 0 | pass |
+| 109 | 1464 | 1464 | 0 | 0 | pass |
+| 110 | 1983 | 1983 | 0 | 0 | pass |
+| 111 | 853 | 853 | 0 | 0 | pass |
+| 112 | 2121 | 2121 | 0 | 0 | pass |
+| 113 | 748 | 748 | 0 | 0 | pass |
+| 114 | 1078 | 1078 | 0 | 0 | pass |
+| 115 | 1424 | 1424 | 0 | 0 | pass |
+| 116 | 1435 | 1435 | 0 | 0 | pass |
+| 117 | 1172 | 1172 | 0 | 0 | pass |
+| 118 | 1037 | 1037 | 0 | 0 | pass |
+| 119 | 664 | 664 | 0 | 0 | pass |
+| 120 | 689 | 689 | 0 | 0 | pass |
+| 121 | 328 | 328 | 0 | 0 | pass |
+| 122 | 485 | 485 | 0 | 0 | pass |
+| 123 | 1206 | 1206 | 0 | 0 | pass |
+| 124 | 2792 | 2792 | 0 | 0 | pass |
+| 124A | 1260 | 1260 | 0 | 0 | pass |
+| 124B | 452 | 452 | 0 | 0 | pass |
+| 124C | 438 | 438 | 0 | 0 | pass |
+| 125 | 749 | 749 | 0 | 0 | pass |
+| 126 | 337 | 337 | 0 | 0 | pass |
+| 127 | 1029 | 1029 | 0 | 0 | pass |
+| 128 | 919 | 919 | 0 | 0 | pass |
+| 129 | 188 | 188 | 0 | 0 | pass |
+| 130 | 197 | 197 | 0 | 0 | pass |
+| 131 | 934 | 934 | 0 | 0 | pass |
+| 131A | 211 | 211 | 0 | 0 | pass |
+| 132 | 830 | 830 | 0 | 0 | pass |
+| 133 | 954 | 954 | 0 | 0 | pass |
+| 134 | 1127 | 1127 | 0 | 0 | pass |
+| 134A | 755 | 755 | 0 | 0 | pass |
+| 135 | 477 | 477 | 0 | 0 | pass |
+| 136 | 508 | 508 | 0 | 0 | pass |
+| 137 | 239 | 239 | 0 | 0 | pass |
+| 138 | 504 | 504 | 0 | 0 | pass |
+| 139 | 353 | 353 | 0 | 0 | pass |
+| 139A | 1082 | 1082 | 0 | 0 | pass |
+| 140 | 384 | 384 | 0 | 0 | pass |
+| 141 | 164 | 164 | 0 | 0 | pass |
+| 142 | 911 | 911 | 0 | 0 | pass |
+| 143 | 747 | 747 | 0 | 0 | pass |
+| 144 | 173 | 173 | 0 | 0 | pass |
+| 144A | 191 | 191 | 0 | 0 | pass |
+| 145 | 3056 | 3056 | 0 | 0 | pass |
+| 146 | 1296 | 1296 | 0 | 0 | pass |
+| 147 | 486 | 486 | 0 | 0 | pass |
+| 148 | 1835 | 1835 | 0 | 0 | pass |
+| 149 | 675 | 675 | 0 | 0 | pass |
+| 150 | 226 | 226 | 0 | 0 | pass |
+| 151 | 447 | 447 | 0 | 0 | pass |
+| 152 | 144 | 144 | 0 | 0 | pass |
+| 153 | 193 | 193 | 0 | 0 | pass |
+| 154 | 504 | 504 | 0 | 0 | pass |
+| 155 | 125 | 125 | 0 | 0 | pass |
+| 156 | 505 | 505 | 0 | 0 | pass |
+| 157 | 184 | 184 | 0 | 0 | pass |
+| 158 | 1156 | 1156 | 0 | 0 | pass |
+| 159 | 798 | 798 | 0 | 0 | pass |
+| 160 | 243 | 243 | 0 | 0 | pass |
+| 161 | 390 | 390 | 0 | 0 | pass |
+| 162 | 542 | 542 | 0 | 0 | pass |
+| 163 | 843 | 843 | 0 | 0 | pass |
+| 164 | 2793 | 2793 | 0 | 0 | pass |
+| 165 | 704 | 704 | 0 | 0 | pass |
+| 166 | 854 | 854 | 0 | 0 | pass |
+| 167 | 687 | 687 | 0 | 0 | pass |
+| 168 | 578 | 578 | 0 | 0 | pass |
+| 169 | 917 | 917 | 0 | 0 | pass |
+| 170 | 2159 | 2159 | 0 | 0 | pass |
+| 171 | 2421 | 2421 | 0 | 0 | pass |
+| 172 | 856 | 856 | 0 | 0 | pass |
+| 173 | 687 | 687 | 0 | 0 | pass |
+| 174 | 484 | 484 | 0 | 0 | pass |
+| 175 | 650 | 650 | 0 | 0 | pass |
+| 176 | 582 | 582 | 0 | 0 | pass |
+| 177 | 511 | 511 | 0 | 0 | pass |
+| 178 | 384 | 384 | 0 | 0 | pass |
+| 179 | 905 | 905 | 0 | 0 | pass |
+| 180 | 652 | 652 | 0 | 0 | pass |
+| 181 | 1075 | 1075 | 0 | 0 | pass |
+| 182 | 410 | 410 | 0 | 0 | pass |
+| 183 | 739 | 739 | 0 | 0 | pass |
+| 184 | 656 | 656 | 0 | 0 | pass |
+| 185 | 1080 | 1080 | 0 | 0 | pass |
+| 186 | 474 | 474 | 0 | 0 | pass |
+| 187 | 1023 | 1023 | 0 | 0 | pass |
+| 188 | 326 | 326 | 0 | 0 | pass |
+| 189 | 1377 | 1377 | 0 | 0 | pass |
+| 190 | 1830 | 1830 | 0 | 0 | pass |
+| 191 | 1222 | 1222 | 0 | 0 | pass |
+| 192 | 503 | 503 | 0 | 0 | pass |
+| 193 | 734 | 734 | 0 | 0 | pass |
+| 194 | 1428 | 1428 | 0 | 0 | pass |
+| 195 | 522 | 522 | 0 | 0 | pass |
+| 196 | 1068 | 1068 | 0 | 0 | pass |
+| 197 | 1602 | 1602 | 0 | 0 | pass |
+| 198 | 1533 | 1533 | 0 | 0 | pass |
+| 199 | 2010 | 2010 | 0 | 0 | pass |
+| 200 | 1393 | 1393 | 0 | 0 | pass |
+| 201 | 788 | 788 | 0 | 0 | pass |
+| 202 | 1670 | 1670 | 0 | 0 | pass |
+| 203 | 755 | 755 | 0 | 0 | pass |
+| 204 | 1112 | 1112 | 0 | 0 | pass |
+| 205 | 1471 | 1471 | 0 | 0 | pass |
+| 206 | 1478 | 1478 | 0 | 0 | pass |
+| 207 | 1186 | 1186 | 0 | 0 | pass |
+| 208 | 904 | 904 | 0 | 0 | pass |
+| 209 | 782 | 782 | 0 | 0 | pass |
+| 210 | 1290 | 1290 | 0 | 0 | pass |
+| 211 | 224 | 224 | 0 | 0 | pass |
+| 212 | 527 | 527 | 0 | 0 | pass |
+| 213 | 2820 | 2820 | 0 | 0 | pass |
+| 214 | 92 | 92 | 0 | 0 | pass |
+| 215 | 186 | 186 | 0 | 0 | pass |
+| 216 | 183 | 183 | 0 | 0 | pass |
+| 217 | 2963 | 2963 | 0 | 0 | pass |
+| 218 | 311 | 311 | 0 | 0 | pass |
+| 219 | 342 | 342 | 0 | 0 | pass |
+| 220 | 524 | 524 | 0 | 0 | pass |
+| 221 | 700 | 700 | 0 | 0 | pass |
+| 222 | 659 | 659 | 0 | 0 | pass |
+| 223 | 349 | 349 | 0 | 0 | pass |
+| 224 | 1047 | 1047 | 0 | 0 | pass |
+| 224A | 875 | 875 | 0 | 0 | pass |
+| 225 | 985 | 985 | 0 | 0 | pass |
+| 226 | 2239 | 2239 | 0 | 0 | pass |
+| 226A | 192 | 192 | 0 | 0 | pass |
+| 227 | 1188 | 1188 | 0 | 0 | pass |
+| 228 | 646 | 646 | 0 | 0 | pass |
+| 228A | 197 | 197 | 0 | 0 | pass |
+| 229 | 1327 | 1327 | 0 | 0 | pass |
+| 230 | 641 | 641 | 0 | 0 | pass |
+| 231 | 1040 | 1040 | 0 | 0 | pass |
+| 232 | 155 | 155 | 0 | 0 | pass |
+| 233 | 513 | 513 | 0 | 0 | pass |
+| 233A | 1437 | 1437 | 0 | 0 | pass |
+| 234 | 395 | 395 | 0 | 0 | pass |
+| 235 | 633 | 633 | 0 | 0 | pass |
+| 236 | 566 | 566 | 0 | 0 | pass |
+| 237 | 574 | 574 | 0 | 0 | pass |
+| 239 | 578 | 578 | 0 | 0 | pass |
+| 239A | 684 | 684 | 0 | 0 | pass |
+| 239AA | 5856 | 5856 | 0 | 0 | pass |
+| 239AB | 956 | 956 | 0 | 0 | pass |
+| 239B | 1935 | 1935 | 0 | 0 | pass |
+| 240 | 1427 | 1427 | 0 | 0 | pass |
+| 241 | 1142 | 1142 | 0 | 0 | pass |
+| 242 | 107 | 107 | 0 | 0 | pass |
+| 243 | 987 | 987 | 0 | 0 | pass |
+| 243A | 155 | 155 | 0 | 0 | pass |
+| 243B | 351 | 351 | 0 | 0 | pass |
+| 243C | 2298 | 2298 | 0 | 0 | pass |
+| 243D | 2485 | 2485 | 0 | 0 | pass |
+| 243E | 1168 | 1168 | 0 | 0 | pass |
+| 243F | 806 | 806 | 0 | 0 | pass |
+| 243G | 739 | 739 | 0 | 0 | pass |
+| 243H | 744 | 744 | 0 | 0 | pass |
+| 243I | 1748 | 1748 | 0 | 0 | pass |
+| 243J | 191 | 191 | 0 | 0 | pass |
+| 243K | 1255 | 1255 | 0 | 0 | pass |
+| 243L | 722 | 722 | 0 | 0 | pass |
+| 243M | 1686 | 1686 | 0 | 0 | pass |
+| 243N | 843 | 843 | 0 | 0 | pass |
+| 243O | 541 | 541 | 0 | 0 | pass |
+| 243P | 877 | 877 | 0 | 0 | pass |
+| 243Q | 1220 | 1220 | 0 | 0 | pass |
+| 243R | 1115 | 1115 | 0 | 0 | pass |
+| 243S | 1056 | 1056 | 0 | 0 | pass |
+| 243T | 1740 | 1740 | 0 | 0 | pass |
+| 243U | 1305 | 1305 | 0 | 0 | pass |
+| 243V | 811 | 811 | 0 | 0 | pass |
+| 243W | 938 | 938 | 0 | 0 | pass |
+| 243X | 761 | 761 | 0 | 0 | pass |
+| 243Y | 1165 | 1165 | 0 | 0 | pass |
+| 243Z | 199 | 199 | 0 | 0 | pass |
+| 243ZA | 467 | 467 | 0 | 0 | pass |
+| 243ZB | 722 | 722 | 0 | 0 | pass |
+| 243ZC | 804 | 804 | 0 | 0 | pass |
+| 243ZD | 1680 | 1680 | 0 | 0 | pass |
+| 243ZE | 2217 | 2217 | 0 | 0 | pass |
+| 243ZF | 857 | 857 | 0 | 0 | pass |
+| 243ZG | 546 | 546 | 0 | 0 | pass |
+| 243ZH | 1532 | 1532 | 0 | 0 | pass |
+| 243ZI | 363 | 363 | 0 | 0 | pass |
+| 243ZJ | 1987 | 1987 | 0 | 0 | pass |
+| 243ZK | 735 | 735 | 0 | 0 | pass |
+| 243ZL | 1812 | 1812 | 0 | 0 | pass |
+| 243ZM | 1176 | 1176 | 0 | 0 | pass |
+| 243ZN | 301 | 301 | 0 | 0 | pass |
+| 243ZO | 675 | 675 | 0 | 0 | pass |
+| 243ZP | 672 | 672 | 0 | 0 | pass |
+| 243ZQ | 1332 | 1332 | 0 | 0 | pass |
+| 243ZR | 356 | 356 | 0 | 0 | pass |
+| 243ZS | 622 | 622 | 0 | 0 | pass |
+| 243ZT | 498 | 498 | 0 | 0 | pass |
+| 244 | 442 | 442 | 0 | 0 | pass |
+| 244A | 2197 | 2197 | 0 | 0 | pass |
+| 245 | 410 | 410 | 0 | 0 | pass |
+| 246 | 1086 | 1086 | 0 | 0 | pass |
+| 246A | 711 | 711 | 0 | 0 | pass |
+| 247 | 342 | 342 | 0 | 0 | pass |
+| 248 | 308 | 308 | 0 | 0 | pass |
+| 249 | 1536 | 1536 | 0 | 0 | pass |
+| 250 | 824 | 824 | 0 | 0 | pass |
+| 251 | 767 | 767 | 0 | 0 | pass |
+| 252 | 1075 | 1075 | 0 | 0 | pass |
+| 253 | 393 | 393 | 0 | 0 | pass |
+| 254 | 1347 | 1347 | 0 | 0 | pass |
+| 255 | 681 | 681 | 0 | 0 | pass |
+| 256 | 372 | 372 | 0 | 0 | pass |
+| 257 | 1816 | 1816 | 0 | 0 | pass |
+| 257A | 182 | 182 | 0 | 0 | pass |
+| 258 | 1160 | 1160 | 0 | 0 | pass |
+| 258A | 358 | 358 | 0 | 0 | pass |
+| 259 | 158 | 158 | 0 | 0 | pass |
+| 260 | 443 | 443 | 0 | 0 | pass |
+| 261 | 604 | 604 | 0 | 0 | pass |
+| 262 | 521 | 521 | 0 | 0 | pass |
+| 263 | 818 | 818 | 0 | 0 | pass |
+| 264 | 116 | 116 | 0 | 0 | pass |
+| 265 | 118 | 118 | 0 | 0 | pass |
+| 266 | 1295 | 1295 | 0 | 0 | pass |
+| 267 | 1049 | 1049 | 0 | 0 | pass |
+| 268 | 576 | 576 | 0 | 0 | pass |
+| 268A | 195 | 195 | 0 | 0 | pass |
+| 269 | 1537 | 1537 | 0 | 0 | pass |
+| 269A | 1398 | 1398 | 0 | 0 | pass |
+| 270 | 1721 | 1721 | 0 | 0 | pass |
+| 271 | 406 | 406 | 0 | 0 | pass |
+| 272 | 200 | 200 | 0 | 0 | pass |
+| 273 | 767 | 767 | 0 | 0 | pass |
+| 274 | 1052 | 1052 | 0 | 0 | pass |
+| 275 | 2925 | 2925 | 0 | 0 | pass |
+| 276 | 1040 | 1040 | 0 | 0 | pass |
+| 277 | 518 | 518 | 0 | 0 | pass |
+| 278 | 196 | 196 | 0 | 0 | pass |
+| 279 | 972 | 972 | 0 | 0 | pass |
+| 279A | 3915 | 3915 | 0 | 0 | pass |
+| 280 | 1665 | 1665 | 0 | 0 | pass |
+| 281 | 282 | 282 | 0 | 0 | pass |
+| 282 | 282 | 282 | 0 | 0 | pass |
+| 283 | 1335 | 1335 | 0 | 0 | pass |
+| 284 | 577 | 577 | 0 | 0 | pass |
+| 285 | 571 | 571 | 0 | 0 | pass |
+| 286 | 592 | 592 | 0 | 0 | pass |
+| 287 | 1118 | 1118 | 0 | 0 | pass |
+| 288 | 1374 | 1374 | 0 | 0 | pass |
+| 289 | 785 | 785 | 0 | 0 | pass |
+| 290 | 1308 | 1308 | 0 | 0 | pass |
+| 290A | 599 | 599 | 0 | 0 | pass |
+| 291 | 125 | 125 | 0 | 0 | pass |
+| 292 | 311 | 311 | 0 | 0 | pass |
+| 293 | 1242 | 1242 | 0 | 0 | pass |
+| 294 | 1073 | 1073 | 0 | 0 | pass |
+| 295 | 1561 | 1561 | 0 | 0 | pass |
+| 296 | 953 | 953 | 0 | 0 | pass |
+| 297 | 732 | 732 | 0 | 0 | pass |
+| 298 | 693 | 693 | 0 | 0 | pass |
+| 299 | 834 | 834 | 0 | 0 | pass |
+| 300 | 1021 | 1021 | 0 | 0 | pass |
+| 300A | 195 | 195 | 0 | 0 | pass |
+| 301 | 175 | 175 | 0 | 0 | pass |
+| 302 | 297 | 297 | 0 | 0 | pass |
+| 303 | 865 | 865 | 0 | 0 | pass |
+| 304 | 755 | 755 | 0 | 0 | pass |
+| 305 | 556 | 556 | 0 | 0 | pass |
+| 306 | 201 | 201 | 0 | 0 | pass |
+| 307 | 314 | 314 | 0 | 0 | pass |
+| 308 | 148 | 148 | 0 | 0 | pass |
+| 309 | 961 | 961 | 0 | 0 | pass |
+| 310 | 1294 | 1294 | 0 | 0 | pass |
+| 311 | 1786 | 1786 | 0 | 0 | pass |
+| 312 | 1287 | 1287 | 0 | 0 | pass |
+| 312A | 2878 | 2878 | 0 | 0 | pass |
+| 313 | 457 | 457 | 0 | 0 | pass |
+| 314 | 165 | 165 | 0 | 0 | pass |
+| 315 | 1333 | 1333 | 0 | 0 | pass |
+| 316 | 2307 | 2307 | 0 | 0 | pass |
+| 317 | 1902 | 1902 | 0 | 0 | pass |
+| 318 | 620 | 620 | 0 | 0 | pass |
+| 319 | 1324 | 1324 | 0 | 0 | pass |
+| 320 | 3487 | 3487 | 0 | 0 | pass |
+| 321 | 450 | 450 | 0 | 0 | pass |
+| 322 | 335 | 335 | 0 | 0 | pass |
+| 323 | 1137 | 1137 | 0 | 0 | pass |
+| 323A | 2011 | 2011 | 0 | 0 | pass |
+| 323B | 3226 | 3226 | 0 | 0 | pass |
+| 324 | 2469 | 2469 | 0 | 0 | pass |
+| 325 | 538 | 538 | 0 | 0 | pass |
+| 326 | 721 | 721 | 0 | 0 | pass |
+| 327 | 526 | 526 | 0 | 0 | pass |
+| 328 | 563 | 563 | 0 | 0 | pass |
+| 329 | 641 | 641 | 0 | 0 | pass |
+| 329A | 190 | 190 | 0 | 0 | pass |
+| 330 | 1803 | 1803 | 0 | 0 | pass |
+| 330A | 588 | 588 | 0 | 0 | pass |
+| 331 | 327 | 327 | 0 | 0 | pass |
+| 332 | 3539 | 3539 | 0 | 0 | pass |
+| 332A | 637 | 637 | 0 | 0 | pass |
+| 333 | 384 | 384 | 0 | 0 | pass |
+| 334 | 913 | 913 | 0 | 0 | pass |
+| 334A | 1642 | 1642 | 0 | 0 | pass |
+| 335 | 758 | 758 | 0 | 0 | pass |
+| 336 | 1049 | 1049 | 0 | 0 | pass |
+| 337 | 1008 | 1008 | 0 | 0 | pass |
+| 338 | 3738 | 3738 | 0 | 0 | pass |
+| 338A | 3556 | 3556 | 0 | 0 | pass |
+| 338B | 3825 | 3825 | 0 | 0 | pass |
+| 339 | 791 | 791 | 0 | 0 | pass |
+| 340 | 1109 | 1109 | 0 | 0 | pass |
+| 341 | 773 | 773 | 0 | 0 | pass |
+| 342 | 793 | 793 | 0 | 0 | pass |
+| 342A | 1276 | 1276 | 0 | 0 | pass |
+| 343 | 1044 | 1044 | 0 | 0 | pass |
+| 344 | 2230 | 2230 | 0 | 0 | pass |
+| 345 | 554 | 554 | 0 | 0 | pass |
+| 346 | 497 | 497 | 0 | 0 | pass |
+| 347 | 508 | 508 | 0 | 0 | pass |
+| 348 | 1888 | 1888 | 0 | 0 | pass |
+| 349 | 713 | 713 | 0 | 0 | pass |
+| 350 | 292 | 292 | 0 | 0 | pass |
+| 350A | 451 | 451 | 0 | 0 | pass |
+| 350B | 545 | 545 | 0 | 0 | pass |
+| 351 | 579 | 579 | 0 | 0 | pass |
+| 352 | 5282 | 5282 | 0 | 0 | pass |
+| 353 | 1275 | 1275 | 0 | 0 | pass |
+| 354 | 634 | 634 | 0 | 0 | pass |
+| 355 | 323 | 323 | 0 | 0 | pass |
+| 356 | 4997 | 4997 | 0 | 0 | pass |
+| 357 | 1557 | 1557 | 0 | 0 | pass |
+| 358 | 1547 | 1547 | 0 | 0 | pass |
+| 359 | 2727 | 2727 | 0 | 0 | pass |
+| 359A | 145 | 145 | 0 | 0 | pass |
+| 360 | 2528 | 2528 | 0 | 0 | pass |
+| 361 | 1787 | 1787 | 0 | 0 | pass |
+| 361A | 1086 | 1086 | 0 | 0 | pass |
+| 361B | 1277 | 1277 | 0 | 0 | pass |
+| 362 | 147 | 147 | 0 | 0 | pass |
+| 363 | 1302 | 1302 | 0 | 0 | pass |
+| 363A | 982 | 982 | 0 | 0 | pass |
+| 364 | 1096 | 1096 | 0 | 0 | pass |
+| 365 | 466 | 466 | 0 | 0 | pass |
+| 366 | 7637 | 7637 | 0 | 0 | pass |
+| 367 | 933 | 933 | 0 | 0 | pass |
+| 368 | 2121 | 2121 | 0 | 0 | pass |
+| 369 | 1398 | 1398 | 0 | 0 | pass |
+| 370 | 2621 | 2621 | 0 | 0 | pass |
+| 371 | 1050 | 1050 | 0 | 0 | pass |
+| 371A | 7531 | 7531 | 0 | 0 | pass |
+| 371B | 656 | 656 | 0 | 0 | pass |
+| 371C | 1071 | 1071 | 0 | 0 | pass |
+| 371D | 7509 | 7509 | 0 | 0 | pass |
+| 371E | 162 | 162 | 0 | 0 | pass |
+| 371F | 6086 | 6086 | 0 | 0 | pass |
+| 371G | 802 | 802 | 0 | 0 | pass |
+| 371H | 1379 | 1379 | 0 | 0 | pass |
+| 371-I | 201 | 201 | 0 | 0 | pass |
+| 371J | 1436 | 1436 | 0 | 0 | pass |
+| 372 | 2870 | 2870 | 0 | 0 | pass |
+| 372A | 945 | 945 | 0 | 0 | pass |
+| 373 | 571 | 571 | 0 | 0 | pass |
+| 374 | 2205 | 2205 | 0 | 0 | pass |
+| 375 | 372 | 372 | 0 | 0 | pass |
+| 376 | 1408 | 1408 | 0 | 0 | pass |
+| 377 | 687 | 687 | 0 | 0 | pass |
+| 378 | 1420 | 1420 | 0 | 0 | pass |
+| 378A | 516 | 516 | 0 | 0 | pass |
+| 379 | 185 | 185 | 0 | 0 | pass |
+| 380 | 128 | 128 | 0 | 0 | pass |
+| 381 | 140 | 140 | 0 | 0 | pass |
+| 382 | 187 | 187 | 0 | 0 | pass |
+| 383 | 141 | 141 | 0 | 0 | pass |
+| 384 | 140 | 140 | 0 | 0 | pass |
+| 385 | 185 | 185 | 0 | 0 | pass |
+| 386 | 167 | 167 | 0 | 0 | pass |
+| 387 | 192 | 192 | 0 | 0 | pass |
+| 388 | 224 | 224 | 0 | 0 | pass |
+| 389 | 216 | 216 | 0 | 0 | pass |
+| 390 | 227 | 227 | 0 | 0 | pass |
+| 391 | 190 | 190 | 0 | 0 | pass |
+| 392 | 997 | 997 | 0 | 0 | pass |
+| 393 | 69 | 69 | 0 | 0 | pass |
+| 394 | 343 | 343 | 0 | 0 | pass |
+| 394A | 1128 | 1128 | 0 | 0 | pass |
+| 395 | 253 | 253 | 0 | 0 | pass |

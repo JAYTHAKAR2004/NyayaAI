@@ -178,4 +178,5 @@ class ChunkingReport:
     deterministic_id_verified: bool
     contamination_checks: dict[str, int]
     metadata_scalar_valid: bool
+    zero_text_loss_validation: dict[str, Any] = field(default_factory=dict)
 
