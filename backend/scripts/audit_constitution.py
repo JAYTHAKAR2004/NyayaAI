@@ -201,6 +201,84 @@ EXPECTED_PART_ARTICLE_RANGES: dict[str, tuple[int, int]] = {
     "XXII": (393, 395),
 }
 
+# Manually verified cases from PDF inspection (keyed by (pdf_page_number, candidate_number))
+VERIFIED_MANUAL_REVIEW_CASES: dict[tuple[int, str], dict[str, str]] = {
+    (49, "31D"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "omitted",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "7",
+        "note": (
+            "Verified against PDF p.49: prefix '731D' has footnote marker 7; "
+            "Art. 31D omitted by Constitution (Forty-third Amendment) Act, 1977, s. 2."
+        ),
+    },
+    (50, "32A"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "omitted",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "1",
+        "note": (
+            "Verified against PDF p.50: prefix '132A' has footnote marker 1; "
+            "Art. 32A omitted by Constitution (Forty-third Amendment) Act, 1977, s. 3."
+        ),
+    },
+    (184, "268A"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "omitted",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "4",
+        "note": (
+            "Verified against PDF p.184: prefix '4268A' has footnote marker 4; "
+            "Art. 268A omitted by Constitution (One Hundred and First Amendment) Act, 2016, s. 7."
+        ),
+    },
+    (219, "329A"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "omitted",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "3",
+        "note": (
+            "Verified against PDF p.219: prefix '3329A' has footnote marker 3; "
+            "Art. 329A omitted by Constitution (Forty-fourth Amendment) Act, 1978, s. 36."
+        ),
+    },
+    (221, "330A"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "active",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "1",
+        "note": (
+            "Verified against PDF p.221: prefix '1[330A' has footnote marker 1; "
+            "uses ASCII '.-' delimiter; active Art. 330A inserted by 106th Amendment Act, 2023."
+        ),
+    },
+    (248, "359A"): {
+        "verification_status": "verified_accepted",
+        "expected_status": "omitted",
+        "expected_origin": "inserted",
+        "expected_footnote_marker": "3",
+        "note": (
+            "Verified against PDF p.248: prefix '3359A' has footnote marker 3; "
+            "Art. 359A omitted by Constitution (Sixty-third Amendment) Act, 1989, s. 3."
+        ),
+    },
+    (88, "3"): {
+        "verification_status": "verified_rejected",
+        "note": (
+            "Verified against PDF p.88: '3. The first proviso was omitted by s. 2, ibid.' "
+            "is a footnote explaining the omitted proviso to Article 124, not an Article."
+        ),
+    },
+    (187, "4"): {
+        "verification_status": "verified_rejected",
+        "note": (
+            "Verified against PDF p.187: '4. (w.e.f. 9-6-2000).' is a continuation line "
+            "of the amendment footnote for omitted Article 272, not an Article."
+        ),
+    },
+}
+
 # ---------------------------------------------------------------------------
 # Constants & Regex Patterns
 # ---------------------------------------------------------------------------
@@ -394,6 +472,9 @@ class ArticleRecord:
     confidence: str = "high"  # high | medium | low
     uncertain_boundaries: bool = False
     uncertainty_reasons: list[str] = field(default_factory=list)
+    parsing_notes: list[str] = field(default_factory=list)
+    manual_review_status: str | None = None
+    manual_review_note: str | None = None
     raw_heading: str = ""
     start_offset: int = 0
 
@@ -421,11 +502,13 @@ class AppendixRecord:
 class ManualReviewCandidate:
     pdf_page_number: int
     candidate_number: str
-    disposition: str  # accepted_uncertain | rejected_ambiguous | footnote_false_positive
+    disposition: str  # verified_manual_review | accepted_uncertain | rejected_ambiguous | footnote_false_positive
     classification_reason: str
     confidence: str  # high | medium | low
     part_number: str | None
     raw_heading: str
+    verification_status: str = "unverified"  # verified_accepted | verified_rejected | unverified
+    verification_note: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -732,6 +815,46 @@ def _extract_footnote_marker(prefix: str) -> tuple[str | None, bool]:
     return None, has_bracket
 
 
+def _try_strip_glued_footnote_marker(
+    art_num: str,
+    last_base_num: int,
+    rest: str,
+    page_footnotes: dict[str, str],
+    active_part: str | None,
+) -> tuple[str, str | None, bool]:
+    """Strip a single leading superscript digit only when PDF context corroborates it.
+
+    Checks sequence continuity, expected Part article range, and either a matching
+    footnote marker on the page or bracketed omitted-heading formatting.
+    """
+    base_num, _ = _parse_article_key(art_num)
+    if (
+        last_base_num < 10
+        or (base_num <= 395 and base_num <= last_base_num + 40)
+        or len(art_num) < 2
+        or not art_num[0].isdigit()
+    ):
+        return art_num, None, False
+
+    marker_digit = art_num[0]
+    stripped_num = art_num[1:]
+    s_base, _ = _parse_article_key(stripped_num)
+
+    if not (1 <= s_base <= 395 and last_base_num <= s_base <= last_base_num + 10):
+        return art_num, None, False
+
+    if active_part in EXPECTED_PART_ARTICLE_RANGES:
+        p_min, p_max = EXPECTED_PART_ARTICLE_RANGES[active_part]
+        if not (p_min <= s_base <= p_max):
+            return art_num, None, False
+
+    has_corroboration = marker_digit in page_footnotes or rest.lstrip().startswith("[")
+    if not has_corroboration:
+        return art_num, None, False
+
+    return stripped_num, marker_digit, True
+
+
 def _parse_article_heading(
     text_after_num: str,
     next_lines: list[str],
@@ -746,6 +869,12 @@ def _parse_article_heading(
     for cont in next_lines[:2]:
         c_strip = cont.strip()
         if not c_strip:
+            break
+        if (
+            PART_HEADING_RE.match(c_strip)
+            or CHAPTER_HEADING_RE.match(c_strip)
+            or ARTICLE_LINE_START_RE.match(c_strip)
+        ):
             break
         lines_joined.append(c_strip)
 
@@ -1110,22 +1239,17 @@ def extract_main_constitution_hierarchy(
                 raw_cand = f"{prefix}{art_num}. {rest[:140]}".strip()
 
                 base_num, suffix = _parse_article_key(art_num)
-                glued_superscript = False
-
-                # Detect glued footnote superscript (e.g. "132A." -> "32A", "4268A." -> "268A")
-                if (
-                    last_base_num >= 10
-                    and (base_num > 395 or base_num > last_base_num + 40)
-                    and len(art_num) >= 2
-                    and art_num[0].isdigit()
-                ):
-                    stripped_num = art_num[1:]
-                    s_base, s_suf = _parse_article_key(stripped_num)
-                    if 1 <= s_base <= 395 and last_base_num <= s_base <= last_base_num + 10:
-                        prefix = f"{prefix}{art_num[0]}"
-                        art_num = stripped_num
-                        base_num, suffix = s_base, s_suf
-                        glued_superscript = True
+                current_part_num = active_part.part_number if active_part else None
+                art_num, glued_marker, glued_superscript = _try_strip_glued_footnote_marker(
+                    art_num=art_num,
+                    last_base_num=last_base_num,
+                    rest=rest,
+                    page_footnotes=page.footnotes,
+                    active_part=current_part_num,
+                )
+                if glued_superscript and glued_marker:
+                    prefix = f"{prefix}{glued_marker}"
+                    base_num, suffix = _parse_article_key(art_num)
 
                 if base_num < 1 or base_num > 395:
                     review_candidates.append(
@@ -1164,8 +1288,26 @@ def extract_main_constitution_hierarchy(
 
                 parsed = _parse_article_heading(rest, after_lines)
                 if not parsed["valid"]:
-                    # Only log plausible out-of-range or close-to-sequence candidates for review
-                    if not (last_base_num >= 10 and base_num < last_base_num - 5):
+                    verified_entry = VERIFIED_MANUAL_REVIEW_CASES.get((page_num, art_num))
+                    if (
+                        verified_entry
+                        and verified_entry["verification_status"] == "verified_rejected"
+                    ):
+                        review_candidates.append(
+                            ManualReviewCandidate(
+                                pdf_page_number=page_num,
+                                candidate_number=art_num,
+                                disposition="verified_manual_review",
+                                classification_reason=parsed["reason"],
+                                confidence="high",
+                                part_number=current_part_num,
+                                raw_heading=raw_cand,
+                                verification_status="verified_rejected",
+                                verification_note=verified_entry["note"],
+                            )
+                        )
+                    elif not (last_base_num >= 10 and base_num < last_base_num - 5):
+                        # Only log plausible close-to-sequence candidates for review
                         review_candidates.append(
                             ManualReviewCandidate(
                                 pdf_page_number=page_num,
@@ -1173,7 +1315,7 @@ def extract_main_constitution_hierarchy(
                                 disposition="rejected_ambiguous",
                                 classification_reason=parsed["reason"],
                                 confidence="low",
-                                part_number=active_part.part_number if active_part else None,
+                                part_number=current_part_num,
                                 raw_heading=raw_cand,
                             )
                         )
@@ -1191,19 +1333,40 @@ def extract_main_constitution_hierarchy(
                             ),
                         }
                     )
-                    review_candidates.append(
-                        ManualReviewCandidate(
-                            pdf_page_number=page_num,
-                            candidate_number=art_num,
-                            disposition="rejected_ambiguous",
-                            classification_reason=(
-                                f"out_of_sequence_numbered_clause_after_art_{last_base_num}"
-                            ),
-                            confidence="medium",
-                            part_number=active_part.part_number if active_part else None,
-                            raw_heading=raw_cand,
+                    verified_entry = VERIFIED_MANUAL_REVIEW_CASES.get((page_num, art_num))
+                    if (
+                        verified_entry
+                        and verified_entry["verification_status"] == "verified_rejected"
+                    ):
+                        review_candidates.append(
+                            ManualReviewCandidate(
+                                pdf_page_number=page_num,
+                                candidate_number=art_num,
+                                disposition="verified_manual_review",
+                                classification_reason=(
+                                    f"out_of_sequence_numbered_clause_after_art_{last_base_num}"
+                                ),
+                                confidence="high",
+                                part_number=current_part_num,
+                                raw_heading=raw_cand,
+                                verification_status="verified_rejected",
+                                verification_note=verified_entry["note"],
+                            )
                         )
-                    )
+                    else:
+                        review_candidates.append(
+                            ManualReviewCandidate(
+                                pdf_page_number=page_num,
+                                candidate_number=art_num,
+                                disposition="rejected_ambiguous",
+                                classification_reason=(
+                                    f"out_of_sequence_numbered_clause_after_art_{last_base_num}"
+                                ),
+                                confidence="medium",
+                                part_number=current_part_num,
+                                raw_heading=raw_cand,
+                            )
+                        )
                     continue
 
                 fn_marker, has_bracket = _extract_footnote_marker(prefix)
@@ -1224,25 +1387,50 @@ def extract_main_constitution_hierarchy(
                 else:
                     prov_status = "active"
 
+                parsing_notes: list[str] = []
                 uncertainty_reasons: list[str] = []
                 if is_inline:
+                    parsing_notes.append("inline_article_heading")
                     uncertainty_reasons.append("inline_article_heading")
                 if glued_superscript:
+                    parsing_notes.append("glued_footnote_superscript_stripped")
                     uncertainty_reasons.append("glued_footnote_superscript_stripped")
                 if parsed.get("used_ascii_dash"):
+                    parsing_notes.append("ascii_dot_hyphen_delimiter")
                     uncertainty_reasons.append("ascii_dot_hyphen_delimiter")
                 if base_num > last_base_num + 20 and last_base_num > 0:
                     uncertainty_reasons.append(
                         f"large_article_jump_from_{last_base_num}_to_{base_num}"
                     )
 
-                current_part_num = active_part.part_number if active_part else None
                 if current_part_num in EXPECTED_PART_ARTICLE_RANGES:
                     p_min, p_max = EXPECTED_PART_ARTICLE_RANGES[current_part_num]
                     if not (p_min <= base_num <= p_max):
                         uncertainty_reasons.append(
                             f"impossible_part_association:Part_{current_part_num}_expects_{p_min}-{p_max}"
                         )
+
+                verified_entry = VERIFIED_MANUAL_REVIEW_CASES.get((page_num, art_num))
+                manual_review_status: str | None = None
+                manual_review_note: str | None = None
+
+                if (
+                    verified_entry
+                    and verified_entry["verification_status"] == "verified_accepted"
+                ):
+                    if prov_status != verified_entry["expected_status"]:
+                        raise ValueError(
+                            f"Verified Article {art_num} on p.{page_num} expected status "
+                            f"{verified_entry['expected_status']} but parsed {prov_status}"
+                        )
+                    manual_review_status = "verified_manual_review"
+                    manual_review_note = verified_entry["note"]
+                    # Clear uncertainty only for verified structural edge cases unless impossible part/jump
+                    uncertainty_reasons = [
+                        r
+                        for r in uncertainty_reasons
+                        if r.startswith("impossible_part") or r.startswith("large_article")
+                    ]
 
                 confidence = (
                     "low"
@@ -1278,13 +1466,30 @@ def extract_main_constitution_hierarchy(
                     confidence=confidence,
                     uncertain_boundaries=bool(uncertainty_reasons),
                     uncertainty_reasons=uncertainty_reasons,
+                    parsing_notes=parsing_notes,
+                    manual_review_status=manual_review_status,
+                    manual_review_note=manual_review_note,
                     raw_heading=raw_cand,
                     start_offset=ev["offset"],
                 )
                 articles.append(art_record)
                 last_base_num = max(last_base_num, base_num)
 
-                if uncertainty_reasons:
+                if manual_review_status == "verified_manual_review":
+                    review_candidates.append(
+                        ManualReviewCandidate(
+                            pdf_page_number=page_num,
+                            candidate_number=art_num,
+                            disposition="verified_manual_review",
+                            classification_reason="; ".join(parsing_notes) or "verified_edge_case",
+                            confidence=confidence,
+                            part_number=current_part_num,
+                            raw_heading=raw_cand,
+                            verification_status="verified_accepted",
+                            verification_note=manual_review_note or "",
+                        )
+                    )
+                elif uncertainty_reasons:
                     review_candidates.append(
                         ManualReviewCandidate(
                             pdf_page_number=page_num,
@@ -1580,6 +1785,36 @@ def run_validations(
         if p.extraction_warnings
     ]
 
+    verified_accepted_cands = [
+        {
+            "article_number": c.candidate_number,
+            "pdf_page_number": c.pdf_page_number,
+            "classification_reason": c.classification_reason,
+            "verification_note": c.verification_note,
+        }
+        for c in review_candidates
+        if c.disposition == "verified_manual_review"
+        and c.verification_status == "verified_accepted"
+    ]
+    verified_rejected_cands = [
+        {
+            "candidate_number": c.candidate_number,
+            "pdf_page_number": c.pdf_page_number,
+            "classification_reason": c.classification_reason,
+            "verification_note": c.verification_note,
+            "raw_heading": c.raw_heading,
+        }
+        for c in review_candidates
+        if c.disposition == "verified_manual_review"
+        and c.verification_status == "verified_rejected"
+    ]
+    unverified_rejected_count = sum(
+        1 for c in review_candidates if c.disposition == "rejected_ambiguous"
+    )
+    footnote_review_count = sum(
+        1 for c in review_candidates if c.disposition == "footnote_false_positive"
+    )
+
     return {
         "total_pages_processed": len(pages),
         "unclassified_pages": unclassified_pages,
@@ -1601,10 +1836,15 @@ def run_validations(
         "sequence_anomalies": sequence_anomalies,
         "impossible_part_associations": impossible_part_associations,
         "uncertain_boundary_articles": uncertain_articles,
+        "unverified_uncertain_articles_count": len(uncertain_articles),
+        "verified_manual_review_accepted_count": len(verified_accepted_cands),
+        "verified_manual_review_rejected_count": len(verified_rejected_cands),
+        "verified_manual_review_accepted": verified_accepted_cands,
+        "verified_manual_review_rejected": verified_rejected_cands,
+        "unverified_rejected_ambiguous_count": unverified_rejected_count,
+        "footnote_review_candidates_count": footnote_review_count,
         "manual_review_candidates_count": len(review_candidates),
-        "rejected_ambiguous_candidates_count": sum(
-            1 for c in review_candidates if c.disposition == "rejected_ambiguous"
-        ),
+        "rejected_ambiguous_candidates_count": unverified_rejected_count,
         "schedules_detected_count": len(schedules),
         "appendices_detected_count": len(appendices),
         "potential_footnote_false_positives_count": len(footnote_false_positives),
@@ -1672,10 +1912,12 @@ def write_outputs(
                 "pdf_page_number",
                 "candidate_number",
                 "disposition",
+                "verification_status",
                 "classification_reason",
                 "confidence",
                 "part_number",
                 "raw_heading",
+                "verification_note",
             ]
         )
         for cand in review_candidates:
@@ -1684,10 +1926,12 @@ def write_outputs(
                     cand.pdf_page_number,
                     cand.candidate_number,
                     cand.disposition,
+                    cand.verification_status,
                     cand.classification_reason,
                     cand.confidence,
                     cand.part_number or "",
                     cand.raw_heading,
+                    cand.verification_note,
                 ]
             )
 
@@ -1880,8 +2124,26 @@ def _build_markdown_report(
     else:
         lines.append("  - None")
 
+    lines.append(
+        f"- **Verified Manual-Review Accepted Articles ({validation['verified_manual_review_accepted_count']}):**"
+    )
+    for va in validation["verified_manual_review_accepted"]:
+        lines.append(
+            f"  - Article `{va['article_number']}` (PDF page {va['pdf_page_number']}, "
+            f"{va['classification_reason']}): {va['verification_note']}"
+        )
+
+    lines.append(
+        f"- **Verified Manual-Review Rejected Candidates ({validation['verified_manual_review_rejected_count']}):**"
+    )
+    for vr in validation["verified_manual_review_rejected"]:
+        lines.append(
+            f"  - PDF Page {vr['pdf_page_number']} (candidate `{vr['candidate_number']}`): "
+            f"{vr['verification_note']}"
+        )
+
     rejected = [c for c in review_candidates if c.disposition == "rejected_ambiguous"]
-    lines.append(f"- **Rejected Ambiguous Candidates Logged for Review:** {len(rejected)}")
+    lines.append(f"- **Unverified Rejected Ambiguous Candidates:** {len(rejected)}")
     for cand in rejected[:15]:
         lines.append(
             f"  - PDF Page {cand.pdf_page_number} (`{cand.candidate_number}`, "
@@ -1889,8 +2151,9 @@ def _build_markdown_report(
         )
 
     lines.append(
-        f"- **Footnote-Zone Candidates Flagged:** "
-        f"{validation['potential_footnote_false_positives_count']}"
+        f"- **Footnote-Zone Review Candidates (Main Constitution):** "
+        f"{validation['footnote_review_candidates_count']} "
+        f"(All regions footnote-zone lines: {validation['potential_footnote_false_positives_count']})"
     )
     lines.append(
         f"- **Total Rows in `manual_review_candidates.csv`:** {len(review_candidates)}"

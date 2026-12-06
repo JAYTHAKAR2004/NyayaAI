@@ -1,0 +1,544 @@
+{
+  "generated_at_utc": "2026-12-06T08:27:19.275632+00:00",
+  "deterministic_second_run_verified": true,
+  "reconstruction_version": "v2.0",
+  "corpus_version": "constitution_2026_pocket_6th_ed",
+  "source_pdf": "constitution.pdf",
+  "total_chunks": 701,
+  "source_derived_chunks": 700,
+  "synthetic_records_count": 1,
+  "chunks_by_region": {
+    "preamble": 1,
+    "main_constitution": 562,
+    "synthetic_explanatory": 1,
+    "schedule": 121,
+    "appendix": 16
+  },
+  "chunks_by_unit_type": {
+    "preamble": 1,
+    "article": 562,
+    "synthetic_explanatory_record": 1,
+    "schedule_section": 121,
+    "appendix_section": 16
+  },
+  "article_coverage": {
+    "audited_articles_total": 505,
+    "reconstructed_articles_total": 505,
+    "chunked_unique_articles": 505,
+    "missing_from_chunks": [],
+    "active_articles": 471,
+    "omitted_articles": 34,
+    "inserted_articles": 111,
+    "substituted_articles": 22
+  },
+  "multi_page_articles_reconstructed": 142,
+  "schedule_coverage": [
+    {
+      "schedule_number": "I",
+      "chunks": 7
+    },
+    {
+      "schedule_number": "II",
+      "chunks": 8
+    },
+    {
+      "schedule_number": "III",
+      "chunks": 6
+    },
+    {
+      "schedule_number": "IV",
+      "chunks": 2
+    },
+    {
+      "schedule_number": "V",
+      "chunks": 6
+    },
+    {
+      "schedule_number": "VI",
+      "chunks": 33
+    },
+    {
+      "schedule_number": "VII",
+      "chunks": 23
+    },
+    {
+      "schedule_number": "VIII",
+      "chunks": 1
+    },
+    {
+      "schedule_number": "IX",
+      "chunks": 25
+    },
+    {
+      "schedule_number": "X",
+      "chunks": 7
+    },
+    {
+      "schedule_number": "XI",
+      "chunks": 2
+    },
+    {
+      "schedule_number": "XII",
+      "chunks": 1
+    }
+  ],
+  "appendix_coverage": [
+    {
+      "appendix_number": "I",
+      "chunks": 13
+    },
+    {
+      "appendix_number": "II",
+      "chunks": 2
+    },
+    {
+      "appendix_number": "III",
+      "chunks": 1
+    }
+  ],
+  "uncertain_or_overlapping_boundaries": [],
+  "unresolved_or_ambiguous_footnotes": [
+    {
+      "chunk_id": "const_v2_dc55727743989fd6c72314a9",
+      "unit_type": "article",
+      "unit_id": "80",
+      "pdf_page_number": 67,
+      "marker": "**",
+      "resolution_status": "unresolved",
+      "note": "Marker '**' on PDF p.67 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_3019dca5a0a36d108e0bf822",
+      "unit_type": "article",
+      "unit_id": "100",
+      "pdf_page_number": 75,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.75 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_2b2bd6788aa7c7b8d3187366",
+      "unit_type": "article",
+      "unit_id": "119",
+      "pdf_page_number": 86,
+      "marker": "",
+      "resolution_status": "unresolved",
+      "note": "Marker '' on PDF p.86 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_7c5515d70f236f0d1838109f",
+      "unit_type": "article",
+      "unit_id": "124",
+      "pdf_page_number": 88,
+      "marker": "",
+      "resolution_status": "unresolved",
+      "note": "Marker '' on PDF p.88 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_7c5515d70f236f0d1838109f",
+      "unit_type": "article",
+      "unit_id": "124",
+      "pdf_page_number": 88,
+      "marker": "2",
+      "resolution_status": "unresolved",
+      "note": "Marker '2' on PDF p.88 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_7c5515d70f236f0d1838109f",
+      "unit_type": "article",
+      "unit_id": "124",
+      "pdf_page_number": 88,
+      "marker": "3",
+      "resolution_status": "unresolved",
+      "note": "Marker '3' on PDF p.88 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_450c289078e630909e7d2e97",
+      "unit_type": "article",
+      "unit_id": "168",
+      "pdf_page_number": 106,
+      "marker": "4",
+      "resolution_status": "unresolved",
+      "note": "Marker '4' on PDF p.106 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_450c289078e630909e7d2e97",
+      "unit_type": "article",
+      "unit_id": "168",
+      "pdf_page_number": 106,
+      "marker": "9",
+      "resolution_status": "unresolved",
+      "note": "Marker '9' on PDF p.106 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_4d1d9b7c14aee9eff4fb1f5f",
+      "unit_type": "article",
+      "unit_id": "208",
+      "pdf_page_number": 126,
+      "marker": "",
+      "resolution_status": "unresolved",
+      "note": "Marker '' on PDF p.126 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_bb1e6534371f33db04ef3adb",
+      "unit_type": "article",
+      "unit_id": "214",
+      "pdf_page_number": 130,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.130 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_19987e0a9f7089963a8c6db7",
+      "unit_type": "article",
+      "unit_id": "217",
+      "pdf_page_number": 131,
+      "marker": "2",
+      "resolution_status": "unresolved",
+      "note": "Marker '2' on PDF p.131 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_70ed776a88229d8a21df513d",
+      "unit_type": "article",
+      "unit_id": "224",
+      "pdf_page_number": 134,
+      "marker": "2",
+      "resolution_status": "unresolved",
+      "note": "Marker '2' on PDF p.134 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_1b8b851be44e786d5d586bde",
+      "unit_type": "article",
+      "unit_id": "264",
+      "pdf_page_number": 183,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.183 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_b9c541c31564707bf6064075",
+      "unit_type": "article",
+      "unit_id": "332A",
+      "pdf_page_number": 223,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.223 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_ebbf7f49559ebc71448d890d",
+      "unit_type": "article",
+      "unit_id": "352",
+      "pdf_page_number": 241,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.241 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_62a6f244d3d49c537b048574",
+      "unit_type": "article",
+      "unit_id": "370",
+      "pdf_page_number": 262,
+      "marker": "",
+      "resolution_status": "unresolved",
+      "note": "Marker '' on PDF p.262 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_176f7c2423df9cfef5f1e011",
+      "unit_type": "schedule_section",
+      "unit_id": "I",
+      "pdf_page_number": 289,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.289 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_176f7c2423df9cfef5f1e011",
+      "unit_type": "schedule_section",
+      "unit_id": "I",
+      "pdf_page_number": 289,
+      "marker": "4",
+      "resolution_status": "unresolved",
+      "note": "Marker '4' on PDF p.289 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_8b5c5b791314335a803204b5",
+      "unit_type": "schedule_section",
+      "unit_id": "I",
+      "pdf_page_number": 289,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.289 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_8b5c5b791314335a803204b5",
+      "unit_type": "schedule_section",
+      "unit_id": "I",
+      "pdf_page_number": 289,
+      "marker": "4",
+      "resolution_status": "unresolved",
+      "note": "Marker '4' on PDF p.289 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_ca060ac06a0dd7aebf35ff7f",
+      "unit_type": "schedule_section",
+      "unit_id": "II",
+      "pdf_page_number": 299,
+      "marker": "*",
+      "resolution_status": "unresolved",
+      "note": "Marker '*' on PDF p.299 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_fd31becef80107c1b902f111",
+      "unit_type": "schedule_section",
+      "unit_id": "IV",
+      "pdf_page_number": 304,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.304 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_eaa92849241c12aa45194948",
+      "unit_type": "schedule_section",
+      "unit_id": "IV",
+      "pdf_page_number": 304,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.304 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_eaa92849241c12aa45194948",
+      "unit_type": "schedule_section",
+      "unit_id": "IV",
+      "pdf_page_number": 305,
+      "marker": "14",
+      "resolution_status": "unresolved",
+      "note": "Marker '14' on PDF p.305 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_fa08dc639cb521ed5a8154b8",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 312,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_803052fbcc34317548018272",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 312,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_9b382412cb1ac202609af4fe",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 312,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.312 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_59804876885e932be2874028",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 324,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.324 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_59804876885e932be2874028",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 324,
+      "marker": "4",
+      "resolution_status": "unresolved",
+      "note": "Marker '4' on PDF p.324 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_2c8aabe4a5746a1a2640fbab",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 324,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.324 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_2c8aabe4a5746a1a2640fbab",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 324,
+      "marker": "4",
+      "resolution_status": "unresolved",
+      "note": "Marker '4' on PDF p.324 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_8ac3603e52a739f4cf53462a",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 337,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.337 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_6a43d6c570ac5ec2ccaabd81",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 337,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.337 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_da6e5f66c77ddd78f08048da",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 337,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.337 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_120777f4b12a09349d0ce2cf",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 340,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.340 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_4382f721e78b142b28d6d03b",
+      "unit_type": "schedule_section",
+      "unit_id": "VI",
+      "pdf_page_number": 340,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.340 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_c049bc4d6d8e5eae529281ba",
+      "unit_type": "schedule_section",
+      "unit_id": "IX",
+      "pdf_page_number": 358,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.358 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_c049bc4d6d8e5eae529281ba",
+      "unit_type": "schedule_section",
+      "unit_id": "IX",
+      "pdf_page_number": 358,
+      "marker": "2",
+      "resolution_status": "unresolved",
+      "note": "Marker '2' on PDF p.358 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_4e1208eff3990746dc70ece6",
+      "unit_type": "schedule_section",
+      "unit_id": "IX",
+      "pdf_page_number": 358,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.358 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_4e1208eff3990746dc70ece6",
+      "unit_type": "schedule_section",
+      "unit_id": "IX",
+      "pdf_page_number": 358,
+      "marker": "2",
+      "resolution_status": "unresolved",
+      "note": "Marker '2' on PDF p.358 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_c4a7381300ef8922cb3b5f4c",
+      "unit_type": "schedule_section",
+      "unit_id": "X",
+      "pdf_page_number": 376,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.376 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_3caa6cd47365fdb3c4fd0e0e",
+      "unit_type": "schedule_section",
+      "unit_id": "X",
+      "pdf_page_number": 376,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.376 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_9b3d690e22d0f4a28538eaac",
+      "unit_type": "schedule_section",
+      "unit_id": "X",
+      "pdf_page_number": 376,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.376 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_9f858e61f31f5a4551fe758e",
+      "unit_type": "schedule_section",
+      "unit_id": "XI",
+      "pdf_page_number": 380,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.380 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_daab378d6fd89d9a759ce799",
+      "unit_type": "schedule_section",
+      "unit_id": "XI",
+      "pdf_page_number": 380,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.380 not found in same-page footnote block (possible page wrap)"
+    },
+    {
+      "chunk_id": "const_v2_7c63dc1ebfcc69acf0533727",
+      "unit_type": "schedule_section",
+      "unit_id": "XII",
+      "pdf_page_number": 381,
+      "marker": "1",
+      "resolution_status": "unresolved",
+      "note": "Marker '1' on PDF p.381 not found in same-page footnote block (possible page wrap)"
+    }
+  ],
+  "ambiguous_clause_markers": [
+    {
+      "article_number": "243ZL",
+      "clause_id": "(v)",
+      "path": "(1)/(v)",
+      "reason": "Ambiguous marker '(v)' without clear sibling sequence",
+      "snippet": "(v) the authority or body as provided by the Legislature of a State,\nby law, under clause (2) of article 243ZK, has fail"
+    }
+  ],
+  "chunk_size_distribution": {
+    "count": 700,
+    "min": 5,
+    "median": 778,
+    "mean": 840.5,
+    "p95": 1437,
+    "max": 8471,
+    "above_1200_count": 110,
+    "above_1500_count": 31,
+    "below_150_count": 29
+  },
+  "deterministic_id_verified": true,
+  "contamination_checks": {
+    "running_header_leaks": 0,
+    "front_matter_or_contents_leaks": 0,
+    "footnote_block_leaks": 0,
+    "duplicate_chunk_ids": 0
+  },
+  "metadata_scalar_valid": true
+}
