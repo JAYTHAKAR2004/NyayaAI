@@ -371,7 +371,7 @@ def test_determinism_and_continuation_breadcrumbs(corpus_run):
     chunker_b = ConstitutionChunkerV2(target_chunk_size=1200, soft_max_chunk_size=1500)
     chunks_b, report_b = chunker_b.run(STRUCTURE_JSON, PAGE_TEXT_JSONL)
 
-    assert len(chunks_a) == len(chunks_b) == 798
+    assert len(chunks_a) == len(chunks_b) == 801
     assert [c.id for c in chunks_a] == [c.id for c in chunks_b]
     assert [c.metadata["source_text_hash"] for c in chunks_a] == [
         c.metadata["source_text_hash"] for c in chunks_b
@@ -801,4 +801,99 @@ def test_schedule_footnote_extraction_and_table_merge(corpus_run):
         assert leak not in all_sch_text, f"Leaked Schedule footnote still present: {leak}"
 
 
+def test_appendix_i_part_iii_legal_aware_split_integrity(corpus_run):
+    """Oversized Appendix I Part III chunk splits into 4 legal-aware deterministic children."""
+    from app.rag.chunking.v2.schedule_appendix_chunker import (
+        APPENDIX_I_PART_III_CHILD_LABELS,
+        OVERSIZED_APPENDIX_I_PARENT_ID,
+        _collect_region_pages,
+        _split_by_pattern_and_group,
+    )
+    from app.rag.chunking.v2.text_cleaner import load_cleaned_pages
+
+    chunks, report = corpus_run
+    assert report.total_chunks == 801
+    assert report.source_derived_chunks == 800
+    assert report.synthetic_records_count == 1
+    assert len({c.id for c in chunks}) == 801
+
+    # Original oversized chunk must be replaced, never emitted directly
+    assert all(c.id != OVERSIZED_APPENDIX_I_PARENT_ID for c in chunks)
+
+    children = [
+        c for c in chunks
+        if c.metadata.get("parent_chunk_id") == OVERSIZED_APPENDIX_I_PARENT_ID
+    ]
+    assert len(children) == 4
+
+    # Rebuild determinism for children and full 801-chunk corpus
+    chunks_second, _ = ConstitutionChunkerV2(
+        target_chunk_size=1200, soft_max_chunk_size=1500
+    ).run(STRUCTURE_JSON, PAGE_TEXT_JSONL)
+    assert [c.id for c in chunks] == [c.id for c in chunks_second]
+
+    expected_pages = [(384, 385), (385, 387), (387, 390), (390, 390)]
+    for idx, ch in enumerate(children):
+        m = ch.metadata
+        assert m["unit_type"] == "appendix_section"
+        assert m["appendix_number"] == "I"
+        assert m["appendix_title"] == "THE CONSTITUTION (ONE HUNDREDTH AMENDMENT)"
+        assert m["appendix_part"] == "PART III"
+        assert m["appendix_schedule"] == "THE THIRD SCHEDULE"
+        assert m["is_synthetic"] is False
+        assert m["parent_chunk_id"] == OVERSIZED_APPENDIX_I_PARENT_ID
+        assert m["parent_chunk_index"] == 4
+        assert m["child_index"] == idx
+        assert m["child_total"] == 4
+        assert APPENDIX_I_PART_III_CHILD_LABELS[idx] in m["parent_section_breadcrumb"]
+        assert (m["pdf_start_page"], m["pdf_end_page"]) == expected_pages[idx]
+        assert f"| {APPENDIX_I_PART_III_CHILD_LABELS[idx]}]" in ch.content.splitlines()[0]
+
+    # Exact text reconstruction and non-overlapping continuous source spans
+    structure_data = json.loads(STRUCTURE_JSON.read_text(encoding="utf-8"))
+    cleaned_pages = load_cleaned_pages(PAGE_TEXT_JSONL)
+    app1 = next(a for a in structure_data["appendices"] if a["appendix_number"] == "I")
+    full_app1_text, _, _, _ = _collect_region_pages(
+        cleaned_pages, int(app1["start_page"]), int(app1["end_page"])
+    )
+    sec_re = __import__("re").compile(
+        r"(?m)^\s*(?:PART\s+[IVX]+|THE\s+FIRST\s+SCHEDULE|\d+\.\s+[A-Z][^\n]+)"
+    )
+    grouped = _split_by_pattern_and_group(full_app1_text, sec_re, target_size=1200, soft_max=1550)
+    expected_parent_body = grouped[4][0]
+
+    reconstructed_body = "\n".join(ch.content.split("\n", 1)[1] for ch in children)
+    assert reconstructed_body == expected_parent_body
+
+    # Check source-span continuity across all 4 children (no gaps, no overlaps within page offsets)
+    span_records = []
+    for ch in children:
+        running_cursor = 0
+        for sp in ch.source_spans:
+            assert sp.char_start >= running_cursor
+            assert sp.char_end > sp.char_start
+            assert sp.source_char_end > sp.source_char_start
+            running_cursor = sp.char_end
+            span_records.append((sp.pdf_page_number, sp.source_char_start, sp.source_char_end))
+
+    for (p_prev, _, e_prev), (p_next, s_next, _) in zip(span_records, span_records[1:]):
+        if p_prev == p_next:
+            assert s_next >= e_prev, f"Overlapping span on p.{p_prev}: {e_prev} > {s_next}"
+        else:
+            assert p_next == p_prev + 1
+
+    # Offline BGE-M3 proxy token threshold check (< 1,800 proxy tokens for all children and entire corpus)
+    hf_dir = Path.home() / ".cache" / "huggingface" / "hub" / "models--BAAI--bge-m3"
+    tok_files = list(hf_dir.rglob("tokenizer.json")) if hf_dir.exists() else []
+    if tok_files:
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(tok_files[0]))
+        for ch in children:
+            n_tok = len(tok.encode(ch.content, add_special_tokens=False).ids)
+            assert n_tok < 1800, f"Child {ch.id} exceeds proxy token cap: {n_tok}"
+        assert all(
+            len(tok.encode(c.content, add_special_tokens=False).ids) < 1800
+            for c in chunks
+        )
 

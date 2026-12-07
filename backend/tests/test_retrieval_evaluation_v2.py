@@ -221,15 +221,15 @@ def test_v2_indexer_safety_and_provenance_checks():
     assert verified.status == "verified_compatible"
     assert verified.can_proceed_without_confirmation is True
 
-    # Offline dry-run validation against generated Stage 1 chunks (798 total = 797 + 1 synthetic)
+    # Offline dry-run validation against generated Chunker v2 chunks (801 total = 800 + 1 synthetic)
     plan = prepare_dry_run_plan(V2_CHUNKS_PATH, batch_size=50, pace_seconds=32)
-    assert plan.total_chunks == 798
-    assert plan.source_derived_chunks == 797
+    assert plan.total_chunks == 801
+    assert plan.source_derived_chunks == 800
     assert plan.synthetic_chunks == 1
     assert plan.unique_ids_valid is True
     assert plan.scalar_metadata_valid is True
     assert plan.validation_errors == []
-    assert plan.planned_batches == 16
+    assert plan.planned_batches == 17
 
 
 def test_relevance_attribution_v1_and_v2():

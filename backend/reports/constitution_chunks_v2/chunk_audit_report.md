@@ -3,7 +3,7 @@
 - **Reconstruction Version:** `v2.0`
 - **Corpus Version:** `constitution_2026_pocket_6th_ed`
 - **Source PDF:** `constitution.pdf`
-- **Total Chunks Emitted:** 798 (Source-derived: 797, Synthetic explanatory: 1)
+- **Total Chunks Emitted:** 801 (Source-derived: 800, Synthetic explanatory: 1)
 - **Deterministic ID Verified (Cross-Run Identical):** True
 - **ChromaDB Scalar Metadata Valid:** True
 
@@ -19,7 +19,7 @@
 | main_constitution | 666 |
 | synthetic_explanatory | 1 |
 | schedule | 114 |
-| appendix | 16 |
+| appendix | 19 |
 
 ### Chunks by Unit Type
 
@@ -29,7 +29,7 @@
 | article | 666 |
 | synthetic_explanatory_record | 1 |
 | schedule_section | 114 |
-| appendix_section | 16 |
+| appendix_section | 19 |
 
 ### Article Coverage & Multi-Page Reconstruction
 
@@ -59,16 +59,16 @@
 
 | Appendix | Chunks |
 | :--- | ---: |
-| Appendix I | 13 |
+| Appendix I | 16 |
 | Appendix II | 2 |
 | Appendix III | 1 |
 
 ## 2. Chunk Size Distribution (Source-Derived Chunks)
 
-- **Count:** 797
-- **Min:** 64 chars | **Median:** 863 chars | **Mean:** 865.6 chars | **P95:** 1408 chars | **Max:** 8471 chars
-- **Chunks > 1,200 chars (soft target):** 111
-- **Chunks > 1,500 chars (soft max):** 28
+- **Count:** 800
+- **Min:** 64 chars | **Median:** 864 chars | **Mean:** 862.9 chars | **P95:** 1424 chars | **Max:** 6276 chars
+- **Chunks > 1,200 chars (soft target):** 113
+- **Chunks > 1,500 chars (soft max):** 30
 - **Chunks < 150 chars:** 28
 
 ## 3. Contamination & Integrity Checks

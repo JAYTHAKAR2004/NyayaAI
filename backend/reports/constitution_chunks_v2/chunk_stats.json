@@ -1,25 +1,25 @@
 {
-  "generated_at_utc": "2026-12-06T17:26:49.780309+00:00",
+  "generated_at_utc": "2026-12-07T05:59:45.587837+00:00",
   "deterministic_second_run_verified": true,
   "reconstruction_version": "v2.0",
   "corpus_version": "constitution_2026_pocket_6th_ed",
   "source_pdf": "constitution.pdf",
-  "total_chunks": 798,
-  "source_derived_chunks": 797,
+  "total_chunks": 801,
+  "source_derived_chunks": 800,
   "synthetic_records_count": 1,
   "chunks_by_region": {
     "preamble": 1,
     "main_constitution": 666,
     "synthetic_explanatory": 1,
     "schedule": 114,
-    "appendix": 16
+    "appendix": 19
   },
   "chunks_by_unit_type": {
     "preamble": 1,
     "article": 666,
     "synthetic_explanatory_record": 1,
     "schedule_section": 114,
-    "appendix_section": 16
+    "appendix_section": 19
   },
   "article_coverage": {
     "audited_articles_total": 505,
@@ -85,7 +85,7 @@
   "appendix_coverage": [
     {
       "appendix_number": "I",
-      "chunks": 13
+      "chunks": 16
     },
     {
       "appendix_number": "II",
@@ -136,14 +136,14 @@
     }
   ],
   "chunk_size_distribution": {
-    "count": 797,
+    "count": 800,
     "min": 64,
-    "median": 863,
-    "mean": 865.6,
-    "p95": 1408,
-    "max": 8471,
-    "above_1200_count": 111,
-    "above_1500_count": 28,
+    "median": 864,
+    "mean": 862.9,
+    "p95": 1424,
+    "max": 6276,
+    "above_1200_count": 113,
+    "above_1500_count": 30,
     "below_150_count": 28
   },
   "deterministic_id_verified": true,
