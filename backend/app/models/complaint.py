@@ -73,7 +73,15 @@ class Complaint(Base):
         nullable=False
     )
 
-    user = relationship("User", backref="complaints")
+    user = relationship("User", back_populates="complaints")
+    conversations = relationship(
+        "Conversation",
+        back_populates="linked_complaint",
+    )
+    legal_assessments = relationship(
+        "LegalAssessmentRecord",
+        back_populates="complaint",
+    )
 
     def __repr__(self):
         return f"<Complaint(title={self.title}, status={self.status})>"

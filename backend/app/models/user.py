@@ -4,7 +4,7 @@ from datetime import datetime
 
 from sqlalchemy import String, Boolean, DateTime, Uuid
 from sqlalchemy import func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -59,6 +59,32 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False
+    )
+
+    complaints = relationship(
+        "Complaint",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    conversations = relationship(
+        "Conversation",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    messages = relationship(
+        "Message",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    legal_assessments = relationship(
+        "LegalAssessmentRecord",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    citations = relationship(
+        "MessageCitation",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self):
