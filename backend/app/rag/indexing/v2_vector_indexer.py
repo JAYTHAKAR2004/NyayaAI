@@ -46,6 +46,7 @@ SUPPORTED_DISTANCE_METRICS = frozenset({"l2", "cosine", "ip"})
 
 # Library-level lock keeping live Gemini/ChromaDB execution disabled until explicit approval.
 PHASE_2B_LIVE_EXECUTION_ENABLED = False
+MAX_CANARY_BATCHES = 50
 
 VALID_COLLECTION_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{1,61}[a-zA-Z0-9]$")
 
@@ -258,11 +259,15 @@ class V2IndexResult:
 
 
 def _validate_max_batches(max_batches: Any) -> int | None:
-    """Validate optional positive integer canary batch cap."""
+    """Validate optional positive integer canary batch cap (bounded to MAX_CANARY_BATCHES)."""
     if max_batches is None:
         return None
     if isinstance(max_batches, bool) or not isinstance(max_batches, int) or max_batches <= 0:
         raise ValueError("max_batches must be a positive integer or None.")
+    if max_batches > MAX_CANARY_BATCHES:
+        raise ValueError(
+            f"max_batches must not exceed {MAX_CANARY_BATCHES} (got {max_batches})."
+        )
     return int(max_batches)
 
 

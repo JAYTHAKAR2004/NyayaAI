@@ -2,7 +2,8 @@
 
 - **Target Collection:** `nyayaai_constitution_v2`
 - **Protected Collection:** `nyayaai_legal_documents` (`800` vectors — read-only / never touch)
-- **Prerequisites:** Phase 2B.3 Read-Only Security Audit = `APPROVED FOR LIVE INDEXING REVIEW`; Phase 2C.3 Independent Corpus & Split Audit = `APPROVED FOR LIVE INDEXING APPROVAL REVIEW`
+- **Prerequisites:** Phase 2B.3 Read-Only Security Audit = `APPROVED FOR LIVE INDEXING REVIEW`; Phase 2C.3 Independent Corpus & Split Audit = `APPROVED FOR LIVE INDEXING APPROVAL REVIEW`; Phase 2C.8 Code Remediation = awaiting Phase 2C.9 Independent Re-Audit
+- **Execution Locks (Both `False`):** `PHASE_2B_LIVE_EXECUTION_ENABLED = False` ([v2_vector_indexer.py:48](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/app/rag/indexing/v2_vector_indexer.py#L48)); `CLI_LIVE_CLIENT_WIRING_ENABLED = False` ([index_constitution_v2.py:57](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L57))
 
 > [!IMPORTANT]
 > **Sequential Gate Policy:** Approvals are **strictly per-gate**. Approving Gate 1 or Gate 4 does **NOT** authorize Gate 5 (first batch) or Gate 6 (remaining batches). Every gate must be verified and explicitly signed off before advancing.
@@ -53,7 +54,8 @@
 
 **Scope:** Authorize creating `nyayaai_constitution_v2` via `ChromaV2ClientAdapter(..., embedding_function=None)` with zero vectors written yet.
 
-- [ ] Confirm `ChromaV2ClientAdapter` passes `embedding_function=None` to both `create_collection()` and `get_collection()`.
+- [ ] **Only with explicit Gate 4 approval:** Temporarily unlock both `PHASE_2B_LIVE_EXECUTION_ENABLED = True` ([v2_vector_indexer.py:48](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/app/rag/indexing/v2_vector_indexer.py#L48)) and `CLI_LIVE_CLIENT_WIRING_ENABLED = True` ([index_constitution_v2.py:57](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L57)), set `NYAYAAI_ENABLE_V2_INDEXING=true` in the execution shell, and run `--create-collection-only`.
+- [ ] Confirm `ChromaV2ClientAdapter` restricts target collection strictly to `nyayaai_constitution_v2` and passes `embedding_function=None` to both `create_collection()` and `get_collection()`.
 - [ ] Confirm collection creation persists all 7 provenance fields (`embedding_provider="gemini"`, `embedding_model="gemini-embedding-001"`, `embedding_dimension=3072`, `corpus_version="Constitution v2"`, `chunker_version="v2"`, `source="constitution.pdf"`, `distance_metric="l2"`) + `hnsw:space="l2"`.
 - [ ] Confirm immediate post-create fresh `get_collection("nyayaai_constitution_v2", embedding_function=None)` validates metadata + `configuration_json` (`hnsw.space == "l2"`) cleanly and `count() == 0`.
 - [ ] Re-verify read-only `nyayaai_legal_documents.count() == 800`.
@@ -67,7 +69,7 @@
 
 **Scope:** Authorize embedding and writing **ONLY Batch 1 (`50` chunks)** into `nyayaai_constitution_v2`, then pause for inspection before approving remaining batches.
 
-- [ ] Unlock `PHASE_2B_LIVE_EXECUTION_ENABLED` and set `NYAYAAI_ENABLE_V2_INDEXING=true` in the execution shell only.
+- [ ] Keep/verify both independent execution locks (`PHASE_2B_LIVE_EXECUTION_ENABLED = True` and `CLI_LIVE_CLIENT_WIRING_ENABLED = True`) alongside `NYAYAAI_ENABLE_V2_INDEXING=true` in the execution shell only during authorized Gate 5 execution (`--execute --max-batches 1`, bounded to `MAX_CANARY_BATCHES = 50`).
 - [ ] Run Batch 1 (`50` chunks) and confirm `_ProcessFileLock` acquires and releases cleanly.
 - [ ] Verify post-canary state via fresh `get_collection()`:
   - `nyayaai_constitution_v2.count() == 50`
@@ -102,7 +104,7 @@
 - [ ] Verify exact record breakdown: `1` chunk with `is_synthetic == True` (Article `238` explanatory record) and `800` chunks with `is_synthetic == False`.
 - [ ] Verify fresh `get_collection()` metadata retains all 7 provenance fields + `hnsw:space="l2"` + `configuration_json` consistency and `3072`-dim finite embeddings.
 - [ ] Verify `nyayaai_legal_documents.count() == 800` and `metadata == None` (zero impact on v1).
-- [ ] Unset `NYAYAAI_ENABLE_V2_INDEXING` in shell and restore `PHASE_2B_LIVE_EXECUTION_ENABLED = False` so accidental live re-runs remain blocked.
+- [ ] Unset `NYAYAAI_ENABLE_V2_INDEXING` in shell and restore **BOTH** independent execution locks (`PHASE_2B_LIVE_EXECUTION_ENABLED = False` in [v2_vector_indexer.py:48](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/app/rag/indexing/v2_vector_indexer.py#L48) and `CLI_LIVE_CLIENT_WIRING_ENABLED = False` in [index_constitution_v2.py:57](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L57)) so accidental live re-runs remain blocked.
 
 **Gate 7 Decision:** `[ ] APPROVED  [ ] REJECTED` — **Approver / Timestamp:** `____________________`
 
@@ -116,3 +118,19 @@
 | Gates 1–4 (API, Cost/Quota, Chroma, Collection) | Safe empty `nyayaai_constitution_v2` verified | `[ ] GO  [ ] NO-GO` | | |
 | Gate 5 (Canary 50 Chunks) | `50` vectors verified, `0` errors | `[ ] GO  [ ] NO-GO` | | |
 | Gates 6–7 (Full `801` Chunks & Relock) | `801` v2 + `800` v1 untouched + locked | `[ ] COMPLETE` | | |
+
+---
+
+## Operational Limitations & Manual Recovery Prerequisites (L-3)
+
+`_ProcessFileLock` (`%TEMP%\nyayaai_v2_index_nyayaai_constitution_v2.lock`) is a **best-effort single-host OS file lock**, not a distributed database lock:
+
+1. **Single-Host Lock Limitation & Multi-Host Writer Risk:** `_ProcessFileLock` only coordinates Python processes sharing the same host temp directory. External processes on other hosts, containers, or ad-hoc scripts targeting `127.0.0.1:8002` directly will **not** observe the lockfile, creating a multi-writer race risk if operators run concurrent tools externally.
+2. **Embedding-to-Add Concurrency Window:** `_filter_existing_batch()` queries existing IDs immediately before `_embed_batch_with_retry()`, not between `embed_documents()` and `collection.add()`. Under authorized single-host single-writer operation this is safe, but an external writer inserting the same IDs during an embedding API call can cause a batch write collision on `collection.add()`.
+3. **Stale Lockfile Recovery After `SIGKILL` / Abnormal Termination:** Normal exceptions and `SIGINT` (`Ctrl+C`) unwind `__exit__` cleanly, close the file descriptor, and unlink the lockfile. However, an uncatchable `SIGKILL` / `taskkill /F` / power loss leaves the stale lockfile behind, causing subsequent runs to raise `ConcurrentIndexingError`.
+4. **Mandatory Manual Recovery Prerequisites Before Resuming:**
+   - Verify **zero** running Python indexing processes on the host (`Get-Process python` / `ps`) and confirm no external writers are targeting `nyayaai_constitution_v2`.
+   - Inspect the PID recorded inside `%TEMP%\nyayaai_v2_index_nyayaai_constitution_v2.lock` to verify that process is dead.
+   - Remove the stale `.lock` file manually only after confirming zero active writers.
+   - Run a read-only `get_collection("nyayaai_constitution_v2", embedding_function=None)` check to verify `count()`, provenance metadata, and HNSW config before resuming.
+5. **Safe Resume Procedure:** Once clean, re-run with identical `chunks.jsonl` and `V2EmbeddingProvenance`; `collection.add()` is intentionally non-retried to avoid duplicate writes, and `_filter_existing_batch()` skips all previously committed IDs automatically.

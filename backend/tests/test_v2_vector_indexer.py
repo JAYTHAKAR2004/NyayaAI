@@ -30,6 +30,7 @@ from app.rag.indexing import (
     DEFAULT_V2_COLLECTION,
     DEFAULT_V2_DIMENSION,
     LIVE_INDEXING_ENV_VAR,
+    MAX_CANARY_BATCHES,
     PHASE_2B_LIVE_EXECUTION_ENABLED,
     V1_PROTECTED_COLLECTION,
     ChromaCollectionNotFoundError,
@@ -1565,3 +1566,213 @@ def test_29_cli_modes_distinct_and_invalid_combinations_rejected(
     wired_payload = json.loads(capsys.readouterr().out)
     assert wired_payload["result"]["batches_executed"] == 1
     assert wired_payload["result"]["indexed_count"] == 50
+
+
+# ---------------------------------------------------------------------------
+# Phase 2C.8 — Independent Review Remediation Tests (M-1, M-2, M-3, L-1)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "unexpected_name",
+    [
+        "nyayaai_unexpected_other_v2",
+        "NYAYAAI_CONSTITUTION_V2",
+        "Nyayaai_Constitution_v2",
+        "  nyayaai_constitution_v2  ",
+        "nyayaai_constitution_v3",
+        "nyayaai_legal_documents",
+        "NYAYAAI_LEGAL_DOCUMENTS",
+    ],
+)
+def test_30_m1_adapter_and_cli_execute_restrict_target_strictly_to_v2(
+    unexpected_name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    import scripts.index_constitution_v2 as cli
+
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    meta = V2EmbeddingProvenance().to_collection_metadata()
+
+    with pytest.raises(UnsafeTargetCollectionError):
+        adapter.get_collection(unexpected_name)
+    with pytest.raises(UnsafeTargetCollectionError):
+        adapter.create_collection(unexpected_name, metadata=meta)
+
+    assert raw.get_calls == []
+    assert raw.create_calls == []
+
+    # CLI --execute and --create-collection-only reject non-exact v2 collection names cleanly (exit 2)
+    monkeypatch.setattr(v2_mod, "PHASE_2B_LIVE_EXECUTION_ENABLED", True)
+    monkeypatch.setenv(LIVE_INDEXING_ENV_VAR, "true")
+    emb = FakeEmbeddingService()
+
+    rc_exec = cli.main(
+        ["--execute", "--target-collection", unexpected_name],
+        chroma_client=adapter,
+        embedding_service=emb,
+    )
+    assert rc_exec == 2
+    assert "ERROR:" in capsys.readouterr().err
+
+    rc_create = cli.main(
+        ["--create-collection-only", "--target-collection", unexpected_name],
+        chroma_client=adapter,
+    )
+    assert rc_create == 2
+    assert "ERROR:" in capsys.readouterr().err
+    assert emb.calls == []
+    assert raw.create_calls == []
+
+
+def test_31_m2_cli_factory_errors_and_missing_google_api_key_return_exit_2_without_traceback(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    import scripts.index_constitution_v2 as cli
+
+    monkeypatch.setattr(v2_mod, "PHASE_2B_LIVE_EXECUTION_ENABLED", True)
+    monkeypatch.setenv(LIVE_INDEXING_ENV_VAR, "true")
+    monkeypatch.setattr(cli, "CLI_LIVE_CLIENT_WIRING_ENABLED", True)
+
+    chunks_file = tmp_path / "chunks.jsonl"
+    chunks_file.write_text(
+        json.dumps(_make_sample_chunks(count=1, include_synthetic=False)[0]) + "\n",
+        encoding="utf-8",
+    )
+
+    # 1. Missing GOOGLE_API_KEY via real EmbeddingService.__init__ (with dotenv disabled so .env is untouched)
+    import dotenv
+
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **kw: False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "gemini")
+
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    monkeypatch.setattr(cli, "_build_live_chroma_adapter", lambda **kwargs: adapter)
+
+    rc_missing_key = cli.main(["--execute", "--chunks-jsonl", str(chunks_file)])
+    assert rc_missing_key == 2
+    err_out = capsys.readouterr().err
+    assert "ERROR: GOOGLE_API_KEY is not configured" in err_out
+    assert "AIza" not in err_out
+
+    # 2. Adapter factory ValueError / ChromaConnectionError in both modes returns clean exit code 2
+    def failing_adapter_factory(**kwargs: Any) -> Any:
+        raise ChromaConnectionError("Simulated ChromaDB offline failure")
+
+    monkeypatch.setattr(cli, "_build_live_chroma_adapter", failing_adapter_factory)
+    monkeypatch.setattr(cli, "_build_live_embedding_service", lambda: FakeEmbeddingService())
+
+    rc_create_fail = cli.main(["--create-collection-only"])
+    assert rc_create_fail == 2
+    assert "ERROR: Simulated ChromaDB offline failure" in capsys.readouterr().err
+
+    rc_exec_fail = cli.main(["--execute", "--chunks-jsonl", str(chunks_file)])
+    assert rc_exec_fail == 2
+    assert "ERROR: Simulated ChromaDB offline failure" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("programming_exc", [TypeError("bad kwarg"), AttributeError("missing attr")])
+def test_32_m3_adapter_propagates_programming_errors_and_maps_transport_errors(
+    programming_exc: Exception,
+):
+    class BuggyClient:
+        def heartbeat(self) -> Any:
+            raise programming_exc
+
+        def list_collections(self) -> Any:
+            raise programming_exc
+
+        def get_collection(self, name: str, **kwargs: Any) -> Any:
+            raise programming_exc
+
+        def create_collection(self, name: str, metadata: dict[str, Any] | None = None, **kwargs: Any) -> Any:
+            raise programming_exc
+
+    # Factory programming error propagates unchanged
+    bad_factory_adapter = ChromaV2ClientAdapter(
+        client_factory=lambda _h, _p: (_ for _ in ()).throw(programming_exc)
+    )
+    with pytest.raises(type(programming_exc)):
+        bad_factory_adapter.heartbeat()
+
+    # Client programming errors propagate unchanged (never disguised as ChromaConnectionError)
+    buggy_adapter = ChromaV2ClientAdapter(client=BuggyClient())
+    meta = V2EmbeddingProvenance().to_collection_metadata()
+
+    with pytest.raises(type(programming_exc)):
+        buggy_adapter.heartbeat()
+    with pytest.raises(type(programming_exc)):
+        buggy_adapter.list_collections()
+    with pytest.raises(type(programming_exc)):
+        buggy_adapter.get_collection(DEFAULT_V2_COLLECTION)
+    with pytest.raises(type(programming_exc)):
+        buggy_adapter.create_collection(DEFAULT_V2_COLLECTION, metadata=meta)
+
+    # Genuine transport error still maps cleanly to ChromaConnectionError
+    class ConnectError(Exception):
+        pass
+
+    transport_adapter = ChromaV2ClientAdapter(
+        client_factory=lambda _h, _p: (_ for _ in ()).throw(ConnectError("connection refused"))
+    )
+    with pytest.raises(ChromaConnectionError):
+        transport_adapter.list_collections()
+
+
+@pytest.mark.parametrize("bad_limit", [0, -1, 51, 52, 100, True, False, 1.5, "50"])
+def test_33_l1_max_batches_enforces_upper_bound_50_in_library_and_cli(
+    bad_limit: Any,
+    tmp_path: Path,
+):
+    assert MAX_CANARY_BATCHES == 50
+    indexer = V2VectorIndexer(lock_file=tmp_path / "mb_limit.lock")
+    with pytest.raises(ValueError):
+        indexer.index_chunks(_make_sample_chunks(count=2), execute=True, max_batches=bad_limit)
+
+
+def test_34_l1_max_batches_boundary_50_succeeds_and_51_fails_in_cli(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    import scripts.index_constitution_v2 as cli
+
+    monkeypatch.setattr(v2_mod, "PHASE_2B_LIVE_EXECUTION_ENABLED", True)
+    monkeypatch.setenv(LIVE_INDEXING_ENV_VAR, "true")
+
+    chunks_file = tmp_path / "chunks_boundary.jsonl"
+    chunks_file.write_text(
+        "\n".join(json.dumps(item) for item in _make_sample_chunks(count=3, include_synthetic=True)) + "\n",
+        encoding="utf-8",
+    )
+
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    emb = FakeEmbeddingService()
+
+    # 51 rejected cleanly by CLI validation
+    rc_51 = cli.main(
+        ["--execute", "--max-batches", "51", "--chunks-jsonl", str(chunks_file)],
+        chroma_client=adapter,
+        embedding_service=emb,
+    )
+    assert rc_51 == 2
+    assert "must not exceed 50" in capsys.readouterr().err
+
+    # 50 allowed cleanly
+    monkeypatch.setattr(v2_mod.time, "sleep", lambda _s: None)
+    rc_50 = cli.main(
+        ["--execute", "--max-batches", "50", "--chunks-jsonl", str(chunks_file)],
+        chroma_client=adapter,
+        embedding_service=emb,
+    )
+    assert rc_50 == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["result"]["max_batches"] == 50
+    assert payload["result"]["indexed_count"] == 3

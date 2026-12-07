@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .v2_vector_indexer import (
+    DEFAULT_V2_COLLECTION,
     V1_PROTECTED_COLLECTION,
     ChromaCollectionProtocol,
     UnsafeTargetCollectionError,
@@ -57,21 +58,52 @@ def _is_not_found_error(exc: Exception) -> bool:
     return "does not exist" in err_text or "not found" in err_text
 
 
+def _validate_adapter_target_collection(name: Any) -> str:
+    """Validate syntax/v1 safety and enforce exact `nyayaai_constitution_v2` target."""
+    cleaned = validate_target_collection_name(name)
+    if name != DEFAULT_V2_COLLECTION or cleaned != DEFAULT_V2_COLLECTION:
+        raise UnsafeTargetCollectionError(
+            f"ChromaV2ClientAdapter only permits exact target collection '{DEFAULT_V2_COLLECTION}', got '{name}'."
+        )
+    return cleaned
+
+
 def _is_connection_error(exc: Exception) -> bool:
+    if isinstance(exc, (TypeError, AttributeError, KeyError, NameError, IndexError, SyntaxError)):
+        return False
     if isinstance(exc, (ConnectionError, TimeoutError, OSError)):
         return True
-    err_text = f"{type(exc).__name__} {exc}".lower()
+    exc_type_lower = type(exc).__name__.lower()
+    if any(
+        token in exc_type_lower
+        for token in (
+            "connecterror",
+            "connecttimeout",
+            "readtimeout",
+            "networkerror",
+            "transporterror",
+            "remoteprotocolerror",
+        )
+    ):
+        return True
+    err_text = f"{exc_type_lower} {exc}".lower()
     return any(
         token in err_text
         for token in (
             "could not connect",
             "connection refused",
             "connecterror",
+            "connecttimeout",
+            "readtimeout",
+            "networkerror",
+            "transporterror",
+            "remoteprotocolerror",
             "timed out",
             "failed to establish",
             "max retries exceeded",
             "unreachable",
             "are you sure it is running",
+            "name or service not known",
         )
     )
 
@@ -125,9 +157,7 @@ class ChromaV2ClientAdapter:
                     raise ChromaConnectionError(
                         f"Failed to connect to ChromaDB at {self._host}:{self._port}: {exc}"
                     ) from exc
-                raise ChromaConnectionError(
-                    f"Failed to initialize ChromaDB client for {self._host}:{self._port}: {exc}"
-                ) from exc
+                raise
         return self._client
 
     def heartbeat(self) -> Any:
@@ -140,9 +170,7 @@ class ChromaV2ClientAdapter:
                 raise ChromaConnectionError(
                     f"ChromaDB heartbeat failed at {self._host}:{self._port}: {exc}"
                 ) from exc
-            raise ChromaConnectionError(
-                f"ChromaDB heartbeat failed at {self._host}:{self._port}: {exc}"
-            ) from exc
+            raise
 
     def list_collections(self) -> list[Any]:
         """List collections on ChromaDB without creating or modifying any collection."""
@@ -154,9 +182,7 @@ class ChromaV2ClientAdapter:
                 raise ChromaConnectionError(
                     f"ChromaDB list_collections failed at {self._host}:{self._port}: {exc}"
                 ) from exc
-            raise ChromaConnectionError(
-                f"ChromaDB list_collections failed at {self._host}:{self._port}: {exc}"
-            ) from exc
+            raise
 
     def _validate_returned_handle(
         self,
@@ -171,9 +197,9 @@ class ChromaV2ClientAdapter:
             raise UnsafeTargetCollectionError(
                 f"Refusing operation on protected v1 collection '{V1_PROTECTED_COLLECTION}'."
             )
-        if actual_name != target:
+        if actual_name != target or actual_name != DEFAULT_V2_COLLECTION:
             raise UnsafeTargetCollectionError(
-                f"Collection handle name mismatch: expected '{target}', got '{actual_name}'."
+                f"Collection handle name mismatch: expected '{DEFAULT_V2_COLLECTION}', got '{actual_name}'."
             )
 
         if validate_provenance:
@@ -199,22 +225,20 @@ class ChromaV2ClientAdapter:
         check_sample_dimension: bool = False,
     ) -> ChromaCollectionProtocol:
         """Retrieve a v2 collection handle with `embedding_function=None`."""
-        target = validate_target_collection_name(name)
+        target = _validate_adapter_target_collection(name)
         raw_client = self._get_client()
         try:
             collection = raw_client.get_collection(name=target, embedding_function=None)
         except Exception as exc:
-            if _is_connection_error(exc):
-                raise ChromaConnectionError(
-                    f"ChromaDB get_collection('{target}') failed at {self._host}:{self._port}: {exc}"
-                ) from exc
             if _is_not_found_error(exc):
                 raise ChromaCollectionNotFoundError(
                     f"ChromaDB collection '{target}' was not found at {self._host}:{self._port}."
                 ) from exc
-            raise ChromaConnectionError(
-                f"ChromaDB get_collection('{target}') failed at {self._host}:{self._port}: {exc}"
-            ) from exc
+            if _is_connection_error(exc):
+                raise ChromaConnectionError(
+                    f"ChromaDB get_collection('{target}') failed at {self._host}:{self._port}: {exc}"
+                ) from exc
+            raise
 
         return self._validate_returned_handle(
             collection,
@@ -229,7 +253,7 @@ class ChromaV2ClientAdapter:
         metadata: dict[str, Any] | None = None,
     ) -> ChromaCollectionProtocol:
         """Create a validated v2 collection with `embedding_function=None` and verify post-create."""
-        target = validate_target_collection_name(name)
+        target = _validate_adapter_target_collection(name)
         validate_collection_provenance(metadata, self._expected_provenance)
         raw_client = self._get_client()
         try:
@@ -245,9 +269,7 @@ class ChromaV2ClientAdapter:
                 raise ChromaConnectionError(
                     f"ChromaDB create_collection('{target}') failed at {self._host}:{self._port}: {exc}"
                 ) from exc
-            raise ChromaConnectionError(
-                f"ChromaDB create_collection('{target}') failed at {self._host}:{self._port}: {exc}"
-            ) from exc
+            raise
 
         return self.get_collection(
             target,
