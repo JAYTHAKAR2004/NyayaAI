@@ -38,6 +38,7 @@ from app.rag.indexing.v2_vector_indexer import (
     DEFAULT_V2_MODEL,
     DEFAULT_V2_PROVIDER,
     LIVE_INDEXING_ENV_VAR,
+    MAX_CANARY_BATCHES,
     PHASE_2B_LIVE_EXECUTION_ENABLED,
     ChunkValidationError,
     ChromaClientProtocol,
@@ -131,6 +132,8 @@ def _validate_cli_options(args: argparse.Namespace) -> str | None:
             return "--max-batches is only valid with --execute."
         if args.max_batches <= 0:
             return "--max-batches must be a positive integer."
+        if args.max_batches > MAX_CANARY_BATCHES:
+            return f"--max-batches must not exceed {MAX_CANARY_BATCHES}."
     return None
 
 
@@ -158,7 +161,7 @@ def main(
         return 2
 
     if args.create_collection_only:
-        if args.target_collection.strip() != DEFAULT_V2_COLLECTION:
+        if args.target_collection != DEFAULT_V2_COLLECTION:
             print(
                 f"ERROR: --create-collection-only requires exact target collection '{DEFAULT_V2_COLLECTION}'.",
                 file=sys.stderr,
@@ -171,21 +174,19 @@ def main(
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
-        active_chroma = chroma_client
-        if active_chroma is None:
-            if not CLI_LIVE_CLIENT_WIRING_ENABLED:
-                print(
-                    "ERROR: Live CLI execution client wiring is not enabled; refusing to fall back to dry-run.",
-                    file=sys.stderr,
-                )
-                return 2
-            active_chroma = _build_live_chroma_adapter(
+        if chroma_client is None and not CLI_LIVE_CLIENT_WIRING_ENABLED:
+            print(
+                "ERROR: Live CLI execution client wiring is not enabled; refusing to fall back to dry-run.",
+                file=sys.stderr,
+            )
+            return 2
+
+        try:
+            active_chroma = chroma_client or _build_live_chroma_adapter(
                 host=args.chroma_host.strip(),
                 port=int(args.chroma_port),
                 provenance=provenance,
             )
-
-        try:
             indexer = V2VectorIndexer(
                 target_collection=args.target_collection,
                 provenance=provenance,
@@ -200,7 +201,9 @@ def main(
             ChromaConnectionError,
             ChromaCollectionNotFoundError,
             LiveIndexingDisabledError,
+            ImportError,
             RuntimeError,
+            TypeError,
             ValueError,
         ) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
@@ -216,31 +219,33 @@ def main(
         return 0
 
     if args.execute:
+        if args.target_collection != DEFAULT_V2_COLLECTION:
+            print(
+                f"ERROR: --execute requires exact target collection '{DEFAULT_V2_COLLECTION}'.",
+                file=sys.stderr,
+            )
+            return 2
+
         try:
             assert_live_execution_authorized(execute=True)
         except LiveIndexingDisabledError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
 
-        active_chroma = chroma_client
-        active_emb = embedding_service
-        if active_chroma is None or active_emb is None:
-            if not CLI_LIVE_CLIENT_WIRING_ENABLED:
-                print(
-                    "ERROR: Live CLI execution client wiring is not enabled; refusing to fall back to dry-run.",
-                    file=sys.stderr,
-                )
-                return 2
-            if active_chroma is None:
-                active_chroma = _build_live_chroma_adapter(
-                    host=args.chroma_host.strip(),
-                    port=int(args.chroma_port),
-                    provenance=provenance,
-                )
-            if active_emb is None:
-                active_emb = _build_live_embedding_service()
+        if (chroma_client is None or embedding_service is None) and not CLI_LIVE_CLIENT_WIRING_ENABLED:
+            print(
+                "ERROR: Live CLI execution client wiring is not enabled; refusing to fall back to dry-run.",
+                file=sys.stderr,
+            )
+            return 2
 
         try:
+            active_chroma = chroma_client or _build_live_chroma_adapter(
+                host=args.chroma_host.strip(),
+                port=int(args.chroma_port),
+                provenance=provenance,
+            )
+            active_emb = embedding_service or _build_live_embedding_service()
             indexer = V2VectorIndexer(
                 target_collection=args.target_collection,
                 provenance=provenance,
@@ -264,7 +269,9 @@ def main(
             ChromaConnectionError,
             ChromaCollectionNotFoundError,
             LiveIndexingDisabledError,
+            ImportError,
             RuntimeError,
+            TypeError,
             ValueError,
         ) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)

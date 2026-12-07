@@ -4,7 +4,7 @@
 - **Branch:** `feature/constitution-audit-v2`
 - **Base Commit:** `88cd0ce` (`feat(rag): complete constitution v2 indexing preparation`)
 - **Internal Execution Lock:** `PHASE_2B_LIVE_EXECUTION_ENABLED = False` ([v2_vector_indexer.py:48](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/app/rag/indexing/v2_vector_indexer.py#L48))
-- **Secondary CLI Wiring Gate:** `CLI_LIVE_CLIENT_WIRING_ENABLED = False` ([index_constitution_v2.py:55](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L55))
+- **Secondary CLI Wiring Gate:** `CLI_LIVE_CLIENT_WIRING_ENABLED = False` ([index_constitution_v2.py:57](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L57)) *(line 56 in initial Phase 2C.6; shifted by 1 line in Phase 2C.8)*
 - **Execution Mode:** Strictly offline implementation & mocked/fake verification (`0` live Gemini API calls, `0` ChromaDB connections/writes)
 - **Final Verdict:** `READY FOR PHASE 2C.7 INDEPENDENT CODE REVIEW`
 

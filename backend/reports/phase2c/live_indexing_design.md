@@ -178,8 +178,12 @@ Every `create_collection()` call is immediately followed by `_refresh_and_valida
 
 ## 5. Safety Boundaries
 
-1. **Multi-Layer Execution Lock:** Live runs require ALL four conditions simultaneously: `PHASE_2B_LIVE_EXECUTION_ENABLED = True` (currently `False`), `os.environ["NYAYAAI_ENABLE_V2_INDEXING"] == "true"`, CLI `--execute`, and explicit live client wiring (`index_constitution_v2.py` explicitly returns exit code `2` with no fallback to dry-run while un-wired).
-2. **Strict v1 Isolation:** `validate_target_collection_name()` rejects `nyayaai_legal_documents` regardless of case or whitespace, and `_assert_collection_handle_and_provenance()` verifies `collection.name == target` on every handle returned by ChromaDB.
+1. **Multi-Layer Execution Lock (All Required Simultaneously):**
+   - Internal library lock: `PHASE_2B_LIVE_EXECUTION_ENABLED = False` ([v2_vector_indexer.py:48](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/app/rag/indexing/v2_vector_indexer.py#L48)).
+   - Secondary CLI wiring lock: `CLI_LIVE_CLIENT_WIRING_ENABLED = False` ([index_constitution_v2.py:57](file:///d:/Downloads/BEST%20AI%20PROJECTS/NyayaAI/backend/scripts/index_constitution_v2.py#L57); refuses un-injected `--create-collection-only` / `--execute` with exit code `2` and zero fallback to dry-run).
+   - Process environment opt-in: `os.environ["NYAYAAI_ENABLE_V2_INDEXING"] == "true"`.
+   - Explicit CLI mode flag (`--create-collection-only` or `--execute`, with optional `--max-batches` capped at `MAX_CANARY_BATCHES = 50`).
+2. **Strict Target & v1 Isolation:** `ChromaV2ClientAdapter`, `create_v2_collection_only()`, and CLI `--create-collection-only` / `--execute` enforce exact target `nyayaai_constitution_v2`; `validate_target_collection_name()` rejects `nyayaai_legal_documents` regardless of case or whitespace before any client call, and `_assert_collection_handle_and_provenance()` verifies exact handle names on every handle returned by ChromaDB.
 3. **Immutable Run Configuration:** `V2VectorIndexer.target_collection` and `V2VectorIndexer.provenance` are read-only properties validated at construction (`V2EmbeddingProvenance.__post_init__`).
 4. **Zero Fallback Between Legacy & v2:** Neither `VectorRetriever` nor v1 vectors (`nyayaai_legal_documents`) are ever queried, reused, appended to, or imported.
 
@@ -203,6 +207,11 @@ Every `create_collection()` call is immediately followed by `_refresh_and_valida
 | **Process Lock Stuck After `SIGKILL`** | Next run hits `ConcurrentIndexingError` | Blocks concurrent run rather than risking split-brain writes | 1. Verify zero running Python indexer PIDs (`Get-Process` / `ps`). 2. Inspect PID inside `%TEMP%\nyayaai_v2_index_nyayaai_constitution_v2.lock`. 3. Delete stale `.lock` file manually. 4. Re-run resume. |
 | **Unexpected Collection Metadata / `hnsw:space` Drift** | `_refresh_and_validate_collection()` | Stops immediately before embedding or `collection.add()` | Inspect `nyayaai_constitution_v2` metadata & `configuration_json` read-only; reconcile or recreate isolated v2 collection (never touch v1) |
 | **Protected v1 Collection Targeted** | `validate_target_collection_name()` / handle check | Refuses immediately (`UnsafeTargetCollectionError`, exit `2`) | Verify `--target-collection nyayaai_constitution_v2` |
+
+### Operational & Concurrency Limitations (L-3)
+- **Single-Host Process Lock Scope:** `_ProcessFileLock` (`%TEMP%\nyayaai_v2_index_nyayaai_constitution_v2.lock`) only prevents concurrent indexer processes on the **same local host**. It does not guard against external multi-host writers, direct HTTP scripts, or separate containers connecting to `127.0.0.1:8002`.
+- **Embedding-to-Add Concurrency Window:** `_filter_existing_batch()` runs before `_embed_batch_with_retry()`, leaving a window during the Gemini HTTP call where an out-of-band external writer bypassing the local lockfile could mutate `nyayaai_constitution_v2` before `collection.add()`.
+- **`SIGKILL` Stale Lockfile & Manual Prerequisites:** An uncatchable kill bypasses `__exit__`; before deleting a stale `.lock` file and resuming, operators must confirm zero running indexer processes (`Get-Process` / `ps`), verify the stored PID is inactive, and inspect `nyayaai_constitution_v2` read-only (count + provenance). Once verified, re-running resumes idempotently via `_filter_existing_batch()`.
 
 ---
 

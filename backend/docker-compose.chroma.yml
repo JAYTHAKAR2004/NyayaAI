@@ -1,16 +1,21 @@
+name: nyayaai-chroma
 
 services:
   chromadb:
-    image: ghcr.io/chroma-core/chroma:latest
+    # Pinned verified ChromaDB 1.0.0 digest (avoids :latest drift and unverified schema upgrades)
+    image: ghcr.io/chroma-core/chroma@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
     container_name: nyayaai-chromadb
     ports:
       - "127.0.0.1:8002:8000"
     environment:
       IS_PERSISTENT: "TRUE"
     volumes:
-      - nyayaai_chroma_data:/chroma/chroma
+      - nyayaai_chroma_data:/data
     restart: unless-stopped
 
 volumes:
   nyayaai_chroma_data:
     name: nyayaai_chroma_data
+    # Pre-existing named volume (on a fresh host, run: docker volume create nyayaai_chroma_data).
+    # external: true also prevents `docker compose down -v` from removing persistent data.
+    external: true
