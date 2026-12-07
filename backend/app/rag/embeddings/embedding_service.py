@@ -1,48 +1,86 @@
+
 import os
+
+from dotenv import load_dotenv
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 
 class EmbeddingService:
-    """Embedding service supporting local BGE multilingual embeddings or Gemini fallback."""
+    """
+    Embedding service for NyayaAI.
+
+    Default provider: Google Gemini.
+    Optional provider: Local BGE-M3 (only when explicitly selected).
+    """
 
     def __init__(self, model_name: str | None = None):
-        provider = os.getenv("EMBEDDING_PROVIDER", "auto").lower()
-        self.model_name = model_name or os.getenv(
-            "EMBEDDING_MODEL_NAME",
-            "BAAI/bge-m3",
-        )
+        load_dotenv()
 
-        if provider in ("bge", "huggingface", "local", "auto"):
+        provider = os.getenv(
+            "EMBEDDING_PROVIDER",
+            "gemini"
+        ).strip().lower()
+
+        if provider in ("gemini", "google", "auto"):
+            api_key = os.getenv("GOOGLE_API_KEY")
+
+            if not api_key:
+                raise ValueError(
+                    "GOOGLE_API_KEY is not configured. "
+                    "Please add it to your .env file."
+                )
+
+            self.provider = "gemini"
+            self.model_name = model_name or os.getenv(
+                "EMBEDDING_MODEL_NAME",
+                "gemini-embedding-001"
+            )
+
+            self.embeddings = GoogleGenerativeAIEmbeddings(
+                model=self.model_name,
+                google_api_key=api_key,
+            )
+
+        elif provider in ("bge", "huggingface", "local"):
+
             try:
                 from langchain_huggingface import HuggingFaceEmbeddings
 
-                self.provider = "bge"
-                self.embeddings = HuggingFaceEmbeddings(
-                    model_name=self.model_name,
-                    encode_kwargs={"normalize_embeddings": True},
-                )
-                return
-            except ImportError:
-                if provider in ("bge", "huggingface", "local"):
-                    raise ImportError(
-                        "Local BGE embeddings require 'langchain-huggingface' and "
-                        "'sentence-transformers'. Free disk space and run: "
-                        "pip install langchain-huggingface sentence-transformers"
-                    )
+            except ImportError as exc:
+                raise ImportError(
+                    "Local BGE embeddings require "
+                    "langchain-huggingface and sentence-transformers."
+                ) from exc
 
-        api_key = os.getenv("GOOGLE_API_KEY")
-        if not api_key:
-            raise ValueError("GOOGLE_API_KEY is not configured.")
+            self.provider = "bge"
+            self.model_name = model_name or os.getenv(
+                "EMBEDDING_MODEL_NAME",
+                "BAAI/bge-m3"
+            )
 
-        self.provider = "gemini"
-        self.model_name = "gemini-embedding-001"
-        self.embeddings = GoogleGenerativeAIEmbeddings(
-            model=self.model_name,
-            google_api_key=api_key,
-        )
+            self.embeddings = HuggingFaceEmbeddings(
+                model_name=self.model_name,
+                encode_kwargs={
+                    "normalize_embeddings": True
+                },
+            )
 
-    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        else:
+            raise ValueError(
+                f"Unsupported EMBEDDING_PROVIDER: {provider}. "
+                "Choose 'gemini' or 'bge'."
+            )
+
+    def embed_documents(
+        self,
+        texts: list[str]
+    ) -> list[list[float]]:
+
         return self.embeddings.embed_documents(texts)
 
-    def embed_query(self, query: str) -> list[float]:
+    def embed_query(
+        self,
+        query: str
+    ) -> list[float]:
+
         return self.embeddings.embed_query(query)

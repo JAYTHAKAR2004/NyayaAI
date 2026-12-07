@@ -25,17 +25,23 @@ if str(BACKEND_ROOT) not in sys.path:
 
 import app.rag.indexing.v2_vector_indexer as v2_mod
 from app.rag.indexing import (
+    DEFAULT_CHROMA_HOST,
+    DEFAULT_CHROMA_PORT,
     DEFAULT_V2_COLLECTION,
     DEFAULT_V2_DIMENSION,
     LIVE_INDEXING_ENV_VAR,
     PHASE_2B_LIVE_EXECUTION_ENABLED,
     V1_PROTECTED_COLLECTION,
+    ChromaCollectionNotFoundError,
+    ChromaConnectionError,
+    ChromaV2ClientAdapter,
     ChunkValidationError,
     ConcurrentIndexingError,
     EmbeddingValidationError,
     LiveIndexingDisabledError,
     ProvenanceValidationError,
     UnsafeTargetCollectionError,
+    V2CollectionCreationResult,
     V2EmbeddingProvenance,
     V2VectorIndexer,
     validate_collection_provenance,
@@ -45,6 +51,7 @@ from app.rag.indexing import (
 from app.rag.indexing.v2_vector_indexer import _ProcessFileLock
 
 CHUNKS_V2_PATH = BACKEND_ROOT / "reports" / "constitution_chunks_v2" / "chunks.jsonl"
+CHROMA_ADAPTER_PATH = BACKEND_ROOT / "app" / "rag" / "indexing" / "chroma_v2_adapter.py"
 VECTOR_RETRIEVER_PATH = BACKEND_ROOT / "app" / "rag" / "retrieval" / "vector_retriever.py"
 V2_INDEXER_MODULE_PATH = BACKEND_ROOT / "app" / "rag" / "indexing" / "v2_vector_indexer.py"
 CLI_SCRIPT_PATH = BACKEND_ROOT / "scripts" / "index_constitution_v2.py"
@@ -961,3 +968,600 @@ def test_16_cli_argument_validation_error_files_and_explicit_execute_refusal(tmp
     assert payload["live_execution_gates"]["phase_2b_live_execution_enabled"] is False
     assert payload["dry_run_report"]["input_chunk_count"] == 801
     assert payload["dry_run_report"]["estimated_batch_count"] == 17
+
+
+# ---------------------------------------------------------------------------
+# Phase 2C.6 — ChromaV2ClientAdapter, Collection-Only, Canary & CLI Tests
+# ---------------------------------------------------------------------------
+
+
+class FakeRawChromaHttpClient:
+    """In-memory mock of `chromadb.HttpClient` tracking `embedding_function` kwargs."""
+
+    def __init__(
+        self,
+        *,
+        initial_collections: list[FakeChromaCollection] | None = None,
+        drop_created_metadata: bool = False,
+        fail_with: Exception | None = None,
+    ) -> None:
+        self.collections: dict[str, FakeChromaCollection] = {
+            c.name: c for c in (initial_collections or [])
+        }
+        self.drop_created_metadata = drop_created_metadata
+        self.fail_with = fail_with
+        self.create_calls: list[dict[str, Any]] = []
+        self.get_calls: list[dict[str, Any]] = []
+        self.list_calls = 0
+        self.heartbeat_calls = 0
+
+    def _maybe_fail(self) -> None:
+        if self.fail_with is not None:
+            raise self.fail_with
+
+    def heartbeat(self) -> int:
+        self.heartbeat_calls += 1
+        self._maybe_fail()
+        return 123456789
+
+    def list_collections(self) -> list[FakeChromaCollection]:
+        self.list_calls += 1
+        self._maybe_fail()
+        return list(self.collections.values())
+
+    def get_collection(self, name: str, **kwargs: Any) -> FakeChromaCollection:
+        self.get_calls.append({"name": name, "kwargs": dict(kwargs)})
+        self._maybe_fail()
+        if name not in self.collections:
+            raise KeyError(f"Collection [{name}] does not exist.")
+        server_col = self.collections[name]
+        return FakeChromaCollection(
+            name=server_col.name,
+            metadata=server_col.metadata,
+            configuration_json=server_col.configuration_json,
+            return_numpy_embeddings=server_col.return_numpy_embeddings,
+            _records=server_col.records,
+            _get_calls=server_col.get_calls,
+            _add_calls=server_col.add_calls,
+            _on_add=server_col._on_add,
+        )
+
+    def create_collection(
+        self,
+        name: str,
+        metadata: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> FakeChromaCollection:
+        self.create_calls.append(
+            {
+                "name": name,
+                "metadata": dict(metadata) if metadata is not None else None,
+                "kwargs": dict(kwargs),
+            }
+        )
+        self._maybe_fail()
+        if name in self.collections:
+            raise RuntimeError(f"Collection {name} already exists")
+        stored_meta = None if self.drop_created_metadata else (dict(metadata) if metadata is not None else None)
+        col = FakeChromaCollection(
+            name=name,
+            metadata=stored_meta,
+            configuration_json={"hnsw": {"space": stored_meta["hnsw:space"]}}
+            if stored_meta and "hnsw:space" in stored_meta
+            else None,
+        )
+        self.collections[name] = col
+        return FakeChromaCollection(
+            name=col.name,
+            metadata=col.metadata,
+            configuration_json=col.configuration_json,
+            _records=col.records,
+            _get_calls=col.get_calls,
+            _add_calls=col.add_calls,
+        )
+
+
+def test_17_adapter_defaults_lazy_init_and_no_import_connection():
+    adapter_src = CHROMA_ADAPTER_PATH.read_text(encoding="utf-8")
+    tree = ast.parse(adapter_src)
+    top_level_imports: list[str] = []
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            top_level_imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            top_level_imports.append(node.module)
+    assert all("chromadb" not in name and "vector_retriever" not in name for name in top_level_imports)
+
+    probe = (
+        "import chromadb; "
+        "chromadb.HttpClient = lambda *a, **k: (_ for _ in ()).throw(AssertionError('HttpClient called on import/init')); "
+        "from app.rag.indexing import ChromaV2ClientAdapter; "
+        "a = ChromaV2ClientAdapter(); "
+        "print(f'{a.host}:{a.port}')"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=str(BACKEND_ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert proc.stdout.strip() == f"{DEFAULT_CHROMA_HOST}:{DEFAULT_CHROMA_PORT}"
+
+    factory_calls: list[tuple[str, int]] = []
+    raw = FakeRawChromaHttpClient()
+
+    def fake_factory(h: str, p: int) -> FakeRawChromaHttpClient:
+        factory_calls.append((h, p))
+        return raw
+
+    custom = ChromaV2ClientAdapter(host="127.0.0.1", port=8123, client_factory=fake_factory)
+    assert custom.host == "127.0.0.1"
+    assert custom.port == 8123
+    assert factory_calls == []
+    assert raw.create_calls == []
+    assert raw.list_calls == 0
+
+    custom.list_collections()
+    assert factory_calls == [("127.0.0.1", 8123)]
+
+    with pytest.raises(ValueError):
+        ChromaV2ClientAdapter(host="  ")
+    with pytest.raises(ValueError):
+        ChromaV2ClientAdapter(port=True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        ChromaV2ClientAdapter(port=70000)
+
+
+def test_18_adapter_passes_embedding_function_none_on_create_and_get():
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    meta = V2EmbeddingProvenance().to_collection_metadata()
+
+    created = adapter.create_collection(DEFAULT_V2_COLLECTION, metadata=meta)
+    assert created.name == DEFAULT_V2_COLLECTION
+    assert len(raw.create_calls) == 1
+    assert raw.create_calls[0]["kwargs"].get("embedding_function", "__missing__") is None
+    assert len(raw.get_calls) == 1
+    assert raw.get_calls[0]["kwargs"].get("embedding_function", "__missing__") is None
+
+    fetched = adapter.get_collection(DEFAULT_V2_COLLECTION)
+    assert fetched.name == DEFAULT_V2_COLLECTION
+    assert len(raw.get_calls) == 2
+    assert raw.get_calls[1]["kwargs"].get("embedding_function", "__missing__") is None
+
+
+@pytest.mark.parametrize(
+    "bad_name",
+    [
+        "nyayaai_legal_documents",
+        "NYAYAAI_LEGAL_DOCUMENTS",
+        "  NyayaAI_Legal_Documents  ",
+        "",
+        "ab",
+        "bad..name",
+        "invalid name",
+    ],
+)
+def test_19_adapter_rejects_v1_and_invalid_names_before_raw_client(bad_name: str):
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    meta = V2EmbeddingProvenance().to_collection_metadata()
+
+    with pytest.raises(UnsafeTargetCollectionError):
+        adapter.get_collection(bad_name)
+    with pytest.raises(UnsafeTargetCollectionError):
+        adapter.create_collection(bad_name, metadata=meta)
+
+    assert raw.get_calls == []
+    assert raw.create_calls == []
+
+
+def test_20_adapter_rejects_provenance_and_distance_mismatches():
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+
+    # Reject missing or mismatched metadata on create before raw client call
+    with pytest.raises(ProvenanceValidationError):
+        adapter.create_collection(DEFAULT_V2_COLLECTION, metadata=None)
+
+    bad_metric_meta = V2EmbeddingProvenance(distance_metric="cosine").to_collection_metadata()
+    with pytest.raises(ProvenanceValidationError):
+        adapter.create_collection(DEFAULT_V2_COLLECTION, metadata=bad_metric_meta)
+    assert raw.create_calls == []
+
+    # Reject mismatched existing collection on get
+    wrong_model_meta = V2EmbeddingProvenance(embedding_model="other-model").to_collection_metadata()
+    raw.collections[DEFAULT_V2_COLLECTION] = FakeChromaCollection(
+        name=DEFAULT_V2_COLLECTION,
+        metadata=wrong_model_meta,
+        configuration_json={"hnsw": {"space": "l2"}},
+    )
+    with pytest.raises(ProvenanceValidationError):
+        adapter.get_collection(DEFAULT_V2_COLLECTION)
+
+    # Reject server dropping metadata post-create
+    raw_drop = FakeRawChromaHttpClient(drop_created_metadata=True)
+    adapter_drop = ChromaV2ClientAdapter(client=raw_drop)
+    with pytest.raises(ProvenanceValidationError):
+        adapter_drop.create_collection(DEFAULT_V2_COLLECTION, metadata=V2EmbeddingProvenance().to_collection_metadata())
+
+
+def test_21_adapter_maps_missing_collection_and_connection_errors():
+    raw_missing = FakeRawChromaHttpClient()
+    adapter_missing = ChromaV2ClientAdapter(client=raw_missing)
+    with pytest.raises(ChromaCollectionNotFoundError):
+        adapter_missing.get_collection(DEFAULT_V2_COLLECTION)
+
+    raw_down = FakeRawChromaHttpClient(
+        fail_with=ValueError("Could not connect to a Chroma server. Are you sure it is running?")
+    )
+    adapter_down = ChromaV2ClientAdapter(client=raw_down)
+    with pytest.raises(ChromaConnectionError):
+        adapter_down.heartbeat()
+    with pytest.raises(ChromaConnectionError):
+        adapter_down.list_collections()
+    with pytest.raises(ChromaConnectionError):
+        adapter_down.get_collection(DEFAULT_V2_COLLECTION)
+    with pytest.raises(ChromaConnectionError):
+        adapter_down.create_collection(
+            DEFAULT_V2_COLLECTION,
+            metadata=V2EmbeddingProvenance().to_collection_metadata(),
+        )
+
+
+def test_22_create_v2_collection_only_creates_and_verifies_without_writes(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    emb = FakeEmbeddingService()
+    lock_path = tmp_path / "create_only.lock"
+
+    indexer = V2VectorIndexer(
+        target_collection=DEFAULT_V2_COLLECTION,
+        provenance=V2EmbeddingProvenance(),
+        embedding_service=emb,
+        chroma_client=adapter,
+        lock_file=lock_path,
+    )
+
+    # Blocked while internal lock is False
+    with pytest.raises(LiveIndexingDisabledError):
+        indexer.create_v2_collection_only(execute=True)
+
+    _unlock_mock_execution(monkeypatch)
+    result = indexer.create_v2_collection_only(execute=True)
+    assert isinstance(result, V2CollectionCreationResult)
+    assert result.target_collection == DEFAULT_V2_COLLECTION
+    assert result.created is True
+    assert result.already_existed is False
+    assert result.existing_count == 0
+    assert result.executed is True
+    assert result.collection_metadata["hnsw:space"] == "l2"
+    assert len(raw.create_calls) == 1
+    assert raw.create_calls[0]["kwargs"].get("embedding_function", "__missing__") is None
+    assert emb.calls == []
+    assert raw.collections[DEFAULT_V2_COLLECTION].add_calls == []
+    assert not lock_path.exists()
+
+
+def test_23_create_v2_collection_only_handles_existing_compatible_and_rejects_incompatible(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    _unlock_mock_execution(monkeypatch)
+    prov = V2EmbeddingProvenance()
+    v1_col = FakeChromaCollection(name=V1_PROTECTED_COLLECTION, metadata=None)
+    compatible_v2 = FakeChromaCollection(
+        name=DEFAULT_V2_COLLECTION,
+        metadata=prov.to_collection_metadata(),
+        configuration_json={"hnsw": {"space": "l2"}},
+        _records={"id1": {"document": "doc", "metadata": {"is_synthetic": False}, "embedding": [0.1] * DEFAULT_V2_DIMENSION}},
+    )
+    raw = FakeRawChromaHttpClient(initial_collections=[v1_col, compatible_v2])
+    adapter = ChromaV2ClientAdapter(client=raw, expected_provenance=prov)
+
+    indexer = V2VectorIndexer(chroma_client=adapter, lock_file=tmp_path / "compat.lock")
+    res = indexer.create_v2_collection_only(execute=True)
+    assert res.created is False
+    assert res.already_existed is True
+    assert res.existing_count == 1
+    assert raw.create_calls == []
+    assert v1_col.add_calls == []
+
+    # Incompatible existing collection must be rejected and never overwritten
+    incompat_v2 = FakeChromaCollection(
+        name=DEFAULT_V2_COLLECTION,
+        metadata={"embedding_provider": "gemini", "embedding_model": "wrong-model"},
+        configuration_json={"hnsw": {"space": "cosine"}},
+    )
+    raw_bad = FakeRawChromaHttpClient(initial_collections=[v1_col, incompat_v2])
+    adapter_bad = ChromaV2ClientAdapter(client=raw_bad, expected_provenance=prov)
+    bad_indexer = V2VectorIndexer(chroma_client=adapter_bad, lock_file=tmp_path / "incompat.lock")
+    with pytest.raises(ProvenanceValidationError):
+        bad_indexer.create_v2_collection_only(execute=True)
+    assert raw_bad.create_calls == []
+
+
+def test_24_create_v2_collection_only_enforces_exact_v2_target_and_fresh_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    _unlock_mock_execution(monkeypatch)
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+
+    other_target = V2VectorIndexer(
+        target_collection="nyayaai_other_v2",
+        chroma_client=adapter,
+        lock_file=tmp_path / "other.lock",
+    )
+    with pytest.raises(UnsafeTargetCollectionError):
+        other_target.create_v2_collection_only(execute=True)
+
+    # Server dropping metadata on fresh get_collection must raise ProvenanceValidationError
+    raw_drop = FakeRawChromaHttpClient(drop_created_metadata=True)
+    adapter_drop = ChromaV2ClientAdapter(client=raw_drop)
+    drop_indexer = V2VectorIndexer(chroma_client=adapter_drop, lock_file=tmp_path / "drop.lock")
+    with pytest.raises(ProvenanceValidationError):
+        drop_indexer.create_v2_collection_only(execute=True)
+
+
+@pytest.mark.parametrize("bad_max_batches", [0, -1, -5, True, False, 1.5, "1"])
+def test_25_max_batches_rejects_invalid_and_boolean_values(
+    bad_max_batches: Any,
+    tmp_path: Path,
+):
+    indexer = V2VectorIndexer(lock_file=tmp_path / "bad_mb.lock")
+    with pytest.raises(ValueError, match="max_batches"):
+        indexer.index_chunks(_make_sample_chunks(count=2), execute=True, max_batches=bad_max_batches)
+
+
+def test_26_canary_max_batches_1_and_2_and_resume_with_no_duplicates(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    _unlock_mock_execution(monkeypatch)
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    emb = FakeEmbeddingService()
+    sleeps: list[float] = []
+    chunks = _make_sample_chunks(count=125, include_synthetic=True)
+
+    indexer = V2VectorIndexer(
+        batch_size=50,
+        pace_seconds=32.0,
+        sleep_fn=sleeps.append,
+        embedding_service=emb,
+        chroma_client=adapter,
+        lock_file=tmp_path / "canary125.lock",
+    )
+
+    canary_res = indexer.index_chunks(chunks, execute=True, max_batches=1)
+    assert canary_res.batches_executed == 1
+    assert canary_res.indexed_count == 50
+    assert canary_res.skipped_existing_count == 0
+    assert canary_res.remaining_chunks_count == 75
+    assert canary_res.max_batches == 1
+    assert sleeps == []
+    assert [c["id"] for c in chunks[:50]] == list(raw.collections[DEFAULT_V2_COLLECTION].records.keys())
+
+    # Resume full run: batch 1 skipped cleanly, batches 2-3 indexed
+    resume_res = indexer.index_chunks(chunks, execute=True, max_batches=None)
+    assert resume_res.skipped_existing_count == 50
+    assert resume_res.indexed_count == 75
+    assert resume_res.batches_executed == 2
+    assert resume_res.remaining_chunks_count == 0
+    assert len(raw.collections[DEFAULT_V2_COLLECTION].records) == 125
+    assert len(sleeps) == 1
+
+    # Fresh run with max_batches=2 processes strictly 2 batches (100 chunks, 1 sleep)
+    raw2 = FakeRawChromaHttpClient()
+    adapter2 = ChromaV2ClientAdapter(client=raw2)
+    emb2 = FakeEmbeddingService()
+    sleeps2: list[float] = []
+    indexer2 = V2VectorIndexer(
+        batch_size=50,
+        pace_seconds=32.0,
+        sleep_fn=sleeps2.append,
+        embedding_service=emb2,
+        chroma_client=adapter2,
+        lock_file=tmp_path / "canary2.lock",
+    )
+    res2 = indexer2.index_chunks(chunks, execute=True, max_batches=2)
+    assert res2.batches_executed == 2
+    assert res2.indexed_count == 100
+    assert res2.remaining_chunks_count == 25
+    assert len(sleeps2) == 1
+
+
+def test_27_canary_and_resume_801_chunk_simulation_and_failure_stops_next_batch(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    _unlock_mock_execution(monkeypatch)
+    chunks_801 = _make_sample_chunks(count=801, include_synthetic=True)
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    emb = FakeEmbeddingService()
+    sleeps: list[float] = []
+
+    indexer = V2VectorIndexer(
+        batch_size=50,
+        pace_seconds=32.0,
+        sleep_fn=sleeps.append,
+        embedding_service=emb,
+        chroma_client=adapter,
+        lock_file=tmp_path / "sim801.lock",
+    )
+    canary = indexer.index_chunks(chunks_801, execute=True, max_batches=1)
+    assert canary.total_input_chunks == 801
+    assert canary.indexed_count == 50
+    assert canary.remaining_chunks_count == 751
+    assert canary.batches_executed == 1
+
+    resumed = indexer.index_chunks(chunks_801, execute=True)
+    assert resumed.skipped_existing_count == 50
+    assert resumed.indexed_count == 751
+    assert resumed.synthetic_indexed_count == 1
+    assert resumed.remaining_chunks_count == 0
+    assert resumed.batches_executed == 16
+    assert len(raw.collections[DEFAULT_V2_COLLECTION].records) == 801
+
+    # Batch 2 permanent failure with max_batches=3 must stop batch 3 from running
+    chunks_150 = _make_sample_chunks(count=150, include_synthetic=False)
+    raw_fail = FakeRawChromaHttpClient()
+    adapter_fail = ChromaV2ClientAdapter(client=raw_fail)
+    emb_fail = FakeEmbeddingService(
+        failures_by_call={2: [RuntimeError("HTTP 400 Bad Request: invalid payload")]}
+    )
+    fail_indexer = V2VectorIndexer(
+        batch_size=50,
+        pace_seconds=0.0,
+        embedding_service=emb_fail,
+        chroma_client=adapter_fail,
+        lock_file=tmp_path / "fail_stop.lock",
+    )
+    with pytest.raises(RuntimeError, match="400"):
+        fail_indexer.index_chunks(chunks_150, execute=True, max_batches=3)
+    assert len(emb_fail.calls) == 2
+    assert len(raw_fail.collections[DEFAULT_V2_COLLECTION].records) == 50
+
+
+def test_28_canary_rejects_duplicate_ids_before_writes(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    _unlock_mock_execution(monkeypatch)
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    emb = FakeEmbeddingService()
+    chunks = _make_sample_chunks(count=4)
+    chunks.append(dict(chunks[0]))
+
+    indexer = V2VectorIndexer(
+        batch_size=2,
+        embedding_service=emb,
+        chroma_client=adapter,
+        lock_file=tmp_path / "dup_canary.lock",
+    )
+    with pytest.raises(ChunkValidationError, match="duplicate"):
+        indexer.index_chunks(chunks, execute=True, max_batches=1)
+    assert emb.calls == []
+    assert raw.create_calls == []
+
+
+def test_29_cli_modes_distinct_and_invalid_combinations_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    import scripts.index_constitution_v2 as cli
+
+    # Subprocess checks with internal lock False cannot be bypassed
+    unlocked_env = dict(os.environ)
+    unlocked_env[LIVE_INDEXING_ENV_VAR] = "true"
+    for mode_args in (
+        ["--create-collection-only"],
+        ["--execute", "--max-batches", "1"],
+    ):
+        proc = subprocess.run(
+            [sys.executable, str(CLI_SCRIPT_PATH), *mode_args],
+            cwd=str(BACKEND_ROOT),
+            capture_output=True,
+            text=True,
+            env=unlocked_env,
+        )
+        assert proc.returncode == 2
+        assert "PHASE_2B_LIVE_EXECUTION_ENABLED=False" in proc.stderr
+
+    # Invalid flag combinations
+    for bad_args in (
+        ["--dry-run", "--create-collection-only"],
+        ["--dry-run", "--execute"],
+        ["--create-collection-only", "--execute"],
+        ["--dry-run", "--max-batches", "1"],
+        ["--max-batches", "1"],
+        ["--create-collection-only", "--max-batches", "1"],
+        ["--execute", "--max-batches", "0"],
+        ["--execute", "--max-batches", "-1"],
+        ["--chroma-host", ""],
+        ["--chroma-port", "0"],
+    ):
+        proc = subprocess.run(
+            [sys.executable, str(CLI_SCRIPT_PATH), *bad_args],
+            cwd=str(BACKEND_ROOT),
+            capture_output=True,
+            text=True,
+            env=unlocked_env,
+        )
+        assert proc.returncode == 2
+
+    # In-process injected client tests for distinct modes
+    monkeypatch.setattr(v2_mod, "PHASE_2B_LIVE_EXECUTION_ENABLED", True)
+    monkeypatch.setenv(LIVE_INDEXING_ENV_VAR, "true")
+
+    chunks_file = tmp_path / "chunks_125.jsonl"
+    chunks_125 = _make_sample_chunks(count=125, include_synthetic=True)
+    chunks_file.write_text(
+        "\n".join(json.dumps(item) for item in chunks_125) + "\n",
+        encoding="utf-8",
+    )
+
+    # Reject non-v2 collection for --create-collection-only
+    raw = FakeRawChromaHttpClient()
+    adapter = ChromaV2ClientAdapter(client=raw)
+    rc_bad_target = cli.main(
+        ["--create-collection-only", "--target-collection", "other_v2_collection"],
+        chroma_client=adapter,
+    )
+    assert rc_bad_target == 2
+    assert "nyayaai_constitution_v2" in capsys.readouterr().err
+
+    # 1. Collection-only mode creates empty collection with zero embeddings/docs
+    emb = FakeEmbeddingService()
+    rc_create = cli.main(
+        ["--create-collection-only"],
+        chroma_client=adapter,
+        embedding_service=emb,
+    )
+    assert rc_create == 0
+    create_payload = json.loads(capsys.readouterr().out)
+    assert create_payload["mode"] == "create_collection_only"
+    assert create_payload["live_api_used"] is False
+    assert create_payload["result"]["created"] is True
+    assert create_payload["result"]["existing_count"] == 0
+    assert emb.calls == []
+
+    # 2. Controlled canary mode (--execute --max-batches 1) writes strictly 50 chunks
+    monkeypatch.setattr(v2_mod.time, "sleep", lambda _s: None)
+    rc_canary = cli.main(
+        ["--execute", "--max-batches", "1", "--chunks-jsonl", str(chunks_file)],
+        chroma_client=adapter,
+        embedding_service=emb,
+    )
+    assert rc_canary == 0
+    canary_payload = json.loads(capsys.readouterr().out)
+    assert canary_payload["mode"] == "execute_canary"
+    assert canary_payload["result"]["batches_executed"] == 1
+    assert canary_payload["result"]["indexed_count"] == 50
+    assert canary_payload["result"]["remaining_chunks_count"] == 75
+    assert canary_payload["result"]["max_batches"] == 1
+    assert len(raw.collections[DEFAULT_V2_COLLECTION].records) == 50
+
+    # 3. CLI_LIVE_CLIENT_WIRING_ENABLED=True uses lazy factories without real network I/O
+    raw_wired = FakeRawChromaHttpClient()
+    adapter_wired = ChromaV2ClientAdapter(client=raw_wired)
+    emb_wired = FakeEmbeddingService()
+    monkeypatch.setattr(cli, "CLI_LIVE_CLIENT_WIRING_ENABLED", True)
+    monkeypatch.setattr(cli, "_build_live_chroma_adapter", lambda **kwargs: adapter_wired)
+    monkeypatch.setattr(cli, "_build_live_embedding_service", lambda: emb_wired)
+    rc_wired = cli.main(
+        ["--execute", "--max-batches", "1", "--chunks-jsonl", str(chunks_file)],
+    )
+    assert rc_wired == 0
+    wired_payload = json.loads(capsys.readouterr().out)
+    assert wired_payload["result"]["batches_executed"] == 1
+    assert wired_payload["result"]["indexed_count"] == 50

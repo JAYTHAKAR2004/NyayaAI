@@ -230,6 +230,18 @@ class V2DryRunReport:
 
 
 @dataclass
+class V2CollectionCreationResult:
+    """Structured result from an authorized collection-creation-only operation."""
+
+    target_collection: str
+    created: bool
+    already_existed: bool
+    existing_count: int
+    collection_metadata: dict[str, Any]
+    executed: bool
+
+
+@dataclass
 class V2IndexResult:
     """Structured result from an authorized live v2 indexing run."""
 
@@ -241,6 +253,17 @@ class V2IndexResult:
     batches_executed: int
     collection_metadata: dict[str, Any]
     executed: bool
+    remaining_chunks_count: int = 0
+    max_batches: int | None = None
+
+
+def _validate_max_batches(max_batches: Any) -> int | None:
+    """Validate optional positive integer canary batch cap."""
+    if max_batches is None:
+        return None
+    if isinstance(max_batches, bool) or not isinstance(max_batches, int) or max_batches <= 0:
+        raise ValueError("max_batches must be a positive integer or None.")
+    return int(max_batches)
 
 
 def validate_target_collection_name(collection_name: Any) -> str:
@@ -920,17 +943,79 @@ class V2VectorIndexer:
                 self.sleep_fn(delay)
         raise RuntimeError("Unreachable retry loop termination.")
 
+    def create_v2_collection_only(
+        self,
+        *,
+        execute: bool = False,
+    ) -> V2CollectionCreationResult:
+        """Create/verify the isolated v2 collection (`nyayaai_constitution_v2`) with zero writes or embeddings.
+
+        Requires BOTH `execute=True` AND `NYAYAAI_ENABLE_V2_INDEXING=true` in `os.environ`
+        AND `PHASE_2B_LIVE_EXECUTION_ENABLED = True`.
+        """
+        assert_live_execution_authorized(execute=execute)
+        target = validate_target_collection_name(self._target_collection)
+        if target != DEFAULT_V2_COLLECTION:
+            raise UnsafeTargetCollectionError(
+                f"Collection-creation-only requires exact target '{DEFAULT_V2_COLLECTION}', got '{target}'."
+            )
+        if self.chroma_client is None:
+            raise RuntimeError(
+                "An injected chroma_client is required for v2 collection creation."
+            )
+
+        with _ProcessFileLock(self.lock_file):
+            existing_names = _extract_collection_names(self.chroma_client.list_collections())
+            created = False
+            already_existed = target in existing_names
+
+            if already_existed:
+                collection = self._refresh_and_validate_collection(target, check_sample_dim=True)
+            else:
+                try:
+                    self.chroma_client.create_collection(
+                        name=target,
+                        metadata=self._provenance.to_collection_metadata(),
+                    )
+                    created = True
+                    collection = self._refresh_and_validate_collection(target, check_sample_dim=False)
+                except Exception as exc:
+                    err_text = f"{type(exc).__name__} {exc}".lower()
+                    if "already exists" in err_text or "unique" in err_text:
+                        already_existed = True
+                        created = False
+                        collection = self._refresh_and_validate_collection(target, check_sample_dim=True)
+                    else:
+                        raise
+
+            persisted_metadata = getattr(collection, "metadata", None)
+            if not isinstance(persisted_metadata, dict):
+                raise ProvenanceValidationError(
+                    "Persisted collection metadata missing after collection creation check."
+                )
+
+            return V2CollectionCreationResult(
+                target_collection=target,
+                created=created,
+                already_existed=already_existed,
+                existing_count=int(collection.count()),
+                collection_metadata=dict(persisted_metadata),
+                executed=True,
+            )
+
     def index_chunks(
         self,
         chunks: list[dict[str, Any]] | Path,
         *,
         execute: bool = False,
+        max_batches: int | None = None,
     ) -> V2IndexResult:
         """Index validated Chunker v2 records into the isolated v2 collection.
 
         Requires BOTH `execute=True` AND `NYAYAAI_ENABLE_V2_INDEXING=true` in `os.environ`
         AND `PHASE_2B_LIVE_EXECUTION_ENABLED = True`.
         """
+        validated_max_batches = _validate_max_batches(max_batches)
         assert_live_execution_authorized(execute=execute)
         target = validate_target_collection_name(self._target_collection)
 
@@ -966,6 +1051,9 @@ class V2VectorIndexer:
 
             total_batches = math.ceil(len(remaining) / self.batch_size) if remaining else 0
             for batch_idx, start in enumerate(range(0, len(remaining), self.batch_size), start=1):
+                if validated_max_batches is not None and batches_executed >= validated_max_batches:
+                    break
+
                 batch_candidates = remaining[start : start + self.batch_size]
 
                 # Re-fetch collection handle & verify metadata/IDs before embedding
@@ -999,7 +1087,11 @@ class V2VectorIndexer:
                 )
                 batches_executed += 1
 
-                if self.pace_seconds > 0 and batch_idx < total_batches:
+                if (
+                    self.pace_seconds > 0
+                    and batch_idx < total_batches
+                    and (validated_max_batches is None or batches_executed < validated_max_batches)
+                ):
                     self.sleep_fn(self.pace_seconds)
 
             final_collection = self._refresh_and_validate_collection(target)
@@ -1009,6 +1101,7 @@ class V2VectorIndexer:
                     "Persisted collection metadata missing after indexing run."
                 )
 
+            remaining_chunks_count = max(0, len(prepared) - skipped_count - indexed_count)
             return V2IndexResult(
                 target_collection=target,
                 total_input_chunks=len(prepared),
@@ -1018,4 +1111,6 @@ class V2VectorIndexer:
                 batches_executed=batches_executed,
                 collection_metadata=dict(persisted_metadata),
                 executed=True,
+                remaining_chunks_count=remaining_chunks_count,
+                max_batches=validated_max_batches,
             )
