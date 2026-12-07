@@ -8,7 +8,7 @@ from alembic import context
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models.user import User
+import app.models  # noqa: F401  -- registers all SQLAlchemy models on Base.metadata
 
 config = context.config
 

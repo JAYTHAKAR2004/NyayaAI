@@ -10,7 +10,7 @@ from sqlalchemy import (
     Uuid,
     func
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -75,6 +75,11 @@ class LegalProvision(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False
+    )
+
+    citations = relationship(
+        "MessageCitation",
+        back_populates="legal_provision",
     )
 
     def __repr__(self):
