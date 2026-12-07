@@ -3,6 +3,13 @@
 Importing this package performs zero network, ChromaDB, or embedding I/O.
 """
 
+from .chroma_v2_adapter import (
+    DEFAULT_CHROMA_HOST,
+    DEFAULT_CHROMA_PORT,
+    ChromaCollectionNotFoundError,
+    ChromaConnectionError,
+    ChromaV2ClientAdapter,
+)
 from .v2_vector_indexer import (
     DEFAULT_V2_CHUNKER_VERSION,
     DEFAULT_V2_COLLECTION,
@@ -25,6 +32,7 @@ from .v2_vector_indexer import (
     LiveIndexingDisabledError,
     ProvenanceValidationError,
     UnsafeTargetCollectionError,
+    V2CollectionCreationResult,
     V2DryRunReport,
     V2EmbeddingProvenance,
     V2IndexResult,
@@ -39,6 +47,8 @@ from .v2_vector_indexer import (
 )
 
 __all__ = [
+    "DEFAULT_CHROMA_HOST",
+    "DEFAULT_CHROMA_PORT",
     "DEFAULT_V2_CHUNKER_VERSION",
     "DEFAULT_V2_COLLECTION",
     "DEFAULT_V2_CORPUS_VERSION",
@@ -51,6 +61,9 @@ __all__ = [
     "PHASE_2B_LIVE_EXECUTION_ENABLED",
     "SUPPORTED_DISTANCE_METRICS",
     "V1_PROTECTED_COLLECTION",
+    "ChromaCollectionNotFoundError",
+    "ChromaConnectionError",
+    "ChromaV2ClientAdapter",
     "ChunkValidationError",
     "ChromaClientProtocol",
     "ChromaCollectionProtocol",
@@ -60,6 +73,7 @@ __all__ = [
     "LiveIndexingDisabledError",
     "ProvenanceValidationError",
     "UnsafeTargetCollectionError",
+    "V2CollectionCreationResult",
     "V2DryRunReport",
     "V2EmbeddingProvenance",
     "V2IndexResult",
