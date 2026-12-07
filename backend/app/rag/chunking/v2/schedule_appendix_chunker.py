@@ -18,6 +18,110 @@ from .models import (
 )
 from .text_cleaner import CleanedPage, resolve_page_footnotes
 
+OVERSIZED_APPENDIX_I_PARENT_ID = "const_v2_0d042a88bafa3438bd05eed7"
+APPENDIX_I_PART_III_CHILD_LABELS = (
+    "Agreement extracts — 16 May 1974",
+    "Protocol extracts — West Bengal",
+    "Protocol extracts — Meghalaya and Assam",
+    "Exchangeable enclaves list",
+)
+
+
+def _split_appendix_i_part_iii_chunk(
+    *,
+    full_region_text: str,
+    slice_start: int,
+    slice_end: int,
+    full_spans: list[SourceSpan],
+    resolved_notes: list[AmendmentNote],
+    unresolved_notes: list[AmendmentNote],
+    parent_chunk_id: str,
+    parent_chunk_index: int,
+    app_num: str,
+    app_title: str,
+    corpus_version: str,
+    source_pdf: str,
+) -> list[LegalChunkV2]:
+    """Split oversized Appendix I Part III / Third Schedule at exact statutory headings."""
+    raw_slice = full_region_text[slice_start:slice_end]
+    lead_ws = len(raw_slice) - len(raw_slice.lstrip())
+    base_start = slice_start + lead_ws
+    clean_body = raw_slice.strip()
+    if full_region_text[base_start : base_start + len(clean_body)] != clean_body:
+        raise ValueError("Appendix I Part III source slice offset alignment check failed.")
+
+    m2 = re.search(r"(?m)^II\.\s+EXTRACTS\s+FROM\s+THE\s+PROTOCOL\b", clean_body)
+    m3 = re.search(r"(?m)^\(b\)\s+Meghalaya\s+Sector\b", clean_body)
+    m4 = re.search(r"(?m)^III\.\s+LIST\s+OF\s+EXCHANGE\s+OF\s+ENCLAVES\b", clean_body)
+    if not (m2 and m3 and m4 and 0 < m2.start() < m3.start() < m4.start() < len(clean_body)):
+        raise ValueError(
+            "Unable to locate exact legal heading boundaries inside Appendix I Part III chunk."
+        )
+
+    cuts = [
+        (APPENDIX_I_PART_III_CHILD_LABELS[0], 0, m2.start()),
+        (APPENDIX_I_PART_III_CHILD_LABELS[1], m2.start(), m3.start()),
+        (APPENDIX_I_PART_III_CHILD_LABELS[2], m3.start(), m4.start()),
+        (APPENDIX_I_PART_III_CHILD_LABELS[3], m4.start(), len(clean_body)),
+    ]
+    if "".join(clean_body[s:e] for _, s, e in cuts) != clean_body:
+        raise ValueError("Appendix I Part III split segments do not reconstruct original text.")
+
+    children: list[LegalChunkV2] = []
+    total_children = len(cuts)
+    for child_idx, (child_label, s, e) in enumerate(cuts):
+        raw_seg = clean_body[s:e]
+        seg_clean = raw_seg.strip()
+        seg_lead = len(raw_seg) - len(raw_seg.lstrip())
+        abs_s = base_start + s + seg_lead
+        abs_e = abs_s + len(seg_clean)
+        if full_region_text[abs_s:abs_e] != seg_clean:
+            raise ValueError(f"Offset mismatch in Appendix I child #{child_idx}.")
+
+        child_spans = _spans_for_slice(abs_s, abs_e, full_spans)
+        if not child_spans:
+            raise ValueError(f"Empty source_spans for Appendix I child #{child_idx}.")
+
+        header = f"[Appendix {app_num} | {app_title} | Part III / Third Schedule | {child_label}]\n"
+        child_content = header + seg_clean
+        section_label = f"Appendix {app_num} | Part III / Third Schedule | {child_label}"
+        breadcrumb = f"Appendix {app_num} > {app_title} > PART III > THE THIRD SCHEDULE > {child_label}"
+
+        children.append(
+            _build_region_chunk(
+                corpus_version=corpus_version,
+                source_pdf=source_pdf,
+                document_region="appendix",
+                unit_type="appendix_section",
+                unit_id=f"Appendix_{app_num}",
+                section_label=section_label,
+                content=child_content,
+                chunk_index=child_idx,
+                total_chunks=total_children,
+                spans=child_spans,
+                resolved_notes=resolved_notes,
+                unresolved_notes=unresolved_notes,
+                extra_metadata={
+                    "appendix_number": app_num,
+                    "appendix_title": app_title,
+                    "appendix_part": "PART III",
+                    "appendix_schedule": "THE THIRD SCHEDULE",
+                    "parent_section_breadcrumb": breadcrumb,
+                    "parent_chunk_id": parent_chunk_id,
+                    "parent_chunk_index": parent_chunk_index,
+                    "child_index": child_idx,
+                    "child_total": total_children,
+                    "schedule_number": "",
+                    "schedule_section": "",
+                    "article_number": "",
+                    "part_number": "",
+                    "chapter_number": "",
+                },
+            )
+        )
+
+    return children
+
 
 def _collect_region_pages(
     cleaned_pages: dict[int, CleanedPage],
@@ -503,31 +607,48 @@ def chunk_appendices(
         total_ac = len(subchunks)
         for idx, (sec_label, content, c_start, c_end) in enumerate(subchunks):
             sub_spans = _spans_for_slice(c_start, c_end, spans) or spans[:1]
-            chunks.append(
-                _build_region_chunk(
-                    corpus_version=corpus_version,
-                    source_pdf=source_pdf,
-                    document_region="appendix",
-                    unit_type="appendix_section",
-                    unit_id=f"Appendix_{app_num}",
-                    section_label=sec_label,
-                    content=content,
-                    chunk_index=idx,
-                    total_chunks=total_ac,
-                    spans=sub_spans,
-                    resolved_notes=resolved,
-                    unresolved_notes=unresolved,
-                    extra_metadata={
-                        "appendix_number": app_num,
-                        "appendix_title": app_title,
-                        "schedule_number": "",
-                        "schedule_section": "",
-                        "article_number": "",
-                        "part_number": "",
-                        "chapter_number": "",
-                    },
-                )
+            candidate = _build_region_chunk(
+                corpus_version=corpus_version,
+                source_pdf=source_pdf,
+                document_region="appendix",
+                unit_type="appendix_section",
+                unit_id=f"Appendix_{app_num}",
+                section_label=sec_label,
+                content=content,
+                chunk_index=idx,
+                total_chunks=total_ac,
+                spans=sub_spans,
+                resolved_notes=resolved,
+                unresolved_notes=unresolved,
+                extra_metadata={
+                    "appendix_number": app_num,
+                    "appendix_title": app_title,
+                    "schedule_number": "",
+                    "schedule_section": "",
+                    "article_number": "",
+                    "part_number": "",
+                    "chapter_number": "",
+                },
             )
+            if app_num == "I" and candidate.id == OVERSIZED_APPENDIX_I_PARENT_ID:
+                chunks.extend(
+                    _split_appendix_i_part_iii_chunk(
+                        full_region_text=text,
+                        slice_start=c_start,
+                        slice_end=c_end,
+                        full_spans=spans,
+                        resolved_notes=resolved,
+                        unresolved_notes=unresolved,
+                        parent_chunk_id=candidate.id,
+                        parent_chunk_index=idx,
+                        app_num=app_num,
+                        app_title=app_title,
+                        corpus_version=corpus_version,
+                        source_pdf=source_pdf,
+                    )
+                )
+            else:
+                chunks.append(candidate)
 
     return chunks
 
