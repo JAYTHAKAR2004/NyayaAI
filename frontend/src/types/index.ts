@@ -1,9 +1,13 @@
+export type BackendCaseStatus = "draft" | "submitted" | "under_review" | "resolved";
+
 export type CaseStatus =
   | "Active"
   | "Information Required"
   | "Analysis Pending"
   | "Draft Generated"
-  | "Archived";
+  | "Emergency Flagged"
+  | "Archived"
+  | BackendCaseStatus;
 
 export type ConversationStage =
   | "initial_complaint"
@@ -11,7 +15,10 @@ export type ConversationStage =
   | "information_collection"
   | "preliminary_assessment"
   | "legal_guidance"
-  | "complaint_draft";
+  | "complaint_draft"
+  | "emergency_triage"
+  | "constitution_question"
+  | "constitution_answer";
 
 export type SupportedLanguage = "en" | "hi" | "gu";
 
@@ -21,12 +28,88 @@ export type DocumentProcessingStatus =
   | "Processing Failed (Backend Offline)"
   | "Processed";
 
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AuthUserApiDto {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface TokenResponseDto {
+  access_token: string;
+  token_type: string;
+}
+
+export interface CitationDto {
+  source_id: string;
+  source: string;
+  unit_type?: string | null;
+  article_number?: string | null;
+  article_title?: string | null;
+  part_number?: string | null;
+  part_title?: string | null;
+  schedule_number?: string | null;
+  appendix_number?: string | null;
+  clause_paths?: string[];
+  pdf_start_page?: number | null;
+  pdf_end_page?: number | null;
+  printed_page_range?: string | null;
+  provision_status?: string | null;
+  is_synthetic?: boolean;
+  retrieval_channels?: string[];
+  bm25_rank?: number | null;
+  bm25_score?: number | null;
+  vector_rank?: number | null;
+  vector_score?: number | null;
+  rrf_score?: number | null;
+  excerpt?: string;
+}
+
+export interface StructuredCitation {
+  sourceId: string;
+  source: string;
+  unitType?: string | null;
+  articleNumber?: string | null;
+  articleTitle?: string | null;
+  partNumber?: string | null;
+  partTitle?: string | null;
+  scheduleNumber?: string | null;
+  appendixNumber?: string | null;
+  clausePaths: string[];
+  pdfStartPage?: number | null;
+  pdfEndPage?: number | null;
+  printedPageRange?: string | null;
+  provisionStatus?: string | null;
+  isSynthetic: boolean;
+  retrievalChannels: string[];
+  bm25Rank?: number | null;
+  bm25Score?: number | null;
+  vectorRank?: number | null;
+  vectorScore?: number | null;
+  rrfScore?: number | null;
+  excerpt: string;
+}
+
 export interface LegalSourceReference {
   id: string;
   title: string;
   authority: string;
   sectionOrArticle?: string;
   url?: string;
+  excerpt?: string;
+  pageLabel?: string;
+  isSynthetic?: boolean;
   isDemoPlaceholder?: boolean;
 }
 
@@ -51,12 +134,16 @@ export interface EvidenceItem {
 
 export interface LegalAssessment {
   complaintSummary: string;
+  hasSufficientContext?: boolean;
   provisions: LegalProvision[];
   applicabilityExplanation: string;
   missingInformation: string[];
   evidenceChecklist: EvidenceItem[];
   recommendedNextSteps: string[];
   legalSources: LegalSourceReference[];
+  ipcBnsTemporalNote?: string;
+  limitations?: string[];
+  disclaimer?: string;
   complaintDraft?: {
     title: string;
     recipientPlaceholder: string;
@@ -76,6 +163,7 @@ export interface CaseInformation {
   evidenceUploaded: string[];
   analysisStatus: CaseStatus;
   stage: ConversationStage;
+  temporalStatuteGuidance?: string;
   isDemoData?: boolean;
 }
 
@@ -88,18 +176,56 @@ export interface ChatMessageItem {
   isEmergency?: boolean;
   isDemo?: boolean;
   isError?: boolean;
+  citations?: StructuredCitation[];
+  limitations?: string[];
   assessment?: LegalAssessment;
   constitutionAnswer?: ConstitutionAnswer;
+}
+
+export interface VerbatimExcerpt {
+  sourceId: string;
+  source?: string | null;
+  articleNumber?: string | null;
+  articleTitle?: string | null;
+  unitType?: string | null;
+  partNumber?: string | null;
+  partTitle?: string | null;
+  pdfStartPage?: number | null;
+  pdfEndPage?: number | null;
+  printedPageRange?: string | null;
+  isSynthetic: boolean;
+  text: string;
+}
+
+export interface ConstitutionProtectionPoint {
+  title: string;
+  description: string;
+}
+
+export interface ConstitutionEducationalAnswer {
+  heading: string;
+  introduction: string;
+  protections: ConstitutionProtectionPoint[];
+  clarificationHeading?: string | null;
+  clarificationText?: string | null;
+  keyTakeaway?: string | null;
+  legalContextNote?: string | null;
 }
 
 export interface ConstitutionAnswer {
   articleNumber: string;
   articleTitle: string;
+  partLabel?: string;
   originalText: string;
   simpleExplanation: string;
+  hasSufficientContext?: boolean;
+  verbatimExcerpts?: VerbatimExcerpt[];
+  educational?: ConstitutionEducationalAnswer | null;
   relatedArticles: {
     articleNumber: string;
     title: string;
+    partNumber?: string | null;
+    unitType?: string | null;
   }[];
   judicialInterpretations: {
     caseName: string;
@@ -107,7 +233,30 @@ export interface ConstitutionAnswer {
     note?: string;
   }[];
   sources: LegalSourceReference[];
+  sourceMetadata?: Record<string, unknown>;
+  limitations?: string[];
+  disclaimer?: string;
   isDemoPreview?: boolean;
+}
+
+export interface ConstitutionSearchHit {
+  sourceId: string;
+  articleNumber?: string | null;
+  articleTitle?: string | null;
+  unitType?: string | null;
+  partNumber?: string | null;
+  scheduleNumber?: string | null;
+  appendixNumber?: string | null;
+  excerpt: string;
+  pageMetadata: {
+    source?: string;
+    pdfStartPage?: number | null;
+    pdfEndPage?: number | null;
+    printedPageRange?: string | null;
+  };
+  retrievalScore?: number | null;
+  matchType: string;
+  isSynthetic: boolean;
 }
 
 export interface LegalCase {
@@ -132,9 +281,11 @@ export interface ConversationSummary {
   id: string;
   title: string;
   module: "complaint" | "constitution";
+  language?: SupportedLanguage;
   updatedAt: string;
+  createdAt?: string;
   preview: string;
-  messageCount: number;
+  messageCount?: number;
   linkedCaseId?: string;
   isDemoData?: boolean;
 }
@@ -162,4 +313,3 @@ export interface ApiResult<T> {
   data?: T;
   error?: ApiErrorResponse;
 }
-

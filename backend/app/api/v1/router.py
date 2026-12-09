@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     auth,
     users,
     complaints,
+    constitution,
     legal_provisions,
 )
 
@@ -15,4 +16,5 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(complaints.router)
+api_router.include_router(constitution.router)
 api_router.include_router(legal_provisions.router)

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     GOOGLE_API_KEY: str | None = None
     LLM_PROVIDER: str = "gemini"
-    LLM_MODEL_NAME: str = "gemini-2.5-flash"
+    LLM_MODEL_NAME: str = "gemini-3.8-flash"
     LLM_TEMPERATURE: float = 0.1
 
     CHROMA_HOST: str = "127.0.0.1"

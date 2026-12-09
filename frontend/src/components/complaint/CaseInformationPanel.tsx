@@ -124,14 +124,30 @@ export function CaseInformationPanel({
             <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
             <div>
               <p className="text-[11px] text-[#64748B]">Parties Involved</p>
-              <ul className="mt-0.5 space-y-0.5 font-medium text-[#172B3A]">
-                {caseInfo.partiesInvolved.map((party, i) => (
-                  <li key={i}>{party}</li>
-                ))}
-              </ul>
+              {caseInfo.partiesInvolved.length === 0 ? (
+                <p className="font-medium text-[#64748B]">Not specified yet</p>
+              ) : (
+                <ul className="mt-0.5 space-y-0.5 font-medium text-[#172B3A]">
+                  {caseInfo.partiesInvolved.map((party, i) => (
+                    <li key={i}>{party}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         </div>
+
+        {/* Temporal IPC / BNS Note */}
+        {caseInfo.temporalStatuteGuidance && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-[#172B3A]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#142B42]">
+              IPC / BNS Temporal Note
+            </p>
+            <p className="mt-1 leading-relaxed">
+              {caseInfo.temporalStatuteGuidance}
+            </p>
+          </div>
+        )}
 
         {/* Extracted Facts */}
         <div>
@@ -139,14 +155,20 @@ export function CaseInformationPanel({
             <FileCheck className="h-3.5 w-3.5 text-[#16A34A]" />
             Extracted Facts
           </p>
-          <ul className="space-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3 text-[#172B3A]">
-            {caseInfo.extractedFacts.map((fact, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A]" />
-                <span className="leading-relaxed">{fact}</span>
-              </li>
-            ))}
-          </ul>
+          {caseInfo.extractedFacts.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#E2E8F0] p-3 text-[#64748B]">
+              Facts will appear here after sending your complaint details.
+            </p>
+          ) : (
+            <ul className="space-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3 text-[#172B3A]">
+              {caseInfo.extractedFacts.map((fact, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A]" />
+                  <span className="leading-relaxed">{fact}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Missing Information */}
@@ -155,14 +177,20 @@ export function CaseInformationPanel({
             <AlertCircle className="h-3.5 w-3.5" />
             Missing Information
           </p>
-          <ul className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3 text-[#172B3A]">
-            {caseInfo.missingInformation.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
-                <span className="leading-relaxed">{item}</span>
-              </li>
-            ))}
-          </ul>
+          {caseInfo.missingInformation.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#E2E8F0] p-3 text-[#64748B]">
+              No pending information gaps flagged.
+            </p>
+          ) : (
+            <ul className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3 text-[#172B3A]">
+              {caseInfo.missingInformation.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                  <span className="leading-relaxed">{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Evidence Uploaded */}

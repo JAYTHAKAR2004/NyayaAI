@@ -8,10 +8,16 @@ import { DemoBadge } from "@/components/common/StatusBadge";
 interface ChatMessageProps {
   message: ChatMessageItem;
   extraContent?: ReactNode;
+  hideContentBubble?: boolean;
 }
 
-export function ChatMessage({ message, extraContent }: ChatMessageProps) {
+export function ChatMessage({
+  message,
+  extraContent,
+  hideContentBubble = false,
+}: ChatMessageProps) {
   const isUser = message.role === "user";
+  const showBubble = !(hideContentBubble && extraContent && !isUser && !message.isError);
 
   return (
     <div
@@ -42,22 +48,24 @@ export function ChatMessage({ message, extraContent }: ChatMessageProps) {
           isUser ? "items-end" : "items-start"
         }`}
       >
-        <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-            isUser
-              ? "bg-[#142B42] text-white"
-              : message.isError
-                ? "border border-red-200 bg-red-50/70 text-red-900"
-                : "border border-[#E2E8F0] bg-white text-[#172B3A] shadow-2xs"
-          }`}
-        >
-          {message.isDemo && !isUser && (
-            <div className="mb-2">
-              <DemoBadge label="UI Preview — Backend Required for Live Analysis" />
-            </div>
-          )}
-          <p className="whitespace-pre-wrap">{message.content}</p>
-        </div>
+        {showBubble && (
+          <div
+            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              isUser
+                ? "bg-[#142B42] text-white"
+                : message.isError
+                  ? "border border-red-200 bg-red-50/70 text-red-900"
+                  : "border border-[#E2E8F0] bg-white text-[#172B3A] shadow-2xs"
+            }`}
+          >
+            {message.isDemo && !isUser && (
+              <div className="mb-2">
+                <DemoBadge label="UI Preview — Backend Required for Live Analysis" />
+              </div>
+            )}
+            <p className="whitespace-pre-wrap">{message.content}</p>
+          </div>
+        )}
 
         {extraContent && <div className="w-full">{extraContent}</div>}
 

@@ -5,7 +5,19 @@ const CASE_STATUS_STYLES: Record<CaseStatus, string> = {
   "Information Required": "bg-amber-50 text-[#D97706] border-amber-200",
   "Analysis Pending": "bg-slate-100 text-[#203C56] border-slate-200",
   "Draft Generated": "bg-emerald-50 text-[#16A34A] border-emerald-200",
+  "Emergency Flagged": "bg-red-50 text-red-700 border-red-200",
   Archived: "bg-slate-100 text-[#64748B] border-slate-200",
+  draft: "bg-slate-100 text-[#203C56] border-slate-200",
+  submitted: "bg-blue-50 text-[#2563EB] border-blue-200",
+  under_review: "bg-amber-50 text-[#D97706] border-amber-200",
+  resolved: "bg-emerald-50 text-[#16A34A] border-emerald-200",
+};
+
+const CASE_STATUS_LABELS: Partial<Record<CaseStatus, string>> = {
+  draft: "Draft",
+  submitted: "Submitted",
+  under_review: "Under Review",
+  resolved: "Resolved",
 };
 
 const DOC_STATUS_STYLES: Record<DocumentProcessingStatus, string> = {
@@ -16,11 +28,15 @@ const DOC_STATUS_STYLES: Record<DocumentProcessingStatus, string> = {
 };
 
 export function CaseStatusBadge({ status }: { status: CaseStatus }) {
+  const styleClass =
+    CASE_STATUS_STYLES[status] ?? "bg-slate-100 text-[#203C56] border-slate-200";
+  const label = CASE_STATUS_LABELS[status] ?? status;
+
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${CASE_STATUS_STYLES[status]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styleClass}`}
     >
-      {status}
+      {label}
     </span>
   );
 }
