@@ -1,7 +1,7 @@
 "use client";
 
-import { KeyboardEvent, useRef } from "react";
-import { Send, Paperclip, Mic } from "lucide-react";
+import { KeyboardEvent, ReactNode, useRef } from "react";
+import { Send, Paperclip, Mic, Loader2 } from "lucide-react";
 
 interface ChatInputProps {
   value: string;
@@ -9,8 +9,11 @@ interface ChatInputProps {
   onSend: () => void;
   placeholder?: string;
   disabled?: boolean;
+  isSending?: boolean;
   onAttachFile?: (file: File) => void;
   showAttachments?: boolean;
+  showVoice?: boolean;
+  footerLeftExtra?: ReactNode;
   attachedFileName?: string | null;
   onClearAttachment?: () => void;
 }
@@ -21,8 +24,11 @@ export function ChatInput({
   onSend,
   placeholder = "Type your message...",
   disabled = false,
+  isSending = false,
   onAttachFile,
   showAttachments = true,
+  showVoice = true,
+  footerLeftExtra,
   attachedFileName,
   onClearAttachment,
 }: ChatInputProps) {
@@ -95,15 +101,18 @@ export function ChatInput({
               </button>
             </>
           )}
-          <button
-            type="button"
-            disabled
-            title="Voice input (coming in a future update)"
-            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-400"
-          >
-            <Mic className="h-4 w-4" />
-            <span className="hidden sm:inline">Voice (Soon)</span>
-          </button>
+          {showVoice && (
+            <button
+              type="button"
+              disabled
+              title="Voice input (coming in a future update)"
+              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-400"
+            >
+              <Mic className="h-4 w-4" />
+              <span className="hidden sm:inline">Voice (Soon)</span>
+            </button>
+          )}
+          {footerLeftExtra}
         </div>
 
         <div className="flex items-center gap-2">
@@ -114,10 +123,19 @@ export function ChatInput({
             type="button"
             onClick={onSend}
             disabled={disabled || !value.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#142D46] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#203C56] disabled:cursor-not-allowed disabled:bg-slate-300"
           >
-            <span>Send</span>
-            <Send className="h-3.5 w-3.5" />
+            {isSending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Generating...</span>
+              </>
+            ) : (
+              <>
+                <span>Send</span>
+                <Send className="h-3.5 w-3.5" />
+              </>
+            )}
           </button>
         </div>
       </div>

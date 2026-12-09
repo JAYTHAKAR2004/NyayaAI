@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -327,6 +327,146 @@ class ConversationService:
             raise
 
     @staticmethod
+    def persist_turn_atomically(
+        db: Session,
+        *,
+        user_id: uuid.UUID | str,
+        module: str,
+        user_content: str,
+        assistant_content: str,
+        conversation_id: uuid.UUID | str | None = None,
+        new_conversation_title: str | None = None,
+        language: str = "en",
+        user_stage: str | None = None,
+        assistant_stage: str | None = None,
+        user_is_emergency: bool = False,
+        assistant_is_emergency: bool = False,
+        metadata_json: dict[str, Any] | None = None,
+        citations: list[StructuredCitation | dict[str, Any]] | None = None,
+        assessment: dict[str, Any] | None = None,
+        updated_case_information: dict[str, Any] | None = None,
+        complaint_id: uuid.UUID | str | None = None,
+    ) -> tuple[Conversation, Message, Message]:
+        """Atomically persist a complete (user + assistant + citations + assessment) turn in one transaction."""
+        uid = _require_uuid(user_id)
+        norm_module = _normalize_module(module)
+        norm_lang = _normalize_language(language)
+        clean_user = (user_content or "").strip()
+        if not clean_user:
+            raise ConversationValidationError("Message content must not be empty.")
+        clean_assistant = (assistant_content or "").strip()
+        if not clean_assistant:
+            raise ConversationValidationError("Assistant message content must not be empty.")
+
+        try:
+            verified_complaint_id = ConversationService._verify_complaint_ownership(
+                db,
+                complaint_id=complaint_id,
+                user_id=uid,
+            )
+
+            if conversation_id is None:
+                title = (new_conversation_title or clean_user[:90]).strip()
+                if not title:
+                    raise ConversationValidationError("Conversation title must not be empty.")
+                conversation = Conversation(
+                    user_id=uid,
+                    module=norm_module,
+                    title=title[:255],
+                    language=norm_lang,
+                    linked_complaint_id=verified_complaint_id,
+                    case_information=(
+                        dict(updated_case_information)
+                        if updated_case_information is not None
+                        else None
+                    ),
+                )
+                db.add(conversation)
+                db.flush()
+            else:
+                conversation = ConversationService.get_user_conversation(
+                    db,
+                    conversation_id=conversation_id,
+                    user_id=uid,
+                )
+                if conversation.module != norm_module:
+                    raise ConversationValidationError(
+                        "The specified conversation belongs to a different module."
+                    )
+                if updated_case_information is not None:
+                    conversation.case_information = dict(updated_case_information)
+
+            user_ts = datetime.now(timezone.utc)
+            assistant_ts = user_ts + timedelta(microseconds=1000)
+
+            user_message = Message(
+                conversation_id=conversation.id,
+                user_id=uid,
+                role="user",
+                content=clean_user,
+                stage=user_stage,
+                is_emergency=bool(user_is_emergency),
+                created_at=user_ts,
+            )
+            db.add(user_message)
+
+            assistant_message = Message(
+                conversation_id=conversation.id,
+                user_id=uid,
+                role="assistant",
+                content=clean_assistant,
+                stage=assistant_stage,
+                is_emergency=bool(assistant_is_emergency),
+                metadata_json=dict(metadata_json) if metadata_json is not None else None,
+                created_at=assistant_ts,
+            )
+            db.add(assistant_message)
+            db.flush()
+
+            if citations:
+                for idx, citation_item in enumerate(citations, start=1):
+                    cit_row = _citation_to_model(
+                        citation_item,
+                        message_id=assistant_message.id,
+                        user_id=uid,
+                        rank=idx,
+                    )
+                    db.add(cit_row)
+
+            if assessment is not None:
+                summary = str(assessment.get("summary") or clean_assistant).strip()
+                assessment_type = str(
+                    assessment.get("assessment_type") or conversation.module
+                ).strip()[:30]
+                assessment_row = LegalAssessmentRecord(
+                    conversation_id=conversation.id,
+                    message_id=assistant_message.id,
+                    user_id=uid,
+                    complaint_id=verified_complaint_id or conversation.linked_complaint_id,
+                    assessment_type=assessment_type,
+                    summary=summary,
+                    is_emergency=bool(
+                        assessment.get("is_emergency", assistant_is_emergency)
+                    ),
+                    case_information=assessment.get("case_information"),
+                    provisions=assessment.get("provisions"),
+                    recommended_next_steps=assessment.get("recommended_next_steps"),
+                    limitations=assessment.get("limitations"),
+                    structured_payload=assessment.get("structured_payload"),
+                )
+                db.add(assessment_row)
+
+            conversation.updated_at = assistant_ts
+            db.commit()
+            db.refresh(conversation)
+            db.refresh(user_message)
+            db.refresh(assistant_message)
+            return conversation, user_message, assistant_message
+        except Exception:
+            db.rollback()
+            raise
+
+    @staticmethod
     def add_assistant_turn(
         db: Session,
         *,
@@ -411,6 +551,146 @@ class ConversationService:
             db.commit()
             db.refresh(message)
             return message
+        except Exception:
+            db.rollback()
+            raise
+
+    @staticmethod
+    def persist_turn_atomically(
+        db: Session,
+        *,
+        user_id: uuid.UUID | str,
+        module: str,
+        user_content: str,
+        assistant_content: str,
+        conversation_id: uuid.UUID | str | None = None,
+        new_conversation_title: str | None = None,
+        language: str = "en",
+        user_stage: str | None = None,
+        assistant_stage: str | None = None,
+        user_is_emergency: bool = False,
+        assistant_is_emergency: bool = False,
+        metadata_json: dict[str, Any] | None = None,
+        citations: list[StructuredCitation | dict[str, Any]] | None = None,
+        assessment: dict[str, Any] | None = None,
+        updated_case_information: dict[str, Any] | None = None,
+        complaint_id: uuid.UUID | str | None = None,
+    ) -> tuple[Conversation, Message, Message]:
+        """Atomically persist a complete (user + assistant + citations + assessment) turn in one transaction."""
+        uid = _require_uuid(user_id)
+        norm_module = _normalize_module(module)
+        norm_lang = _normalize_language(language)
+        clean_user = (user_content or "").strip()
+        if not clean_user:
+            raise ConversationValidationError("Message content must not be empty.")
+        clean_assistant = (assistant_content or "").strip()
+        if not clean_assistant:
+            raise ConversationValidationError("Assistant message content must not be empty.")
+
+        try:
+            verified_complaint_id = ConversationService._verify_complaint_ownership(
+                db,
+                complaint_id=complaint_id,
+                user_id=uid,
+            )
+
+            if conversation_id is None:
+                title = (new_conversation_title or clean_user[:90]).strip()
+                if not title:
+                    raise ConversationValidationError("Conversation title must not be empty.")
+                conversation = Conversation(
+                    user_id=uid,
+                    module=norm_module,
+                    title=title[:255],
+                    language=norm_lang,
+                    linked_complaint_id=verified_complaint_id,
+                    case_information=(
+                        dict(updated_case_information)
+                        if updated_case_information is not None
+                        else None
+                    ),
+                )
+                db.add(conversation)
+                db.flush()
+            else:
+                conversation = ConversationService.get_user_conversation(
+                    db,
+                    conversation_id=conversation_id,
+                    user_id=uid,
+                )
+                if conversation.module != norm_module:
+                    raise ConversationValidationError(
+                        "The specified conversation belongs to a different module."
+                    )
+                if updated_case_information is not None:
+                    conversation.case_information = dict(updated_case_information)
+
+            user_ts = datetime.now(timezone.utc)
+            assistant_ts = user_ts + timedelta(microseconds=1000)
+
+            user_message = Message(
+                conversation_id=conversation.id,
+                user_id=uid,
+                role="user",
+                content=clean_user,
+                stage=user_stage,
+                is_emergency=bool(user_is_emergency),
+                created_at=user_ts,
+            )
+            db.add(user_message)
+
+            assistant_message = Message(
+                conversation_id=conversation.id,
+                user_id=uid,
+                role="assistant",
+                content=clean_assistant,
+                stage=assistant_stage,
+                is_emergency=bool(assistant_is_emergency),
+                metadata_json=dict(metadata_json) if metadata_json is not None else None,
+                created_at=assistant_ts,
+            )
+            db.add(assistant_message)
+            db.flush()
+
+            if citations:
+                for idx, citation_item in enumerate(citations, start=1):
+                    cit_row = _citation_to_model(
+                        citation_item,
+                        message_id=assistant_message.id,
+                        user_id=uid,
+                        rank=idx,
+                    )
+                    db.add(cit_row)
+
+            if assessment is not None:
+                summary = str(assessment.get("summary") or clean_assistant).strip()
+                assessment_type = str(
+                    assessment.get("assessment_type") or conversation.module
+                ).strip()[:30]
+                assessment_row = LegalAssessmentRecord(
+                    conversation_id=conversation.id,
+                    message_id=assistant_message.id,
+                    user_id=uid,
+                    complaint_id=verified_complaint_id or conversation.linked_complaint_id,
+                    assessment_type=assessment_type,
+                    summary=summary,
+                    is_emergency=bool(
+                        assessment.get("is_emergency", assistant_is_emergency)
+                    ),
+                    case_information=assessment.get("case_information"),
+                    provisions=assessment.get("provisions"),
+                    recommended_next_steps=assessment.get("recommended_next_steps"),
+                    limitations=assessment.get("limitations"),
+                    structured_payload=assessment.get("structured_payload"),
+                )
+                db.add(assessment_row)
+
+            conversation.updated_at = assistant_ts
+            db.commit()
+            db.refresh(conversation)
+            db.refresh(user_message)
+            db.refresh(assistant_message)
+            return conversation, user_message, assistant_message
         except Exception:
             db.rollback()
             raise

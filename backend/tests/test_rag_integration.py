@@ -520,5 +520,288 @@ def test_execution_locks_and_config_defaults_remain_safe() -> None:
     assert settings.CHROMA_V2_COLLECTION == DEFAULT_V2_COLLECTION
     assert settings.RAG_ENABLE_V2_VECTOR_RETRIEVAL is False
     assert settings.LLM_PROVIDER == "gemini"
-    assert settings.LLM_MODEL_NAME == "gemini-2.5-flash"
+    assert settings.LLM_MODEL_NAME == "gemini-3.8-flash"
+
+
+def test_gemini_provider_defaults_to_gemini_3_8_flash() -> None:
+    from app.rag.generation.llm_provider import GeminiLLMProvider
+
+    provider = create_llm_provider("gemini", api_key="test-dummy-key")
+    assert isinstance(provider, GeminiLLMProvider)
+    assert provider.provider == "gemini"
+    assert provider.model_name == "gemini-3.8-flash"
+
+    direct = GeminiLLMProvider(api_key="test-dummy-key")
+    assert direct.model_name == "gemini-3.8-flash"
+
+    custom = create_llm_provider("gemini", model_name="gemini-3.8-flash", api_key="test-dummy-key")
+    assert custom.model_name == "gemini-3.8-flash"
+
+
+def test_search_articles_exact_reference_vs_amendment_numbers(
+    offline_chunks: list[dict[str, Any]],
+) -> None:
+    retriever = ConstitutionV2Retriever(chunks=offline_chunks)
+
+    # Valid explicit and bare article queries MUST match as exact_article #1
+    for query, expected_art in (
+        ("Article 42", "42"),
+        ("article 21", "21"),
+        ("Explain Article 14", "14"),
+        ("Art. 21A", "21A"),
+        ("21", "21"),
+    ):
+        hits = retriever.search_articles(query, k=5)
+        assert hits, f"Expected hits for '{query}'"
+        assert hits[0]["match_type"] == "exact_article", f"Expected exact_article for '{query}'"
+        assert str(hits[0]["metadata"].get("article_number")).upper() == expected_art.upper()
+
+    # Non-article numeric queries MUST NOT elevate false Articles as exact_article
+    for non_article_query in (
+        "42nd amendment",
+        "42nd Constitutional Amendment",
+        "Explain the 44th Amendment",
+        "Part 3",
+        "Schedule 7",
+        "page 50",
+    ):
+        hits = retriever.search_articles(non_article_query, k=5)
+        assert all(
+            h.get("match_type") != "exact_article" for h in hits
+        ), f"False exact_article returned for '{non_article_query}': {hits[0]}"
+
+
+def test_gemini_provider_normalizes_string_and_structured_block_responses() -> None:
+    from types import SimpleNamespace
+    from app.rag.generation.llm_provider import GeminiLLMProvider, normalize_llm_content
+
+    # Direct helper checks
+    assert normalize_llm_content("Plain string answer.") == "Plain string answer."
+    assert (
+        normalize_llm_content(
+            [
+                {
+                    "type": "text",
+                    "text": "Article 21 protects life and personal liberty.",
+                    "extras": {"signature": "sig_secret_999"},
+                }
+            ]
+        )
+        == "Article 21 protects life and personal liberty."
+    )
+    multi = normalize_llm_content(
+        [
+            {"type": "thinking", "thinking": "Internal reasoning should not leak"},
+            {"type": "text", "text": "Paragraph 1.", "extras": {"signature": "abc"}},
+            {"type": "text", "text": "Paragraph 2."},
+        ]
+    )
+    assert multi == "Paragraph 1.\n\nParagraph 2."
+    assert "signature" not in multi
+    assert "Internal reasoning" not in multi
+    assert normalize_llm_content([{"type": "thinking", "thinking": "only thought"}]) == ""
+
+    # End-to-end through GeminiLLMProvider.generate() with fake client
+    class _FakeClient:
+        def __init__(self, content: Any) -> None:
+            self._content = content
+
+        def invoke(self, _messages: Any) -> Any:
+            return SimpleNamespace(
+                content=self._content,
+                response_metadata={"finish_reason": "STOP"},
+                usage_metadata={"total_tokens": 42},
+            )
+
+    provider = GeminiLLMProvider(api_key="dummy-key-for-unit-test")
+    provider._clients_by_temp[0.1] = _FakeClient("Plain Gemini string output.")
+    resp_str = provider.generate(system_prompt="Rules", user_prompt="Question")
+    assert resp_str.content == "Plain Gemini string output."
+
+    provider._clients_by_temp[0.1] = _FakeClient(
+        [
+            {
+                "type": "text",
+                "text": "### Verbatim Text\nNo person shall be deprived...",
+                "extras": {"signature": "opaque_sig_xyz"},
+            },
+            {
+                "type": "text",
+                "text": "Plain explanation follows cleanly.",
+                "extras": {"signature": "opaque_sig_2"},
+            },
+        ]
+    )
+    resp_blocks = provider.generate(system_prompt="Rules", user_prompt="Question")
+    assert resp_blocks.content == (
+        "### Verbatim Text\nNo person shall be deprived...\n\n"
+        "Plain explanation follows cleanly."
+    )
+    assert "opaque_sig" not in resp_blocks.content
+    assert "{'type'" not in resp_blocks.content
+
+    provider._clients_by_temp[0.1] = _FakeClient([{"type": "thinking", "thinking": "hidden"}])
+    with pytest.raises(LLMGenerationError, match="empty or non-textual"):
+        provider.generate(system_prompt="Rules", user_prompt="Question")
+
+
+def test_relevant_articles_filtering_excludes_unrelated_bm25_noise(
+    offline_chunks: list[dict[str, Any]],
+) -> None:
+    retriever = ConstitutionV2Retriever(chunks=offline_chunks)
+    service = LegalRAGService(
+        retriever=retriever,
+        llm_provider=MockLLMProvider(content="Grounded explanation."),
+    )
+
+    # Query contains noise word "language" — Part XVII Official Language articles must NOT pollute relevant_articles
+    res21 = service.answer_question("Explain Article 21 in simple language.", k=5)
+    assert res21.has_sufficient_context is True
+    assert len(res21.citations) >= 1  # Valid citations preserved intact
+    rel_nums_21 = {a.get("article_number") for a in res21.relevant_articles}
+    assert "21" in rel_nums_21
+    assert not (rel_nums_21 & {"343", "346", "348", "394A"}), (
+        f"Unrelated language articles leaked into relevant_articles: {rel_nums_21}"
+    )
+
+    # Thematic query: FR vs DPSP keeps high-signal FR/DPSP provisions and drops noisy Citizenship tail
+    res_fr = service.answer_question(
+        "Explain the difference between Fundamental Rights and Directive Principles of State Policy.",
+        k=5,
+    )
+    rel_nums_fr = {a.get("article_number") for a in res_fr.relevant_articles}
+    assert rel_nums_fr & {"31C", "37", "39"}
+    assert "11" not in rel_nums_fr
+
+
+def test_structured_constitution_parses_json_and_falls_back_cleanly(
+    offline_chunks: list[dict[str, Any]],
+) -> None:
+    import json
+
+    retriever = ConstitutionV2Retriever(chunks=offline_chunks)
+    fenced_json = "```json\n" + json.dumps(
+        {
+            "heading": "## Understanding Article 21",
+            "introduction": "**Article 21** guarantees protection of life and personal liberty.",
+            "protections": [
+                {
+                    "title": "**Right to Life**",
+                    "description": "- Protects human life against arbitrary deprivation.",
+                },
+                {
+                    "title": "Personal Liberty",
+                    "description": "Protects individual freedom unless restricted by law.",
+                },
+            ],
+            "clarification_heading": "What does procedure established by law mean?",
+            "clarification_text": "Deprivation must follow a valid legal procedure.",
+            "key_takeaway": "No person can be deprived of life or liberty unlawfully.",
+            "legal_context_note": "Judicial precedents are not separately indexed in this corpus.",
+            "plain_summary": "Article 21 protects life and personal liberty.",
+        }
+    ) + "\n```"
+
+    service_json = LegalRAGService(
+        retriever=retriever,
+        llm_provider=MockLLMProvider(content=fenced_json),
+    )
+    res_json = service_json.answer_question(
+        "Explain Article 21",
+        k=4,
+        structured_constitution=True,
+    )
+    assert res_json.educational_sections is not None
+    assert res_json.educational_sections["heading"] == "Understanding Article 21"
+    assert "**" not in res_json.educational_sections["introduction"]
+    assert len(res_json.educational_sections["protections"]) == 2
+    assert res_json.educational_sections["protections"][0]["title"] == "Right to Life"
+    assert res_json.answer == "Article 21 protects life and personal liberty."
+    assert res_json.verbatim_excerpts[0]["part_number"] == "III"
+    assert res_json.verbatim_excerpts[0]["part_title"] == "FUNDAMENTAL RIGHTS"
+    assert res_json.verbatim_excerpts[0]["source"]
+
+    # Plain prose fallback strips literal Markdown and sets educational_sections=None
+    service_prose = LegalRAGService(
+        retriever=retriever,
+        llm_provider=MockLLMProvider(
+            content="### Understanding Article 21\n- **Article 21** protects life and liberty."
+        ),
+    )
+    res_prose = service_prose.answer_question(
+        "Explain Article 21",
+        k=4,
+        structured_constitution=True,
+    )
+    assert res_prose.educational_sections is None
+    assert "###" not in res_prose.answer
+    assert "**" not in res_prose.answer
+    assert "Article 21 protects life and liberty." in res_prose.answer
+
+
+def test_phase8_retrieval_precision_gate_and_scenarios_a_to_e(
+    offline_retriever: ConstitutionV2Retriever,
+) -> None:
+    # A. Police refuse to register an FIR + BNSS remedies + Magistrate escalation -> abstain cleanly
+    mock_llm_fir = MockLLMProvider(content="Should not be invoked when relevance gate abstains.")
+    service_fir = LegalRAGService(retriever=offline_retriever, llm_provider=mock_llm_fir)
+    fir_query = (
+        "A citizen reports theft to the police, but the police refuse to register an FIR. "
+        "What are my constitutional rights, BNSS remedies, escalation to senior police officers, "
+        "and approaching a Magistrate?"
+    )
+    res_a = service_fir.answer_question(fir_query, k=5)
+    assert res_a.has_sufficient_context is False
+    assert res_a.citations == []
+    assert res_a.relevant_articles == []
+    assert res_a.verbatim_excerpts == []
+    assert len(mock_llm_fir.calls) == 0
+    assert res_a.retrieval_metadata["relevance_gate_applied"] is True
+    assert res_a.retrieval_metadata["primary_relevant_count"] == 0
+    assert res_a.retrieval_metadata["gated_out_candidate_count"] >= 1
+    assert any("BNSS" in d for d in res_a.retrieval_metadata["missing_statutory_domains"])
+    assert "insufficient" in res_a.answer.lower()
+    assert "bnss" in res_a.answer.lower()
+    assert "article 60" not in res_a.answer.lower()
+    assert "article 159" not in res_a.answer.lower()
+    assert any("not indexed" in lim.lower() for lim in res_a.limitations)
+
+    # Also test short oath-bait variant containing 'protect', 'law', 'officer', 'police'
+    res_a_short = offline_retriever.retrieve(
+        "police officer refuse register FIR protect defend law",
+        k=5,
+    )
+    assert res_a_short.hits == []
+    rejected_arts = {c.get("article_number") for c in res_a_short.low_relevance_candidates}
+    assert "60" in rejected_arts or "159" in rejected_arts
+
+    # B. Municipal authorities demolish a house -> property (300A) & equality (14) + life (21)
+    mock_llm_demo = MockLLMProvider(content="Grounded demolition constitutional guidance.")
+    service_demo = LegalRAGService(retriever=offline_retriever, llm_provider=mock_llm_demo)
+    res_b = service_demo.answer_question(
+        "Municipal authorities demolish a house without notice or compensation.",
+        k=5,
+    )
+    assert res_b.has_sufficient_context is True
+    rel_b = {a.get("article_number") for a in res_b.relevant_articles}
+    assert "300A" in rel_b
+    assert "14" in rel_b
+    assert not (rel_b & {"60", "159"})
+    assert all(a.get("schedule_number") != "III" for a in res_b.relevant_articles)
+
+    # C. Explicit Article 21 -> preserves 21 cleanly without language/oath pollution
+    res_c = service_demo.answer_question("Explain Article 21 in simple language.", k=5)
+    rel_c = {a.get("article_number") for a in res_c.relevant_articles}
+    assert "21" in rel_c
+    assert not (rel_c & {"60", "159", "343", "344", "345", "346", "347", "348", "349", "394A"})
+
+    # D. Explicit Article 300A -> preserves 300A right to property
+    res_d = service_demo.answer_question("Explain Article 300A right to property.", k=5)
+    assert res_d.has_sufficient_context is True
+    assert res_d.relevant_articles[0].get("article_number") == "300A"
+
+    # E. Presidential oath under Article 60 -> intentionally retrieves Article 60 when asked
+    res_e = service_demo.answer_question("Explain the presidential oath under Article 60.", k=5)
+    assert res_e.has_sufficient_context is True
+    assert res_e.relevant_articles[0].get("article_number") == "60"
 

@@ -3,8 +3,67 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
+
+_GOOGLE_KEY_RE = re.compile(r"AIza[0-9A-Za-z_\-]{12,}")
+_BEARER_TOKEN_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]+=*")
+_KV_SECRET_RE = re.compile(r"(?i)\b(x-goog-api-key|authorization|api[_-]?key|access_token|secret|token|key)\s*([:=])\s*([^\s,;'\"&}]+)")
+_PROMPT_MARKER_RE = re.compile(r"(?is)\b(?:LEGAL CONTEXT|USER QUESTION|SYSTEM PROMPT)\s*:.*")
+
+
+def sanitize_error_text(raw: str, *, extra_secret: str | None = None, max_len: int = 300) -> str:
+    """Redact API keys, auth headers, and prompt content from diagnostic messages."""
+    text = str(raw or "")
+    for secret in (extra_secret, os.getenv("GOOGLE_API_KEY")):
+        if secret and secret in text:
+            text = text.replace(secret, "[REDACTED]")
+    text = _PROMPT_MARKER_RE.sub("[PROMPT_OMITTED]", text)
+    text = _GOOGLE_KEY_RE.sub("[REDACTED_KEY]", text)
+    text = _BEARER_TOKEN_RE.sub("Bearer [REDACTED]", text)
+    text = _KV_SECRET_RE.sub(r"\1\2[REDACTED]", text)
+    text = " ".join(text.split())
+    if len(text) > max_len:
+        text = text[: max_len - 3].rstrip() + "..."
+    return text
+
+
+def _extract_text_from_block(block: Any) -> str:
+    """Extract readable text from a single provider content block without serializing metadata."""
+    if block is None:
+        return ""
+    if isinstance(block, str):
+        return block.strip()
+    if isinstance(block, dict):
+        block_type = str(block.get("type") or "").strip().lower()
+        if block_type not in ("", "text", "output_text"):
+            return ""
+        text_val = block.get("text")
+        return text_val.strip() if isinstance(text_val, str) else ""
+    block_type_attr = getattr(block, "type", None)
+    if block_type_attr is not None and str(block_type_attr).strip().lower() not in ("", "text", "output_text"):
+        return ""
+    text_attr = getattr(block, "text", None)
+    return text_attr.strip() if isinstance(text_attr, str) else ""
+
+
+def normalize_llm_content(raw_content: Any) -> str:
+    """Normalize plain string or structured block-list LLM content into plain text."""
+    if raw_content is None:
+        return ""
+    if isinstance(raw_content, str):
+        return raw_content.strip()
+    if isinstance(raw_content, (list, tuple)):
+        parts = [_extract_text_from_block(item) for item in raw_content]
+        cleaned = [p for p in parts if p]
+        return "\n\n".join(cleaned)
+    if isinstance(raw_content, dict):
+        return _extract_text_from_block(raw_content)
+    extracted = _extract_text_from_block(raw_content)
+    if extracted:
+        return extracted
+    return ""
 
 
 class LLMGenerationError(RuntimeError):
@@ -44,7 +103,7 @@ class GeminiLLMProvider:
     def __init__(
         self,
         *,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.8-flash",
         api_key: str | None = None,
         temperature: float = 0.1,
     ) -> None:
@@ -105,15 +164,17 @@ class GeminiLLMProvider:
             messages.append(HumanMessage(content=user_prompt))
             response = client.invoke(messages)
         except Exception as exc:  # noqa: BLE001
-            err_msg = str(exc)
-            if self._api_key and self._api_key in err_msg:
-                err_msg = err_msg.replace(self._api_key, "[REDACTED]")
+            err_msg = sanitize_error_text(str(exc), extra_secret=self._api_key)
             raise LLMGenerationError(
                 f"Gemini generation failed ({type(exc).__name__}): {err_msg}"
             ) from exc
 
         raw_content = getattr(response, "content", response)
-        text = raw_content if isinstance(raw_content, str) else str(raw_content)
+        text = normalize_llm_content(raw_content)
+        if not text:
+            raise LLMGenerationError(
+                "Gemini returned an empty or non-textual response without readable text content."
+            )
         response_meta = getattr(response, "response_metadata", None)
         usage_meta = getattr(response, "usage_metadata", None)
         metadata: dict[str, Any] = {}
@@ -141,7 +202,7 @@ def create_llm_provider(
     normalized = (provider or "").strip().lower()
     if normalized in ("gemini", "google"):
         return GeminiLLMProvider(
-            model_name=model_name or "gemini-2.5-flash",
+            model_name=model_name or "gemini-3.8-flash",
             api_key=api_key,
             temperature=temperature,
         )

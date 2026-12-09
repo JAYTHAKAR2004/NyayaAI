@@ -7,11 +7,13 @@ export const metadata: Metadata = {
     "An AI-powered Indian legal assistance platform to understand legal provisions, explore your options, and access constitutional knowledge.",
 };
 
+import { AuthProvider } from "@/context/AuthContext";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[#F7F9FC] text-[#172B3A]">
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

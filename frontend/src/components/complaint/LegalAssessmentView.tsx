@@ -52,12 +52,30 @@ export function LegalAssessmentView({ assessment }: LegalAssessmentViewProps) {
           <Scale className="h-3.5 w-3.5 text-[#2563EB]" />
           2. Potentially Relevant Legal Provisions
         </h4>
-        <div className="space-y-3">
-          {assessment.provisions.map((prov) => (
-            <LegalProvisionCard key={prov.id} provision={prov} />
-          ))}
-        </div>
+        {assessment.provisions.length > 0 ? (
+          <div className="space-y-3">
+            {assessment.provisions.map((prov) => (
+              <LegalProvisionCard key={prov.id} provision={prov} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-[#E2E8F0] bg-white p-3.5 text-xs text-[#64748B]">
+            No statutory provisions were retrieved from the currently indexed Constitution-only corpus for this query.
+          </p>
+        )}
       </section>
+
+      {/* IPC vs BNS Temporal Note */}
+      {assessment.ipcBnsTemporalNote && (
+        <section className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#142B42]">
+            Temporal Statutory Note (IPC vs BNS)
+          </h4>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#172B3A]">
+            {assessment.ipcBnsTemporalNote}
+          </p>
+        </section>
+      )}
 
       {/* 3. Explanation of Applicability */}
       <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -71,60 +89,92 @@ export function LegalAssessmentView({ assessment }: LegalAssessmentViewProps) {
       </section>
 
       {/* 4. Missing Information */}
-      <section className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4">
-        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97706]">
-          <AlertCircle className="h-3.5 w-3.5" />
-          4. Missing Information
-        </h4>
-        <ul className="mt-2 space-y-1.5 text-xs text-[#172B3A]">
-          {assessment.missingInformation.map((item, idx) => (
-            <li key={idx} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {assessment.missingInformation.length > 0 && (
+        <section className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4">
+          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97706]">
+            <AlertCircle className="h-3.5 w-3.5" />
+            4. Missing Information
+          </h4>
+          <ul className="mt-2 space-y-1.5 text-xs text-[#172B3A]">
+            {assessment.missingInformation.map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* 5. Evidence Checklist */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-        <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
-          <ClipboardList className="h-3.5 w-3.5 text-[#2563EB]" />
-          5. Evidence Checklist
-        </h4>
-        <EvidenceChecklist items={assessment.evidenceChecklist} />
-      </section>
+      {assessment.evidenceChecklist.length > 0 && (
+        <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
+            <ClipboardList className="h-3.5 w-3.5 text-[#2563EB]" />
+            5. Evidence Checklist
+          </h4>
+          <EvidenceChecklist items={assessment.evidenceChecklist} />
+        </section>
+      )}
 
       {/* 6. Recommended Next Steps */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A]" />
-          6. Recommended Next Steps
-        </h4>
-        <ol className="mt-2 space-y-1.5 text-xs text-[#172B3A]">
-          {assessment.recommendedNextSteps.map((step, idx) => (
-            <li key={idx} className="flex items-start gap-2">
-              <span className="font-mono text-[11px] font-bold text-[#2563EB]">
-                {idx + 1}.
-              </span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {assessment.recommendedNextSteps.length > 0 && (
+        <section className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A]" />
+            6. Recommended Next Steps
+          </h4>
+          <ol className="mt-2 space-y-1.5 text-xs text-[#172B3A]">
+            {assessment.recommendedNextSteps.map((step, idx) => (
+              <li key={idx} className="flex items-start gap-2">
+                <span className="font-mono text-[11px] font-bold text-[#2563EB]">
+                  {idx + 1}.
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* 7. Legal Sources */}
-      <section className="space-y-2">
-        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
-          <BookOpen className="h-3.5 w-3.5 text-[#2563EB]" />
-          7. Legal Sources
-        </h4>
-        <div className="space-y-2">
-          {assessment.legalSources.map((src) => (
-            <CitationCard key={src.id} source={src} />
-          ))}
-        </div>
-      </section>
+      {assessment.legalSources.length > 0 && (
+        <section className="space-y-2">
+          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#203C56]">
+            <BookOpen className="h-3.5 w-3.5 text-[#2563EB]" />
+            7. Legal Sources
+          </h4>
+          <div className="space-y-2">
+            {assessment.legalSources.map((src) => (
+              <CitationCard key={src.id} source={src} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Limitations */}
+      {assessment.limitations && assessment.limitations.length > 0 && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D97706]">
+            <AlertCircle className="h-3.5 w-3.5" />
+            Corpus &amp; Scope Limitations
+          </h4>
+          <ul className="mt-2 space-y-1 text-xs leading-relaxed text-[#172B3A]">
+            {assessment.limitations.map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {assessment.disclaimer && (
+        <p className="px-1 text-[11px] leading-relaxed text-[#64748B]">
+          {assessment.disclaimer}
+        </p>
+      )}
 
       {/* 8. Complaint Draft */}
       {assessment.complaintDraft && (

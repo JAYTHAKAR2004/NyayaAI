@@ -1,376 +1,353 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   User,
-  Globe,
-  Shield,
   Lock,
-  Trash2,
   LogOut,
   CheckCircle2,
+  AlertCircle,
+  Info,
+  Shield,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { SupportedLanguage } from "@/types";
+import { useAuth } from "@/context/AuthContext";
+import { userService } from "@/services/userService";
+import type { AuthUser } from "@/types";
 
-const LANGUAGES: {
-  code: SupportedLanguage;
-  label: string;
-  nativeLabel: string;
-  note: string;
-}[] = [
-  {
-    code: "en",
-    label: "English",
-    nativeLabel: "English",
-    note: "Full interface language",
-  },
-  {
-    code: "hi",
-    label: "Hindi",
-    nativeLabel: "हिन्दी",
-    note: "Progressive localization ready",
-  },
-  {
-    code: "gu",
-    label: "Gujarati",
-    nativeLabel: "ગુજરાતી",
-    note: "Progressive localization ready",
-  },
-];
+function ProfileForm({
+  user,
+  onProfileUpdated,
+}: {
+  user: AuthUser | null;
+  onProfileUpdated: (updated: AuthUser) => void;
+}) {
+  const [fullName, setFullName] = useState(user?.fullName ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleSaveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileNotice(null);
+
+    const res = await userService.updateProfile({
+      fullName: fullName.trim(),
+      email: email.trim(),
+    });
+    setSavingProfile(false);
+
+    if (res.ok && res.data) {
+      onProfileUpdated(res.data);
+      setProfileNotice({
+        type: "success",
+        text: "Profile updated in PostgreSQL via PUT /api/v1/users/me.",
+      });
+      return;
+    }
+
+    setProfileNotice({
+      type: "error",
+      text: res.error?.message ?? "Failed to update profile.",
+    });
+  };
+
+  return (
+    <form
+      onSubmit={(e) => void handleSaveProfile(e)}
+      className="mt-5 grid gap-4 sm:grid-cols-2"
+    >
+      <div>
+        <label
+          htmlFor="profile-name"
+          className="block text-xs font-medium text-[#172B3A]"
+        >
+          Full Name
+        </label>
+        <input
+          id="profile-name"
+          type="text"
+          required
+          minLength={2}
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label
+          htmlFor="profile-email"
+          className="block text-xs font-medium text-[#172B3A]"
+        >
+          Email Address
+        </label>
+        <input
+          id="profile-email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+        />
+      </div>
+
+      {user && (
+        <div className="sm:col-span-2 flex flex-wrap gap-4 text-xs text-[#64748B]">
+          <span>
+            Role: <strong className="text-[#142B42]">{user.role}</strong>
+          </span>
+          <span>
+            Account ID: <span className="font-mono">{user.id}</span>
+          </span>
+        </div>
+      )}
+
+      {profileNotice && (
+        <div
+          className={`sm:col-span-2 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+            profileNotice.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {profileNotice.type === "success" ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
+          <span>{profileNotice.text}</span>
+        </div>
+      )}
+
+      <div className="sm:col-span-2 flex justify-end">
+        <button
+          type="submit"
+          disabled={savingProfile}
+          className="rounded-xl bg-[#142B42] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203C56] disabled:opacity-60"
+        >
+          {savingProfile ? "Saving..." : "Save Profile Changes"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [fullName, setFullName] = useState("Demo User");
-  const [email, setEmail] = useState("citizen@example.com");
-  const [city, setCity] = useState("Ahmedabad, Gujarat");
-  const [language, setLanguage] = useState<SupportedLanguage>("en");
-  const [piiMasking, setPiiMasking] = useState(true);
-  const [retainHistory, setRetainHistory] = useState(true);
-  const [savedBanner, setSavedBanner] = useState(false);
+  const { user, setUser, logout } = useAuth();
 
-  const [modalAction, setModalAction] = useState<
-    "delete_cases" | "delete_account" | "logout" | null
-  >(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordNotice, setPasswordNotice] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
-    setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 3000);
+    if (newPassword.length < 8) {
+      setPasswordNotice({
+        type: "error",
+        text: "New password must be at least 8 characters.",
+      });
+      return;
+    }
+
+    setChangingPassword(true);
+    setPasswordNotice(null);
+    const res = await userService.changePassword({
+      currentPassword,
+      newPassword,
+    });
+    setChangingPassword(false);
+
+    if (res.ok) {
+      setCurrentPassword("");
+      setNewPassword("");
+      setPasswordNotice({
+        type: "success",
+        text:
+          res.data?.message ||
+          "Password updated via PUT /api/v1/users/me/change-password.",
+      });
+      return;
+    }
+
+    setPasswordNotice({
+      type: "error",
+      text: res.error?.message ?? "Unable to change password.",
+    });
   };
 
-  const handleConfirmModal = () => {
-    const action = modalAction;
-    setModalAction(null);
-    if (action === "logout") {
-      router.push("/login");
-    }
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    await logout();
+    router.replace("/login");
   };
 
   return (
     <AppShell
-      title="Settings"
-      subtitle="Manage your profile, language preference, privacy, and account security"
+      title="Settings & Privacy"
+      subtitle="Manage your NyayaAI profile, password, and active session"
     >
-      <div className="mx-auto max-w-4xl space-y-6">
-        {savedBanner && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-[#16A34A]">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>
-              Preferences updated locally. Persistent profile sync will connect
-              to the FastAPI backend once available.
-            </span>
-          </div>
-        )}
-
-        {/* Profile Information */}
+      <div className="mx-auto max-w-3xl space-y-6">
+        {/* Profile Settings */}
         <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
           <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
-            <User className="h-5 w-5 text-[#142B42]" />
+            <User className="h-5 w-5 text-[#2563EB]" />
             <div>
               <h2 className="text-base font-semibold text-[#142B42]">
-                Profile Information
+                Profile Details
               </h2>
               <p className="text-xs text-[#64748B]">
-                Basic details used to personalize your workspace
+                Synced directly with PostgreSQL via{" "}
+                <span className="font-mono">/api/v1/users/me</span>
               </p>
             </div>
           </div>
 
-          <form
-            onSubmit={handleSaveProfile}
-            className="mt-5 grid gap-4 sm:grid-cols-2"
-          >
-            <div>
-              <label
-                htmlFor="full-name"
-                className="block text-xs font-medium text-[#172B3A]"
-              >
-                Full Name
-              </label>
-              <input
-                id="full-name"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="profile-email"
-                className="block text-xs font-medium text-[#172B3A]"
-              >
-                Email Address
-              </label>
-              <input
-                id="profile-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="profile-city"
-                className="block text-xs font-medium text-[#172B3A]"
-              >
-                City / State (India)
-              </label>
-              <input
-                id="profile-city"
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
-              />
-            </div>
-
-            <div className="sm:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                className="rounded-xl bg-[#142B42] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
-              >
-                Save Changes
-              </button>
-            </div>
-          </form>
+          <ProfileForm
+            key={user?.id ?? "guest"}
+            user={user}
+            onProfileUpdated={setUser}
+          />
         </section>
 
-        {/* Language Preference */}
-        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
-          <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
-            <Globe className="h-5 w-5 text-[#2563EB]" />
-            <div>
-              <h2 className="text-base font-semibold text-[#142B42]">
-                Language Preference
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                Choose your preferred language for NyayaAI responses and
-                progressive UI localization
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {LANGUAGES.map((lang) => {
-              const selected = language === lang.code;
-              return (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => {
-                    setLanguage(lang.code);
-                    setSavedBanner(true);
-                    setTimeout(() => setSavedBanner(false), 2500);
-                  }}
-                  className={`rounded-xl border p-4 text-left transition-all ${
-                    selected
-                      ? "border-[#2563EB] bg-blue-50/50 ring-2 ring-[#2563EB]/15"
-                      : "border-[#E2E8F0] bg-white hover:bg-[#F7F9FC]"
-                  }`}
-                >
-                  <p className="text-sm font-bold text-[#142B42]">
-                    {lang.nativeLabel}
-                  </p>
-                  <p className="text-xs font-medium text-[#203C56]">
-                    {lang.label}
-                  </p>
-                  <p className="mt-1.5 text-[11px] text-[#64748B]">
-                    {lang.note}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Privacy Settings */}
-        <section
-          id="privacy"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs"
-        >
-          <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
-            <Shield className="h-5 w-5 text-[#16A34A]" />
-            <div>
-              <h2 className="text-base font-semibold text-[#142B42]">
-                Privacy Settings
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                Control how sensitive details and session logs are handled
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            <label className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-[#172B3A]">
-                  Automatic PII Masking Before AI Processing
-                </p>
-                <p className="text-xs text-[#64748B]">
-                  Request the FastAPI backend to mask phone numbers, email
-                  addresses, and ID numbers during complaint intake.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={piiMasking}
-                onChange={(e) => setPiiMasking(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-[#E2E8F0] accent-[#2563EB]"
-              />
-            </label>
-
-            <label className="flex items-start justify-between gap-4 border-t border-[#E2E8F0] pt-4">
-              <div>
-                <p className="text-sm font-medium text-[#172B3A]">
-                  Save Conversation History
-                </p>
-                <p className="text-xs text-[#64748B]">
-                  Retain past legal complaint and constitutional study sessions
-                  for ongoing reference.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={retainHistory}
-                onChange={(e) => setRetainHistory(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-[#E2E8F0] accent-[#2563EB]"
-              />
-            </label>
-          </div>
-        </section>
-
-        {/* Account Security */}
+        {/* Password Update */}
         <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
           <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
             <Lock className="h-5 w-5 text-[#203C56]" />
             <div>
               <h2 className="text-base font-semibold text-[#142B42]">
-                Account Security
+                Change Password &amp; Session Control
               </h2>
               <p className="text-xs text-[#64748B]">
-                Password and JWT session management (requires FastAPI auth)
+                Update your password or end the current HttpOnly cookie session
               </p>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-[#64748B]">
-              Multi-device session revocation and password reset will activate
-              once JWT authentication is connected.
-            </p>
-            <button
-              type="button"
-              onClick={() => setModalAction("logout")}
-              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 py-2 text-xs font-semibold text-[#142B42] hover:bg-slate-200/70"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Log Out</span>
-            </button>
-          </div>
+          <form
+            onSubmit={(e) => void handleChangePassword(e)}
+            className="mt-5 grid gap-4 sm:grid-cols-2"
+          >
+            <div>
+              <label
+                htmlFor="current-password"
+                className="block text-xs font-medium text-[#172B3A]"
+              >
+                Current Password
+              </label>
+              <input
+                id="current-password"
+                type="password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="new-password"
+                className="block text-xs font-medium text-[#172B3A]"
+              >
+                New Password (min 8 chars)
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            {passwordNotice && (
+              <div
+                className={`sm:col-span-2 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  passwordNotice.type === "success"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-red-200 bg-red-50 text-red-800"
+                }`}
+              >
+                {passwordNotice.type === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                )}
+                <span>{passwordNotice.text}</span>
+              </div>
+            )}
+
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => void handleLogout()}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 py-2 text-xs font-semibold text-[#142B42] hover:bg-slate-200/70 disabled:opacity-60"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>{loggingOut ? "Signing Out..." : "Sign Out"}</span>
+              </button>
+
+              <button
+                type="submit"
+                disabled={changingPassword}
+                className="rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+              >
+                {changingPassword ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          </form>
         </section>
 
-        {/* Data Deletion Options */}
-        <section className="rounded-2xl border border-red-200 bg-white p-6 shadow-2xs">
-          <div className="flex items-center gap-2.5 border-b border-red-100 pb-4">
-            <Trash2 className="h-5 w-5 text-red-600" />
+        {/* Honest Unimplemented Preferences & Erasure Notice */}
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
+          <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-4">
+            <Shield className="h-5 w-5 text-[#16A34A]" />
             <div>
-              <h2 className="text-base font-semibold text-red-700">
-                Data Deletion &amp; Right to Erasure
+              <h2 className="text-base font-semibold text-[#142B42]">
+                Additional Preferences &amp; Data Erasure
               </h2>
               <p className="text-xs text-[#64748B]">
-                Permanently remove your cases, uploaded documents, or entire
-                account
+                Current backend scope disclosures
               </p>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#172B3A]">
-                Delete All Case Data &amp; Documents
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3.5 text-xs text-[#64748B]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+            <div className="space-y-1.5 leading-relaxed">
+              <p>
+                Server-persisted profile city/state, default language
+                preferences, automated PII-masking toggles, bulk case erasure,
+                and account self-deletion endpoints are not yet exposed by the
+                FastAPI <span className="font-mono">/api/v1/users</span>{" "}
+                router.
               </p>
-              <p className="text-xs text-[#64748B]">
-                Removes all saved cases, drafts, and uploaded files.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setModalAction("delete_cases")}
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-            >
-              Delete All Cases
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-col gap-3 border-t border-red-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-[#172B3A]">
-                Delete Account Permanently
-              </p>
-              <p className="text-xs text-[#64748B]">
-                Irreversibly erases your profile and all associated records.
+              <p>
+                You can choose English, Hindi, or Gujarati directly inside the{" "}
+                <strong>Constitution AI</strong> and{" "}
+                <strong>Complaint AI</strong> headers, and delete individual
+                cases from <strong>My Cases</strong>.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setModalAction("delete_account")}
-              className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
-            >
-              Delete Account
-            </button>
           </div>
         </section>
-
-        <ConfirmationModal
-          isOpen={modalAction !== null}
-          title={
-            modalAction === "logout"
-              ? "Log out of NyayaAI?"
-              : modalAction === "delete_cases"
-                ? "Delete all cases and documents?"
-                : "Permanently delete your account?"
-          }
-          description={
-            modalAction === "logout"
-              ? "You will be returned to the sign-in screen."
-              : "This action cannot be undone once connected to the persistent FastAPI database."
-          }
-          confirmLabel={
-            modalAction === "logout" ? "Log Out" : "Confirm Deletion"
-          }
-          variant={modalAction === "logout" ? "primary" : "danger"}
-          onConfirm={handleConfirmModal}
-          onCancel={() => setModalAction(null)}
-        />
       </div>
     </AppShell>
   );
 }
-

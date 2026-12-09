@@ -99,7 +99,7 @@ class LegalAnswerGenerator:
         self,
         *,
         llm_provider: LLMProvider | None = None,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.8-flash",
         temperature: float = 0.1,
     ) -> None:
         self.llm_provider: LLMProvider = llm_provider or GeminiLLMProvider(
