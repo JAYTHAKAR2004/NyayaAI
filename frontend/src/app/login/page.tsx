@@ -98,13 +98,13 @@ function LoginFormContent() {
       : null);
 
   return (
-    <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#142B42] text-white">
+    <div className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#B79A60]/40 bg-[#142B42] text-[#F7F5EF]">
           <Scale className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-lg font-bold text-[#142B42]">
+          <h1 className="constitution-serif text-lg font-bold text-[#142B42]">
             {mode === "login" ? "Sign in to NyayaAI" : "Create a NyayaAI Account"}
           </h1>
           <p className="text-xs text-[#64748B]">
@@ -114,11 +114,11 @@ function LoginFormContent() {
       </div>
 
       {/* Mode Switcher */}
-      <div className="mt-5 grid grid-cols-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-1 text-xs font-semibold">
+      <div className="mt-5 grid grid-cols-2 rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] p-1 text-xs font-semibold">
         <button
           type="button"
           onClick={() => handleModeChange("login")}
-          className={`rounded-lg py-2 transition-colors ${mode === "login"
+          className={`rounded-md py-2 transition-colors ${mode === "login"
             ? "bg-white text-[#142B42] shadow-2xs"
             : "text-[#64748B] hover:text-[#142B42]"
             }`}
@@ -128,7 +128,7 @@ function LoginFormContent() {
         <button
           type="button"
           onClick={() => handleModeChange("register")}
-          className={`rounded-lg py-2 transition-colors ${mode === "register"
+          className={`rounded-md py-2 transition-colors ${mode === "register"
             ? "bg-white text-[#142B42] shadow-2xs"
             : "text-[#64748B] hover:text-[#142B42]"
             }`}
@@ -156,7 +156,7 @@ function LoginFormContent() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="w-full rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+                className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#142B42] focus:outline-none focus:ring-2 focus:ring-[#142B42]/15"
               />
             </div>
           </div>
@@ -179,7 +179,7 @@ function LoginFormContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#142B42] focus:outline-none focus:ring-2 focus:ring-[#142B42]/15"
             />
           </div>
         </div>
@@ -202,7 +202,7 @@ function LoginFormContent() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "register" ? "At least 8 characters" : "••••••••"}
-              className="w-full rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#142B42] focus:outline-none focus:ring-2 focus:ring-[#142B42]/15"
             />
           </div>
         </div>
@@ -210,7 +210,7 @@ function LoginFormContent() {
         {activeBanner && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
             <span>{activeBanner}</span>
@@ -220,7 +220,7 @@ function LoginFormContent() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#142B42] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#203C56] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#142B42] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#203C56] disabled:opacity-60"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitting
@@ -233,7 +233,7 @@ function LoginFormContent() {
         </button>
       </form>
 
-      <div className="mt-5 flex items-start gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3 text-[11px] text-[#64748B]">
+      <div className="mt-5 flex items-start gap-2 rounded-lg border border-[#E7E2D6] bg-[#FAF8F2] p-3 text-[11px] text-[#64748B]">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
         <p className="leading-relaxed">
           Authenticates against FastAPI (<span className="font-mono">{API_BASE_URL}</span>). Tokens are kept out of browser <span className="font-mono">localStorage</span> using a server-managed <span className="font-mono">HttpOnly</span> cookie proxy.

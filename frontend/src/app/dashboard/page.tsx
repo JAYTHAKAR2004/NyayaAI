@@ -137,7 +137,7 @@ export default function DashboardPage() {
       headerActions={
         <Link
           href="/complaint"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#142B42] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#142B42] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>New Legal Query</span>
@@ -192,17 +192,17 @@ export default function DashboardPage() {
 
         {/* Two Core Module Launchers */}
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
+          <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#142B42] text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#B79A60]/35 bg-[#142B42] text-[#F7F5EF]">
                   <MessageSquareText className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                <span className="rounded border border-[#E7E2D6] bg-[#FAF8F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#203C56]">
                   Module A
                 </span>
               </div>
-              <h2 className="mt-4 text-lg font-bold text-[#142B42]">
+              <h2 className="constitution-serif mt-4 text-lg font-bold text-[#142B42]">
                 AI Legal Complaint Assistant
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-[#64748B]">
@@ -214,31 +214,31 @@ export default function DashboardPage() {
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href="/complaint"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#142B42] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
               >
                 <span>Open Complaint Assistant</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/cases"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 py-2.5 text-xs font-semibold text-[#142B42] hover:bg-slate-200/70"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-4 py-2.5 text-xs font-semibold text-[#142B42] hover:border-[#B79A60]"
               >
                 Manage Cases ({cases.length})
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
+          <div className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#203C56] text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#B79A60]/35 bg-[#203C56] text-[#F7F5EF]">
                   <BookOpen className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#16A34A]">
+                <span className="rounded border border-[#E7E2D6] bg-[#FAF8F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#8C7042]">
                   Module B
                 </span>
               </div>
-              <h2 className="mt-4 text-lg font-bold text-[#142B42]">
+              <h2 className="constitution-serif mt-4 text-lg font-bold text-[#142B42]">
                 Indian Constitution AI Tutor
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-[#64748B]">
@@ -250,14 +250,14 @@ export default function DashboardPage() {
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href="/constitution"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#142B42] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#142B42] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#203C56]"
               >
                 <span>Explore Constitution</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/history"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 py-2.5 text-xs font-semibold text-[#142B42] hover:bg-slate-200/70"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-4 py-2.5 text-xs font-semibold text-[#142B42] hover:border-[#B79A60]"
               >
                 View Study History
               </Link>
@@ -267,28 +267,28 @@ export default function DashboardPage() {
 
         {/* Bottom Grid: Recent Cases + Recent Conversations */}
         {loadingData ? (
-          <div className="flex justify-center rounded-2xl border border-[#E2E8F0] bg-white p-8">
+          <div className="flex justify-center rounded-xl border border-[#E2E8F0] bg-white p-8">
             <LoadingIndicator label="Loading your workspace records..." />
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-5">
             {/* Recent Cases */}
-            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs lg:col-span-3">
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-3">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
                 <h3 className="text-sm font-semibold text-[#142B42]">
                   Recent Cases
                 </h3>
                 <Link
                   href="/cases"
-                  className="text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="text-xs font-semibold text-[#203C56] hover:text-[#8C7042] hover:underline"
                 >
                   View all →
                 </Link>
               </div>
               {cases.length === 0 ? (
-                <p className="mt-4 rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+                <p className="mt-4 rounded-lg border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
                   No formal cases created yet. Create a case record under{" "}
-                  <Link href="/cases" className="font-semibold text-[#2563EB] hover:underline">
+                  <Link href="/cases" className="font-semibold text-[#142B42] underline">
                     My Cases
                   </Link>{" "}
                   or start an AI Legal Complaint conversation.
@@ -299,7 +299,7 @@ export default function DashboardPage() {
                     <Link
                       key={item.id}
                       href={`/cases/${item.id}`}
-                      className="flex flex-col gap-2 py-3.5 transition-colors hover:bg-[#F7F9FC] sm:flex-row sm:items-center sm:justify-between sm:rounded-lg sm:px-2"
+                      className="flex flex-col gap-2 py-3.5 transition-colors hover:bg-[#FAF8F2] sm:flex-row sm:items-center sm:justify-between sm:rounded-lg sm:px-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#172B3A]">
@@ -317,20 +317,20 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent Conversations */}
-            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs lg:col-span-2">
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-2">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
                 <h3 className="text-sm font-semibold text-[#142B42]">
                   Recent Conversations
                 </h3>
                 <Link
                   href="/history"
-                  className="text-xs font-semibold text-[#2563EB] hover:underline"
+                  className="text-xs font-semibold text-[#203C56] hover:text-[#8C7042] hover:underline"
                 >
                   Full history →
                 </Link>
               </div>
               {conversations.length === 0 ? (
-                <p className="mt-4 rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+                <p className="mt-4 rounded-lg border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
                   No conversations recorded yet. Ask a Constitution question or
                   start a complaint intake session.
                 </p>
@@ -344,13 +344,13 @@ export default function DashboardPage() {
                           ? `/constitution?conversationId=${conv.id}`
                           : `/complaint?conversationId=${conv.id}`
                       }
-                      className="block rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3 transition-colors hover:border-[#2563EB]/40 hover:bg-blue-50/30"
+                      className="block rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] p-3 transition-colors hover:border-[#B79A60]"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-semibold text-[#142B42]">
                           {conv.title}
                         </span>
-                        <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#203C56] border border-[#E2E8F0]">
+                        <span className="shrink-0 rounded border border-[#E7E2D6] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#203C56]">
                           {conv.module === "constitution"
                             ? "Constitution"
                             : "Complaint"}
@@ -372,8 +372,8 @@ export default function DashboardPage() {
         )}
 
         {/* Document Endpoint Availability Disclosure */}
-        <section className="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-xs text-[#64748B] shadow-2xs">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <section className="flex items-start gap-3 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-4 text-xs text-[#64748B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C7042]" />
           <div>
             <p className="font-semibold text-[#142B42]">
               Document Upload &amp; OCR Endpoint Pending

@@ -3,17 +3,19 @@ import { Scale } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#E2E8F0] bg-[#142B42] text-slate-300">
+    <footer className="border-t-2 border-[#B79A60]/40 bg-[#142B42] text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <Link href="/" className="flex items-center gap-2.5 text-white">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
-                <Scale className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#B79A60]/40 bg-white/10 text-[#F7F5EF]">
+                <Scale className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-lg font-bold tracking-tight">NyayaAI</span>
-                <p className="text-[11px] text-slate-400">
+                <span className="constitution-serif text-lg font-bold tracking-tight">
+                  NyayaAI
+                </span>
+                <p className="text-[11px] text-[#D4BE90]">
                   Indian Legal Intelligence Platform
                 </p>
               </div>
@@ -26,7 +28,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#D4BE90]">
               Platform
             </h3>
             <ul className="mt-3 space-y-2.5 text-sm">
@@ -54,7 +56,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#D4BE90]">
               Legal &amp; Trust
             </h3>
             <ul className="mt-3 space-y-2.5 text-sm">

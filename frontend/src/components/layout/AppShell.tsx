@@ -91,7 +91,7 @@ export function AppShell({
               )}
               <Link
                 href="/settings"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F7F9FC] text-xs font-semibold text-[#142B42] hover:bg-slate-200/70"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8D0BE] bg-[#F7F5EF] text-xs font-semibold text-[#142B42] hover:border-[#B79A60]"
                 title={user ? `Account Settings (${user.email})` : "Account Settings"}
               >
                 {initials}
@@ -101,7 +101,7 @@ export function AppShell({
                 onClick={() => void handleLogout()}
                 aria-label="Sign out"
                 title="Sign out"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#142B42]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#64748B] transition-colors hover:border-[#CBD5E1] hover:bg-[#F7F5EF] hover:text-[#142B42]"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign out</span>

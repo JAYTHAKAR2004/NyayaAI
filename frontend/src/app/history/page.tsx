@@ -127,7 +127,7 @@ export default function HistoryPage() {
     >
       <div className="space-y-6">
         {/* Search & Module Filter */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
@@ -135,11 +135,11 @@ export default function HistoryPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations by title or topic..."
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] py-2 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] py-2 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#142B42] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-1 text-xs font-medium">
+          <div className="flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] p-1 text-xs font-medium">
             {(
               [
                 { value: "All", label: "All Sessions" },
@@ -203,14 +203,14 @@ export default function HistoryPage() {
               return (
                 <div
                   key={conv.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-colors hover:border-[#2563EB]/40 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#B79A60] sm:flex-row sm:items-center"
                 >
                   <div className="flex min-w-0 items-start gap-3.5">
                     <div
-                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E7E2D6] ${
                         conv.module === "constitution"
-                          ? "bg-[#203C56]/10 text-[#203C56]"
-                          : "bg-blue-50 text-[#2563EB]"
+                          ? "bg-[#FAF8F2] text-[#8C7042]"
+                          : "bg-[#F7F9FC] text-[#142B42]"
                       }`}
                     >
                       {conv.module === "constitution" ? (
@@ -260,8 +260,8 @@ export default function HistoryPage() {
           </div>
         )}
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs text-[#64748B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-3.5 text-xs text-[#64748B]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C7042]" />
           <p>
             Individual conversation deletion endpoints are not yet exposed on
             the FastAPI backend, so conversation deletion is omitted here rather

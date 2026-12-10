@@ -25,7 +25,7 @@ export function LoadingIndicator({
       aria-live="polite"
       className={`inline-flex items-center gap-2.5 text-sm text-[#64748B] ${className}`}
     >
-      <Loader2 className={`${iconSizes[size]} animate-spin text-[#2563EB]`} />
+      <Loader2 className={`${iconSizes[size]} animate-spin text-[#8C7042]`} />
       <span>{label}</span>
     </div>
   );

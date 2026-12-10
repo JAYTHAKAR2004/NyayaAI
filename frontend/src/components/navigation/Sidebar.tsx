@@ -70,15 +70,15 @@ export function Sidebar({
           className="flex items-center gap-2.5"
           title={isCompact ? "NyayaAI — Legal Intelligence" : undefined}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#B79A60]/40 bg-white/10 text-[#F7F5EF]">
             <Scale className="h-4 w-4" />
           </div>
           {!isCompact && (
             <div>
-              <span className="text-base font-bold tracking-tight text-white">
+              <span className="constitution-serif text-base font-bold tracking-tight text-white">
                 NyayaAI
               </span>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-300">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#D4BE90]">
                 Legal Intelligence
               </p>
             </div>
@@ -131,28 +131,28 @@ export function Sidebar({
               href={item.href}
               onClick={isMobileDrawer ? onCloseMobile : undefined}
               title={isCompact ? item.label : undefined}
-              className={`group flex items-center rounded-xl py-2.5 text-sm font-medium transition-colors ${
+              className={`group flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
                 isCompact ? "justify-center px-2" : "justify-between px-3"
               } ${
                 active
-                  ? "bg-[#2563EB] text-white shadow-sm"
-                  : "text-slate-200 hover:bg-[#203C56] hover:text-white"
+                  ? "border-l-2 border-[#B79A60] bg-[#203C56] text-white"
+                  : "text-slate-200 hover:bg-[#203C56]/70 hover:text-white"
               }`}
             >
               <span className="flex items-center gap-3 truncate">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    active ? "text-white" : "text-slate-300 group-hover:text-white"
+                    active ? "text-[#D4BE90]" : "text-slate-300 group-hover:text-white"
                   }`}
                 />
                 {!isCompact && <span className="truncate">{item.label}</span>}
               </span>
               {!isCompact && item.badge && (
                 <span
-                  className={`ml-2 shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                  className={`ml-2 shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium ${
                     active
-                      ? "bg-white/20 text-white"
-                      : "bg-white/10 text-slate-300"
+                      ? "border-[#B79A60]/40 bg-white/10 text-[#F7F5EF]"
+                      : "border-white/10 bg-white/5 text-slate-300"
                   }`}
                 >
                   {item.badge}
