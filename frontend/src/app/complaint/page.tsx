@@ -475,9 +475,9 @@ function ComplaintAssistantContent() {
                       key={conv.id}
                       type="button"
                       onClick={() => void handleLoadConversation(conv.id)}
-                      className={`w-full rounded-xl border p-2.5 text-left transition-colors ${activeConversationId === conv.id
-                        ? "border-[#2563EB] bg-blue-50/60"
-                        : "border-[#E2E8F0] bg-[#F7F9FC] hover:bg-slate-100/70"
+                      className={`w-full rounded-lg border p-2.5 text-left transition-colors ${activeConversationId === conv.id
+                        ? "border-[#B79A60] bg-[#FAF8F2]"
+                        : "border-[#E2E8F0] bg-[#F7F9FC] hover:bg-[#FAF8F2]/60"
                         }`}
                     >
                       <p className="truncate text-xs font-semibold text-[#142B42]">
@@ -508,10 +508,10 @@ function ComplaintAssistantContent() {
                   {savedCases.map((c) => (
                     <div
                       key={c.id}
-                      className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 text-xs"
+                      className="rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-xs"
                     >
                       <div className="flex items-center gap-1.5 font-semibold text-[#142B42]">
-                        <Briefcase className="h-3.5 w-3.5 text-[#2563EB]" />
+                        <Briefcase className="h-3.5 w-3.5 text-[#8C7042]" />
                         <span className="truncate">{c.title}</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -571,8 +571,8 @@ function ComplaintAssistantContent() {
           <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto max-w-3xl space-y-5">
               {/* Honest Corpus & OCR Scope Notice */}
-              <div className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs text-[#64748B]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+              <div className="flex items-start gap-2.5 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 text-xs text-[#64748B]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C7042]" />
                 <span>
                   Current RAG index covers the <strong>Constitution of India</strong>.
                   Criminal/statutory datasets (BNS, BNSS, BSA, IPC, CrPC) and
@@ -632,7 +632,7 @@ function ComplaintAssistantContent() {
               )}
 
               {messages.length === 1 && !activeConversationId && (
-                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+                <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
                   <p className="text-xs font-semibold text-[#142B42]">
                     Try a structured intake prompt
                   </p>
@@ -643,7 +643,7 @@ function ComplaintAssistantContent() {
                         type="button"
                         onClick={() => void handleSend(starter)}
                         disabled={isSending}
-                        className="block w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-left text-xs text-[#172B3A] transition-colors hover:border-[#2563EB]/40 hover:bg-blue-50/40"
+                        className="block w-full rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] px-3 py-2 text-left text-xs text-[#172B3A] transition-colors hover:border-[#B79A60] hover:bg-[#F7F5EF]"
                       >
                         {starter}
                       </button>

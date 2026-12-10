@@ -25,12 +25,12 @@ export function ChatMessage({
     >
       {/* Avatar */}
       <div
-        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
           isUser
-            ? "bg-[#2563EB] text-white"
+            ? "bg-[#203C56] text-white"
             : message.isError
               ? "bg-red-50 text-red-600 border border-red-200"
-              : "bg-[#142B42] text-white"
+              : "border border-[#B79A60]/40 bg-[#142B42] text-[#F7F5EF]"
         }`}
       >
         {isUser ? (
@@ -50,12 +50,12 @@ export function ChatMessage({
       >
         {showBubble && (
           <div
-            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+            className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${
               isUser
                 ? "bg-[#142B42] text-white"
                 : message.isError
                   ? "border border-red-200 bg-red-50/70 text-red-900"
-                  : "border border-[#E2E8F0] bg-white text-[#172B3A] shadow-2xs"
+                  : "border border-[#E2E8F0] bg-white text-[#172B3A]"
             }`}
           >
             {message.isDemo && !isUser && (

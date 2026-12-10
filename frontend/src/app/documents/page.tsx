@@ -16,7 +16,7 @@ export default function DocumentsPage() {
         {/* Honest Backend Implementation Status Banner */}
         <div
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-[#172B3A]"
+          className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-[#172B3A]"
         >
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
           <div>
@@ -37,7 +37,7 @@ export default function DocumentsPage() {
         </div>
 
         {/* Security boundary note */}
-        <div className="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-xs text-[#172B3A] shadow-2xs">
+        <div className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 text-xs text-[#172B3A]">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" />
           <div>
             <p className="font-semibold text-[#142B42]">
@@ -60,7 +60,7 @@ export default function DocumentsPage() {
           action={
             <Link
               href="/complaint"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#142B42] px-4 py-2 text-xs font-semibold text-white hover:bg-[#203C56]"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#142B42] px-4 py-2 text-xs font-semibold text-white hover:bg-[#203C56]"
             >
               <MessageSquareText className="h-4 w-4" />
               <span>Describe Facts in Complaint Assistant</span>

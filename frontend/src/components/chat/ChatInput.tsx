@@ -44,9 +44,9 @@ export function ChatInput({
   };
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-2.5 shadow-sm focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+    <div className="rounded-xl border border-[#D8D0BE] bg-white p-2.5 focus-within:border-[#142B42] focus-within:ring-2 focus-within:ring-[#142B42]/12">
       {attachedFileName && (
-        <div className="mb-2 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs text-[#142B42]">
+        <div className="mb-2 flex items-center justify-between rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-1.5 text-xs text-[#142B42]">
           <span className="truncate font-medium">
             Attached: {attachedFileName} (Local preview — awaits backend OCR)
           </span>
@@ -123,7 +123,7 @@ export function ChatInput({
             type="button"
             onClick={onSend}
             disabled={disabled || !value.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#142D46] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#203C56] disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#142D46] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203C56] disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             {isSending ? (
               <>

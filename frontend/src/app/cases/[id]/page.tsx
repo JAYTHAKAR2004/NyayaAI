@@ -150,7 +150,7 @@ function CaseDetailsContent() {
               onChange={(e) =>
                 void handleStatusChange(e.target.value as BackendCaseStatus)
               }
-              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#142B42] focus:border-[#2563EB] focus:outline-none disabled:opacity-50"
+              className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#142B42] focus:border-[#142B42] focus:outline-none disabled:opacity-50"
             >
               {STATUS_TRANSITIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -161,7 +161,7 @@ function CaseDetailsContent() {
 
             <Link
               href={assistantHref}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#142B42] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#203C56]"
             >
               <MessageSquareText className="h-3.5 w-3.5" />
               <span>Continue in Assistant</span>
@@ -171,7 +171,7 @@ function CaseDetailsContent() {
               type="button"
               disabled={deleting}
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{deleting ? "Deleting..." : "Delete Case"}</span>
@@ -190,7 +190,7 @@ function CaseDetailsContent() {
         )}
 
         {/* Summary Card */}
-        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +199,7 @@ function CaseDetailsContent() {
                   Created {legalCase.createdAt} · Updated {legalCase.updatedAt}
                 </span>
               </div>
-              <h1 className="mt-3 text-xl font-bold text-[#142B42]">
+              <h1 className="constitution-serif mt-3 text-xl font-bold text-[#142B42]">
                 {legalCase.title}
               </h1>
               <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-[#64748B]">
@@ -243,7 +243,7 @@ function CaseDetailsContent() {
 
         {/* Facts & Missing Information */}
         <div className="grid gap-6 md:grid-cols-2">
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xs">
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-[#142B42]">
               <FileCheck className="h-4 w-4 text-[#16A34A]" />
               Recorded Facts

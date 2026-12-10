@@ -155,7 +155,7 @@ export default function CasesPage() {
     >
       <div className="space-y-6">
         {/* Search and Filters */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 md:flex-row md:items-center md:justify-between">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
@@ -163,7 +163,7 @@ export default function CasesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search cases by title, category, or summary..."
-              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] py-2 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] py-2 pl-9 pr-3 text-sm text-[#172B3A] placeholder:text-[#64748B] focus:border-[#142B42] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -174,7 +174,7 @@ export default function CasesPage() {
               onChange={(e) =>
                 setStatusFilter(e.target.value as BackendCaseStatus | "All")
               }
-              className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+              className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#172B3A] focus:border-[#142B42] focus:outline-none"
             >
               {STATUS_OPTIONS.map((status) => (
                 <option key={status} value={status}>
@@ -248,11 +248,11 @@ export default function CasesPage() {
             }
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xs">
+          <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
             {/* Desktop Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E2E8F0] bg-[#F7F9FC] text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                <thead className="border-b border-[#E2E8F0] bg-[#FAF8F2] text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                   <tr>
                     <th className="px-5 py-3.5">Case Title</th>
                     <th className="px-5 py-3.5">Category</th>
@@ -266,12 +266,12 @@ export default function CasesPage() {
                   {filteredCases.map((item) => (
                     <tr
                       key={item.id}
-                      className="transition-colors hover:bg-[#F7F9FC]/70"
+                      className="transition-colors hover:bg-[#FAF8F2]/60"
                     >
                       <td className="px-5 py-4">
                         <Link
                           href={`/cases/${item.id}`}
-                          className="font-semibold text-[#142B42] hover:text-[#2563EB]"
+                          className="font-semibold text-[#142B42] hover:text-[#8C7042]"
                         >
                           {item.title}
                         </Link>
@@ -294,7 +294,7 @@ export default function CasesPage() {
                       <td className="px-5 py-4 text-right">
                         <Link
                           href={`/cases/${item.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#142B42] hover:border-[#2563EB]/50 hover:text-[#2563EB]"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-1.5 text-xs font-semibold text-[#142B42] hover:border-[#B79A60]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>View Details</span>
@@ -329,7 +329,7 @@ export default function CasesPage() {
                     </span>
                     <Link
                       href={`/cases/${item.id}`}
-                      className="font-semibold text-[#2563EB]"
+                      className="font-semibold text-[#203C56]"
                     >
                       View Details →
                     </Link>
@@ -380,7 +380,7 @@ export default function CasesPage() {
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="e.g., Unpaid Invoice Dispute — Jan 2025"
-                    className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#142B42] focus:outline-none"
                   />
                 </div>
 
@@ -398,7 +398,7 @@ export default function CasesPage() {
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     placeholder="Consumer Dispute, Cyber Fraud, Property..."
-                    className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#142B42] focus:outline-none"
                   />
                 </div>
 
@@ -417,7 +417,7 @@ export default function CasesPage() {
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
                     placeholder="Summarize dates, locations, parties involved, and events..."
-                    className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#2563EB] focus:outline-none"
+                    className="mt-1.5 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#172B3A] focus:border-[#142B42] focus:outline-none"
                   />
                 </div>
 

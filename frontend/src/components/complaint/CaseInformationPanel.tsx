@@ -80,7 +80,7 @@ export function CaseInformationPanel({
                   key={stage.key}
                   className={`rounded-lg border px-2 py-1.5 text-[11px] font-medium ${
                     isCurrent
-                      ? "border-[#2563EB] bg-blue-50 text-[#2563EB]"
+                      ? "border-[#B79A60] bg-[#FAF8F2] text-[#142B42]"
                       : isDone
                         ? "border-emerald-200 bg-emerald-50/60 text-[#16A34A]"
                         : "border-[#E2E8F0] bg-white text-[#64748B]"
@@ -139,8 +139,8 @@ export function CaseInformationPanel({
 
         {/* Temporal IPC / BNS Note */}
         {caseInfo.temporalStatuteGuidance && (
-          <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-[#172B3A]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#142B42]">
+          <div className="rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-3 text-[#172B3A]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C7042]">
               IPC / BNS Temporal Note
             </p>
             <p className="mt-1 leading-relaxed">
@@ -196,7 +196,7 @@ export function CaseInformationPanel({
         {/* Evidence Uploaded */}
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-            <Paperclip className="h-3.5 w-3.5 text-[#2563EB]" />
+            <Paperclip className="h-3.5 w-3.5 text-[#8C7042]" />
             Evidence Uploaded
           </p>
           {caseInfo.evidenceUploaded.length === 0 ? (

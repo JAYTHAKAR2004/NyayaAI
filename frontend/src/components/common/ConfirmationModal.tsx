@@ -32,14 +32,14 @@ export function ConfirmationModal({
       aria-labelledby="confirm-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#142B42]/45 p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-lg">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div
-              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                 variant === "danger"
                   ? "bg-red-50 text-red-600"
-                  : "bg-blue-50 text-[#2563EB]"
+                  : "border border-[#DFD8C8] bg-[#FAF8F2] text-[#142B42]"
               }`}
             >
               <AlertTriangle className="h-5 w-5" />
@@ -80,7 +80,7 @@ export function ConfirmationModal({
             className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${
               variant === "danger"
                 ? "bg-red-600 hover:bg-red-700"
-                : "bg-[#2563EB] hover:bg-[#1D4ED8]"
+                : "bg-[#142B42] hover:bg-[#203C56]"
             }`}
           >
             {confirmLabel}
