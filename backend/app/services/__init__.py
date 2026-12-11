@@ -1,5 +1,10 @@
 """Service layer exports for NyayaAI."""
 
+from app.services.bns_rag_service import (
+    BNS_LEGAL_DISCLAIMER,
+    BNSRAGService,
+    BNSRAGServiceError,
+)
 from app.services.conversation_service import (
     VALID_CONVERSATION_LANGUAGES,
     VALID_CONVERSATION_MODULES,
@@ -21,6 +26,9 @@ from app.services.rag_service import (
 )
 
 __all__ = [
+    "BNSRAGService",
+    "BNSRAGServiceError",
+    "BNS_LEGAL_DISCLAIMER",
     "ConversationAccessDeniedError",
     "ConversationError",
     "ConversationNotFoundError",

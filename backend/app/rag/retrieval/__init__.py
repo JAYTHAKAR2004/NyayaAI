@@ -14,6 +14,10 @@ _EXPORT_MAP: dict[str, tuple[str, str]] = {
     "RetrievalResult": ("app.rag.retrieval.constitution_v2_retriever", "RetrievalResult"),
     "fuse_rrf": ("app.rag.retrieval.constitution_v2_retriever", "fuse_rrf"),
     "load_constitution_v2_chunks": ("app.rag.retrieval.constitution_v2_retriever", "load_constitution_v2_chunks"),
+    "BNSRetriever": ("app.rag.retrieval.bns_retriever", "BNSRetriever"),
+    "BNSRetrievalResult": ("app.rag.retrieval.bns_retriever", "BNSRetrievalResult"),
+    "BNSChunkHit": ("app.rag.retrieval.bns_retriever", "BNSChunkHit"),
+    "load_bns_chunks": ("app.rag.retrieval.bns_retriever", "load_bns_chunks"),
 }
 
 __all__ = list(_EXPORT_MAP.keys())

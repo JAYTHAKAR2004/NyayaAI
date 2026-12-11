@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     complaints,
     constitution,
     legal_provisions,
+    bns,
 )
 
 api_router = APIRouter()
@@ -18,3 +19,4 @@ api_router.include_router(users.router)
 api_router.include_router(complaints.router)
 api_router.include_router(constitution.router)
 api_router.include_router(legal_provisions.router)
+api_router.include_router(bns.router)
