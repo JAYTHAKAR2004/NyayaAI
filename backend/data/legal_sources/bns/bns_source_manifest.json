@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0",
+  "audit_date": "2026-12-11",
+  "document": {
+    "short_name": "BNS_2023",
+    "title": "THE BHARATIYA NYAYA SANHITA, 2023",
+    "act_number": "No. 45 of 2023",
+    "gazette_identifier": "CG-DL-E-25122023-250883",
+    "gazette_part_issue": "Part II — Section 1, Extraordinary, Issue No. 53",
+    "registered_number": "DL-(N)04/0007/2003-23",
+    "publisher": "Ministry of Law and Justice (Legislative Department), Government of India; Printed & Uploaded by Government of India Press, Minto Road, New Delhi and Controller of Publications, Delhi",
+    "language": "en (with Page 1 bilingual Gazette masthead)",
+    "document_version": "Original Enacted Gazette Act (Unamended as on 2023-12-25; not a consolidated current compilation)",
+    "replaces": "The Indian Penal Code, 1860 (Act No. 45 of 1860), subject to Section 358 savings and Section 106(2) non-commencement",
+    "enactment_assent_date": "2023-12-25",
+    "gazette_publication_date": "2023-12-25"
+  },
+  "artifacts": {
+    "original_official_binary": {
+      "path": "backend/data/legal_docs/bns_2023_official_gazette_original.pdf",
+      "official_source_url": "https://www.ncrb.mha.gov.in/uploads/SankalanPortal/DownloadPDF/GazetteBNS2023.pdf",
+      "official_portal": "National Crime Records Bureau (NCRB), Ministry of Home Affairs, Government of India — Sankalan Portal",
+      "download_timestamp_utc": "2026-12-11T14:52:10Z",
+      "http_last_modified": "Mon, 18 Mar 2024 04:37:50 GMT",
+      "sha256": "67c92f7869420685e6cdc29b1bdde19fff91312b10241b3ed3e1163c5399600b",
+      "file_size_bytes": 1382923,
+      "page_count": 102,
+      "pdf_producer": "iTextSharp™ 5.5.13.1 ©2000-2019 iText Group NV (AGPL-version)",
+      "pdf_creation_date": "2023-12-25T21:08:46+05:30",
+      "pdf_mod_date": "2023-12-25T21:11:37+05:30",
+      "digital_signature": {
+        "has_acroform": true,
+        "signature_fields": ["Signature2"],
+        "signer_name": "Kshitiz Mohan",
+        "signing_time": "2023-12-25T21:11:37+05:30",
+        "filter": "/Adobe.PPKLite",
+        "subfilter": "/adbe.pkcs7.detached",
+        "byte_range": [0, 1286904, 1301730, 81193],
+        "verification_status": "metadata_and_full_file_byterange_present_cryptographic_ca_chain_not_offline_verified"
+      }
+    },
+    "browser_exported_copy_preserved": {
+      "path": "backend/data/legal_docs/Bharatiya Nyaya Sanhita (BNS), 2023.pdf",
+      "sha256": "c9da896e7a16c481a46235789f74f545b7a9ed7f3a5c8049d0b1b9252c6731f4",
+      "file_size_bytes": 1324200,
+      "page_count": 102,
+      "pdf_producer": "cairo 1.17.4 (https://cairographics.org)",
+      "pdf_creator": "Mozilla Firefox 124.0.1",
+      "pdf_creation_date": "2024-04-01T12:07:18+05:30",
+      "digital_signature": {
+        "has_acroform": false,
+        "signature_fields": [],
+        "verification_status": "flattened_visual_stamp_only_no_cryptographic_signature"
+      }
+    }
+  },
+  "alternate_official_urls_checked": [
+    {
+      "portal": "e-Gazette of India",
+      "url": "https://egazette.gov.in/WriteReadData/2023/250883.pdf",
+      "probe_result": "HTTP 503 Service Unavailable during 2026-12-11 check"
+    },
+    {
+      "portal": "India Code",
+      "url": "https://www.indiacode.nic.in/bitstream/123456789/20062/1/a202345.pdf",
+      "probe_result": "Connection/read timeout during 2026-12-11 check (item handles: 123456789/21019, 123456789/21175)"
+    },
+    {
+      "portal": "Ministry of Home Affairs (legacy link)",
+      "url": "https://www.mha.gov.in/sites/default/files/250883_english_01042024.pdf",
+      "probe_result": "HTTP 404 Not Found during 2026-12-11 check"
+    }
+  ],
+  "commencement": {
+    "notification_number": "S.O. 850(E)",
+    "notification_issuer": "Ministry of Home Affairs, Government of India",
+    "notification_date": "2024-02-23",
+    "gazette_part": "Gazette of India, Extraordinary, Part II, Section 3, Sub-section (ii)",
+    "general_commencement_date": "2024-07-01",
+    "excluded_provisions": [
+      {
+        "section": "106(2)",
+        "subject": "Enhanced penalty (up to 10 years imprisonment and fine) for causing death by rash and negligent driving and escaping without reporting",
+        "effective_status": "NOT_IN_FORCE",
+        "last_verified_date": "2026-12-11",
+        "operational_note": "Explicitly excluded by S.O. 850(E). Fatal negligence continues to be governed by Section 106(1) and applicable provisions of the Motor Vehicles Act."
+      }
+    ]
+  },
+  "amendment_and_legislative_currency": {
+    "enacted_central_amendments": [],
+    "published_central_corrigenda": [],
+    "is_consolidated_amended_text": false,
+    "pending_or_unassented_bills": [
+      {
+        "title": "The Bharatiya Nyaya Sanhita (Amendment) Bill, 2026",
+        "bill_number": "Bill No. I of 2026 (Rajya Sabha Private Member's Bill)",
+        "introduced_date": "2026-03-13",
+        "proposed_change": "Insertion of Section 24A (enhanced punishments for specified offences under voluntary intoxication)",
+        "status": "PENDING_NOT_ENACTED_LAW",
+        "present_in_source_pdf": false,
+        "sources": [
+          "https://sansad.in",
+          "https://prsindia.org"
+        ]
+      },
+      {
+        "title": "The Bharatiya Nyaya Sanhita (Maharashtra Amendment) Bill, 2026",
+        "jurisdiction": "State of Maharashtra",
+        "state_legislature_status": "Passed by Maharashtra Legislature (March 2026); forwarded to Central Government for Presidential assent under Article 254(2)",
+        "central_assent_confirmed": false,
+        "status": "STATE_BILL_AWAITING_OR_UNCONFIRMED_PRESIDENTIAL_ASSENT"
+      }
+    ]
+  },
+  "extraction_and_structure_audit": {
+    "overall_quality": "HIGH_DIGITAL_NATIVE_WITH_MARGINAL_COLUMN_EXTRACTION_QUIRKS",
+    "chapters_count": 20,
+    "chapter_range": "CHAPTER I to CHAPTER XX",
+    "sections_count": 358,
+    "section_range": "1 to 358",
+    "missing_sections": [],
+    "schedules_count": 0,
+    "empty_pages": [],
+    "explanations_detected": 111,
+    "illustrations_detected": 98,
+    "provisos_detected": 23,
+    "original_vs_copy_prose_match": "101 of 102 pages non-whitespace character-identical after stripping Gazette running headers and underscore rules; Page 102 identical except flattened Kshitiz Mohan signature block in browser copy.",
+    "chunking_engineering_notes": [
+      "Original Gazette PDF places floating marginal section headings in an outer side-margin column drawn after main body prose; plain stream-order pypdf extraction emits marginal headings at the bottom of each page rather than inline before their sections.",
+      "Coordinate-aware PDF extraction (e.g. bounding-box margin filtering and Y-coordinate alignment via PyMuPDF or pdfplumber) is required in Phase 9.2 to bind marginal section titles reliably to Sections 1-358.",
+      "Page 1 bilingual Gazette masthead contains legacy KrutiDev-encoded Hindi glyphs (e.g. vlk/kkj.k, xxxGIDHxxx) that must be stripped before statutory chunking.",
+      "Section 106(2) must carry explicit non-commencement / S.O. 850(E) exclusion metadata so RAG answers never present unnotified hit-and-run penalties as operative criminal law."
+    ]
+  }
+}
