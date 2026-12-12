@@ -313,3 +313,115 @@ export interface ApiResult<T> {
   data?: T;
   error?: ApiErrorResponse;
 }
+
+export type BNSCommencementStatus = "in_force" | "not_in_force" | "status_unverified";
+
+export interface BNSCitation {
+  actName: string;
+  actNumber: string;
+  chapterNumber: string;
+  chapterTitle: string;
+  sectionNumber: string;
+  subsectionNumber: string | null;
+  clauseNumber: string | null;
+  sectionTitle: string | null;
+  sourcePage: number;
+  sourcePageStart: number;
+  sourcePageEnd: number;
+  sourceFile: string;
+  chunkId: string;
+  chunkIndex: number;
+  chunkType: string;
+  gazetteIdentifier: string;
+  sourceSha256: string;
+  commencementStatus: BNSCommencementStatus;
+  commencementNote: string | null;
+  excludedSubsections: string[];
+  excerpt: string;
+  statutoryText?: string | null;
+  score: number;
+  rank: number;
+}
+
+export interface BNSRetrievalMetadata {
+  retrievalMethod: string;
+  corpusChunkCount: number;
+  returnedChunkCount: number;
+  relevanceScore: number;
+  abstentionReason: string | null;
+  llmProvider: string | null;
+  llmModel: string | null;
+  corpusIsolatedFromConstitution: boolean;
+}
+
+export interface BNSSubsectionExplanation {
+  label: string;
+  summary: string;
+  ingredients: string[];
+}
+
+export interface BNSStructuredExplanation {
+  quickAnswer?: string | null;
+  statutoryTextSummary: string;
+  plainExplanation: string;
+  subsectionBreakdown: BNSSubsectionExplanation[];
+  commencementNotice: string | null;
+  keyPoints: string[];
+  limitations: string | null;
+}
+
+export interface BNSAnswerResult {
+  question: string;
+  answer: string;
+  hasSufficientContext: boolean;
+  primarySection: string | null;
+  relatedSections: string[];
+  citations: BNSCitation[];
+  commencementStatus: BNSCommencementStatus;
+  legalDisclaimer: string;
+  retrievalMetadata: BNSRetrievalMetadata;
+  warnings: string[];
+  language: SupportedLanguage;
+  structuredExplanation: BNSStructuredExplanation | null;
+}
+
+export interface BNSSearchResult {
+  query: string;
+  totalResults: number;
+  hasSufficientContext: boolean;
+  primarySection: string | null;
+  relatedSections: string[];
+  commencementStatus: BNSCommencementStatus;
+  retrievalMethod: string;
+  relevanceScore: number;
+  results: BNSCitation[];
+  warnings: string[];
+  abstentionReason: string | null;
+}
+
+export interface BNSSubsectionCommencementInfo {
+  subsection: string;
+  commencementStatus: BNSCommencementStatus;
+  effectiveDate: string | null;
+  notification: string | null;
+  note: string;
+}
+
+export interface BNSSectionDetail {
+  actName: string;
+  actNumber: string;
+  chapterNumber: string;
+  chapterTitle: string;
+  sectionNumber: string;
+  sectionTitle: string | null;
+  sourceFile: string;
+  sourcePageStart: number;
+  sourcePageEnd: number;
+  gazetteIdentifier: string;
+  sourceSha256: string;
+  commencementStatus: BNSCommencementStatus;
+  subsectionCommencement: BNSSubsectionCommencementInfo[];
+  content: string;
+  chunks: BNSCitation[];
+  warnings: string[];
+}

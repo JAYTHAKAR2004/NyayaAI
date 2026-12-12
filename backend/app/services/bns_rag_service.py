@@ -24,6 +24,7 @@ from app.schemas.bns import (
     BNSRAGResponse,
     BNSRetrievalMetadata,
     BNSStructuredExplanation,
+    BNSSubsectionExplanation,
     CommencementStatusType,
 )
 
@@ -104,6 +105,17 @@ def _format_bns_chunk_context(hit: BNSChunkHit) -> str:
     return "\n".join(lines)
 
 
+def _unescape_ai_markdown(text: str) -> str:
+    """Normalize escaped Markdown artifacts (e.g. \\###, \\**, \\*) from AI-generated prose."""
+    if not text:
+        return ""
+    cleaned = text.replace("\r\n", "\n")
+    # Unescape backslash-escaped Markdown syntax emitted by LLMs while leaving normal prose intact
+    cleaned = re.sub(r"\\([#*_\[\]()\-+.!`>])", r"\1", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
 def _hit_to_citation(hit: BNSChunkHit, *, max_excerpt_chars: int = 360) -> BNSCitation:
     """Map a BNSChunkHit to a traceable BNSCitation without fabricating missing fields."""
     raw_content = hit.content.strip()
@@ -134,6 +146,7 @@ def _hit_to_citation(hit: BNSChunkHit, *, max_excerpt_chars: int = 360) -> BNSCi
         commencement_note=hit.commencement_note,
         excluded_subsections=list(hit.excluded_subsections),
         excerpt=excerpt,
+        statutory_text=raw_content,
         score=hit.score,
         rank=hit.rank,
     )
@@ -176,35 +189,87 @@ def _parse_bns_llm_output(
                 "LLM provider returned non-object structured output."
             )
 
-        plain = str(parsed.get("plain_explanation") or "").strip()
-        summary = str(parsed.get("statutory_text_summary") or "").strip()
+        plain = _unescape_ai_markdown(str(parsed.get("plain_explanation") or ""))
+        summary = _unescape_ai_markdown(str(parsed.get("statutory_text_summary") or ""))
+        quick_raw = parsed.get("quick_answer")
+        quick_answer = (
+            _unescape_ai_markdown(str(quick_raw))
+            if isinstance(quick_raw, str) and quick_raw.strip()
+            else None
+        )
         if not plain:
             raise BNSRAGServiceError(
                 "LLM structured BNS output is missing 'plain_explanation'."
             )
 
         comm_notice = parsed.get("commencement_notice")
-        comm_notice_str = str(comm_notice).strip() if isinstance(comm_notice, str) and comm_notice.strip() else None
+        comm_notice_str = (
+            _unescape_ai_markdown(str(comm_notice))
+            if isinstance(comm_notice, str) and comm_notice.strip()
+            else None
+        )
         limits = parsed.get("limitations")
-        limits_str = str(limits).strip() if isinstance(limits, str) and limits.strip() else None
+        limits_str = (
+            _unescape_ai_markdown(str(limits))
+            if isinstance(limits, str) and limits.strip()
+            else None
+        )
 
         raw_points = parsed.get("key_points")
         if raw_points is not None and not isinstance(raw_points, list):
             raise BNSRAGServiceError("LLM structured BNS output 'key_points' must be a list.")
-        key_points = [str(p).strip() for p in (raw_points or []) if str(p).strip()]
+        key_points = [
+            _unescape_ai_markdown(str(p))
+            for p in (raw_points or [])
+            if str(p).strip()
+        ]
+
+        raw_subs = parsed.get("subsection_breakdown")
+        if raw_subs is not None and not isinstance(raw_subs, list):
+            raise BNSRAGServiceError(
+                "LLM structured BNS output 'subsection_breakdown' must be a list."
+            )
+        subsection_breakdown: list[BNSSubsectionExplanation] = []
+        for sub_item in raw_subs or []:
+            if not isinstance(sub_item, dict):
+                continue
+            label = _unescape_ai_markdown(str(sub_item.get("label") or ""))
+            sub_summary = _unescape_ai_markdown(str(sub_item.get("summary") or ""))
+            if not label or not sub_summary:
+                continue
+            raw_ing = sub_item.get("ingredients")
+            ingredients = (
+                [_unescape_ai_markdown(str(x)) for x in raw_ing if str(x).strip()]
+                if isinstance(raw_ing, list)
+                else []
+            )
+            subsection_breakdown.append(
+                BNSSubsectionExplanation(
+                    label=label,
+                    summary=sub_summary,
+                    ingredients=ingredients,
+                )
+            )
 
         structured = BNSStructuredExplanation(
+            quick_answer=quick_answer,
             statutory_text_summary=summary or plain,
             plain_explanation=plain,
+            subsection_breakdown=subsection_breakdown,
             commencement_notice=comm_notice_str,
             key_points=key_points,
             limitations=limits_str,
         )
 
         sections_text: list[str] = []
+        if quick_answer:
+            sections_text.append(f"Quick Legal Answer:\n{quick_answer}")
         if summary:
             sections_text.append(f"Statutory Basis:\n{summary}")
         sections_text.append(f"Plain-Language Explanation:\n{plain}")
+        if subsection_breakdown:
+            sub_lines = [f"- {sub.label}: {sub.summary}" for sub in subsection_breakdown]
+            sections_text.append("Subsection Breakdown:\n" + "\n".join(sub_lines))
         if key_points:
             sections_text.append("Key Points:\n" + "\n".join(f"- {pt}" for pt in key_points))
         if comm_notice_str:
@@ -218,7 +283,7 @@ def _parse_bns_llm_output(
             "LLM provider returned invalid or incomplete structured BNS output."
         )
 
-    cleaned_prose = raw_text.strip()
+    cleaned_prose = _unescape_ai_markdown(raw_text)
     if not cleaned_prose:
         raise BNSRAGServiceError("LLM provider returned empty answer text.")
     return cleaned_prose, None
@@ -464,13 +529,13 @@ class BNSRAGService:
         )
         language_name = BNS_SUPPORTED_LANGUAGES[lang_code]
         json_instruction = (
-            "Respond ONLY with a valid JSON object using keys: "
-            '"statutory_text_summary", "plain_explanation", "commencement_notice", "key_points", "limitations".'
-            if strict_json
-            else (
-                "Structure your response cleanly with Statutory Provision Text separated from Plain-Language Explanation, "
-                "citing exact Section/Subsection numbers, Chunk IDs, PDF pages, and Commencement Status."
-            )
+            "Respond ONLY with a single valid JSON object (no markdown fences, no backslash-escaped Markdown such as \\### or \\**) "
+            'with exact keys: "quick_answer" (1-2 crisp sentences highlighting exact punishment/consequence when present), '
+            '"statutory_text_summary" (concise grounded summary citing exact section/subsection numbers), '
+            '"plain_explanation" (clear plain-language legal explanation), '
+            '"subsection_breakdown" (array of {"label": "e.g. Section 103(1)", "summary": "...", "ingredients": ["..."]} separating each subsection), '
+            '"commencement_notice" (or null), "key_points" (array of concise takeaways), and "limitations" (or null). '
+            "Do NOT embed raw HTML or escaped Markdown syntax."
         )
 
         user_prompt = (

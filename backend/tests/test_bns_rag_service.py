@@ -368,3 +368,70 @@ def test_12_validation_errors_and_no_unsupported_outcome_guarantees(
     assert "Never conclude that an offence definitively occurred on unverified real-world facts" in sys_prompt
     assert "guaranteed legal outcome" in sys_prompt
     assert "does not replace consultation with a qualified advocate" in res.legal_disclaimer
+
+
+def test_13_section_103_markdown_normalization_and_full_statutory_text(
+    shared_bns_retriever: BNSRetriever,
+) -> None:
+    """Escaped Markdown artifacts normalize cleanly while full Section 103 Gazette text is untruncated."""
+    # 1. Plain-prose mode with Gemini-style escaped Markdown (\###, \*\*, \-)
+    escaped_prose = (
+        r"\### Section 103: Punishment for Murder"
+        "\n\n"
+        r"\*\*Subsection 103(1)\*\*: Punishable with death or imprisonment for life, and fine."
+        "\n"
+        r"\- \*\*Subsection 103(2)\*\*: Group murder on specified grounds."
+    )
+    prose_llm = MockBNSLLMProvider(content=escaped_prose)
+    prose_service = BNSRAGService(retriever=shared_bns_retriever, llm_provider=prose_llm)
+    prose_res = prose_service.answer_question("What is the punishment for murder under BNS?")
+
+    assert r"\###" not in prose_res.answer
+    assert r"\**" not in prose_res.answer
+    assert "### Section 103: Punishment for Murder" in prose_res.answer
+    assert "**Subsection 103(1)**" in prose_res.answer
+    assert len(prose_res.citations) >= 1
+    assert prose_res.citations[0].statutory_text is not None
+    assert "(1) Whoever commits murder" in prose_res.citations[0].statutory_text
+    assert "(2) When a group of five or more persons" in prose_res.citations[0].statutory_text
+    assert len(prose_res.citations[0].statutory_text) > 360
+
+    # 2. Structured mode with quick_answer, subsection_breakdown, and escaped markdown inside prose
+    structured_payload = json.dumps(
+        {
+            "quick_answer": r"Murder under \*\*BNS Section 103(1)\*\* carries death or life imprisonment, plus fine.",
+            "statutory_text_summary": "Section 103 sets punishments for murder under subsections (1) and (2).",
+            "plain_explanation": r"\### Key Distinction" + "\n" + r"\*\*Sub-section (1)\*\* covers individual murder.",
+            "subsection_breakdown": [
+                {
+                    "label": "Section 103(1) — Individual Murder",
+                    "summary": r"Applies to \*\*any person\*\* committing murder.",
+                    "ingredients": ["Death or imprisonment for life", "Mandatory liability to fine"],
+                },
+                {
+                    "label": "Section 103(2) — Mob / Group Murder",
+                    "summary": "Applies when five or more persons acting in concert commit murder on listed grounds.",
+                    "ingredients": ["Five or more persons acting in concert", "Punishable with death or life imprisonment, plus fine"],
+                },
+            ],
+            "commencement_notice": "BNS Section 103 came into force on 1 July 2024.",
+            "key_points": [r"\*\*Section 103(1)\*\* requires death or life imprisonment and fine."],
+            "limitations": "Fact determination belongs to competent criminal courts.",
+        }
+    )
+    struct_llm = MockBNSLLMProvider(content=structured_payload)
+    struct_service = BNSRAGService(
+        retriever=shared_bns_retriever,
+        llm_provider=struct_llm,
+        strict_structured_output=True,
+    )
+    struct_res = struct_service.answer_question("Explain Section 103.")
+    assert struct_res.structured_explanation is not None
+    assert struct_res.structured_explanation.quick_answer is not None
+    assert r"\**" not in struct_res.structured_explanation.quick_answer
+    assert "**BNS Section 103(1)**" in struct_res.structured_explanation.quick_answer
+    assert r"\###" not in struct_res.structured_explanation.plain_explanation
+    assert "### Key Distinction" in struct_res.structured_explanation.plain_explanation
+    assert len(struct_res.structured_explanation.subsection_breakdown) == 2
+    assert struct_res.structured_explanation.subsection_breakdown[0].label == "Section 103(1) — Individual Murder"
+    assert r"\**" not in struct_res.structured_explanation.subsection_breakdown[0].summary

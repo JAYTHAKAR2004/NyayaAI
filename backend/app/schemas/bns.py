@@ -51,64 +51,12 @@ class BNSCitation(BaseModel):
     commencement_note: str | None = None
     excluded_subsections: list[str] = Field(default_factory=list)
     excerpt: str
+    statutory_text: str | None = None
     score: float
     rank: int
 
     def to_dict(self) -> dict[str, Any]:
         return self.model_dump()
-
-
-class BNSSearchResponse(BaseModel):
-    """Response payload for GET /api/v1/bns/search."""
-
-    model_config = ConfigDict(frozen=True)
-
-    query: str
-    total_results: int
-    has_sufficient_context: bool
-    primary_section: str | None = None
-    related_sections: list[str] = Field(default_factory=list)
-    commencement_status: CommencementStatusType
-    retrieval_method: str
-    relevance_score: float
-    results: list[BNSCitation] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-    abstention_reason: str | None = None
-
-
-class BNSSubsectionCommencementInfo(BaseModel):
-    """Subsection-level commencement status derived strictly from verified Phase 9.1 audit."""
-
-    model_config = ConfigDict(frozen=True)
-
-    subsection: str
-    commencement_status: CommencementStatusType
-    effective_date: str | None = None
-    notification: str | None = None
-    note: str
-
-
-class BNSSectionDetailResponse(BaseModel):
-    """Exact statutory section text and provenance for GET /api/v1/bns/sections/{section_number}."""
-
-    model_config = ConfigDict(frozen=True)
-
-    act_name: str
-    act_number: str
-    chapter_number: str
-    chapter_title: str
-    section_number: str
-    section_title: str | None = None
-    source_file: str
-    source_page_start: int
-    source_page_end: int
-    gazette_identifier: str
-    source_sha256: str
-    commencement_status: CommencementStatusType
-    subsection_commencement: list[BNSSubsectionCommencementInfo] = Field(default_factory=list)
-    content: str
-    chunks: list[BNSCitation] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
 
 
 class BNSRetrievalMetadata(BaseModel):
@@ -182,13 +130,25 @@ class BNSSectionDetailResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class BNSSubsectionExplanation(BaseModel):
+    """Structured explanation for an individual statutory subsection."""
+
+    model_config = ConfigDict(frozen=True)
+
+    label: str
+    summary: str
+    ingredients: list[str] = Field(default_factory=list)
+
+
 class BNSStructuredExplanation(BaseModel):
     """Validated structured breakdown when LLM emits JSON matching BNS schema."""
 
     model_config = ConfigDict(frozen=True)
 
+    quick_answer: str | None = None
     statutory_text_summary: str
     plain_explanation: str
+    subsection_breakdown: list[BNSSubsectionExplanation] = Field(default_factory=list)
     commencement_notice: str | None = None
     key_points: list[str] = Field(default_factory=list)
     limitations: str | None = None
