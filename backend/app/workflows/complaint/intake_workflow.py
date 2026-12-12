@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.models.conversation import Conversation, Message, MessageCitation
 from app.models.legal_provision import LegalProvision
+from app.rag.retrieval.bns_retriever import BNSRetriever, BNSRetrievalResult
+from app.schemas.bns import BNSCitation
 from app.schemas.complaints import (
     CaseInformationOut,
     ComplaintChatResponse,
@@ -22,6 +24,10 @@ from app.schemas.complaints import (
 )
 from app.schemas.constitution import CitationOut
 from app.schemas.constitution import ConversationSummaryOut
+# Lazy import to avoid loading LLM provider at module import time
+def _get_bns_rag_service(retriever: BNSRetriever) -> "BNSRAGService":
+    from app.services.bns_rag_service import BNSRAGService
+    return BNSRAGService(retriever=retriever)
 from app.services.conversation_service import (
     ConversationService,
     ConversationValidationError,
@@ -255,11 +261,47 @@ def _message_to_schema(msg: Message) -> ComplaintMessageOut:
     )
 
 
+# Criminal law categories that should use BNS retrieval
+_CRIMINAL_CATEGORIES = frozenset({
+    "Criminal / Personal Safety",
+    "Cyber & Financial Fraud",  # Often involves criminal provisions
+})
+
+# Categories that should use Constitution retrieval
+_CONSTITUTIONAL_CATEGORIES = frozenset({
+    "Family & Domestic",  # May involve constitutional rights
+    "Property & Tenancy",  # May involve constitutional property rights
+    "Consumer Dispute",
+    "Employment & Labour",
+    "General Legal Inquiry",
+})
+
+
 class ComplaintIntakeWorkflow:
     """Orchestrates Complaint AI intake, rule-based 112 screening, RAG, DB consultation, and persistence."""
 
-    def __init__(self, *, rag_service: LegalRAGService) -> None:
-        self.rag_service = rag_service
+    def __init__(
+        self,
+        *,
+        constitution_rag: LegalRAGService,
+        bns_retriever: BNSRetriever,
+        bns_rag: BNSRAGService | None = None,
+    ) -> None:
+        self.constitution_rag = constitution_rag
+        self.bns_retriever = bns_retriever
+        self._bns_rag_service = bns_rag
+
+    @property
+    def _bns_rag(self) -> "BNSRAGService":
+        if self._bns_rag_service is None:
+            self._bns_rag_service = _get_bns_rag_service(self.bns_retriever)
+        return self._bns_rag_service
+
+    def _select_retriever_for_category(self, category: str) -> str:
+        """Determine which retriever to use based on case category."""
+        if category in _CRIMINAL_CATEGORIES:
+            return "bns"
+        return "constitution"
 
     def chat(
         self,
@@ -334,7 +376,7 @@ class ComplaintIntakeWorkflow:
             else None
         )
 
-        # 6. Retrieve Constitutional context & generate preliminary legal info
+        # 6. Retrieve legal context based on case category & generate preliminary legal info
         limitations: list[str] = [_UNINDEXED_STATUTES_LIMITATION]
         if attachment_ids:
             limitations.append(_ATTACHMENT_OCR_LIMITATION)
@@ -356,47 +398,114 @@ class ComplaintIntakeWorkflow:
         rag_failed = False
         has_sufficient_context = False
         rag_answer_text = ""
+        retriever_used = "none"
 
         try:
-            rag_result = self.rag_service.answer_question(
-                clean_message,
-                language=language,
-                extra_context=extra_context,
-            )
-            has_sufficient_context = rag_result.has_sufficient_context
-            rag_answer_text = rag_result.answer
-            raw_citations = list(rag_result.citations)
-            citations = [CitationOut(**c.to_dict()) for c in rag_result.citations]
-            for lim in rag_result.limitations:
-                if lim not in limitations:
-                    limitations.append(lim)
-            for cit in rag_result.citations:
-                if cit.article_number or cit.schedule_number or cit.appendix_number:
-                    label = (
-                        f"Article {cit.article_number}"
-                        if cit.article_number
-                        else (
-                            f"Schedule {cit.schedule_number}"
-                            if cit.schedule_number
-                            else f"Appendix {cit.appendix_number}"
+            retriever_type = self._select_retriever_for_category(case_info.case_category)
+
+            if retriever_type == "bns":
+                # Use BNS retrieval for criminal law queries
+                bns_result = self._bns_rag.answer_question(
+                    clean_message,
+                    language=language,
+                )
+                has_sufficient_context = bns_result.has_sufficient_context
+                rag_answer_text = bns_result.answer
+                retriever_used = "bns"
+
+                # Convert BNS citations to CitationOut format
+                for cit in bns_result.citations:
+                    citations.append(CitationOut(
+                        source_id=cit.chunk_id,
+                        source=cit.source_file,
+                        unit_type=cit.chunk_type,
+                        article_number=cit.section_number,
+                        article_title=cit.section_title,
+                        provision_status=cit.commencement_status,
+                        is_synthetic=False,
+                        retrieval_channels=["bns_bm25"],
+                        bm25_rank=cit.rank,
+                        bm25_score=cit.score,
+                        excerpt=cit.excerpt or "",
+                    ))
+                    # Add BNS provisions to provisions_out
+                    if cit.section_number:
+                        provisions_out.append(
+                            ComplaintProvisionOut(
+                                law_name=cit.act_name,
+                                provision_number=f"Section {cit.section_number}"
+                                    + (f"({cit.subsection_number})" if cit.subsection_number else ""),
+                                title=cit.section_title or f"BNS Section {cit.section_number}",
+                                source=cit.source_file,
+                                applicability_note=(
+                                    f"BNS 2023 provision (commencement: {cit.commencement_status}). "
+                                    "Confirm applicability with a qualified advocate."
+                                ),
+                                temporal_note=case_info.temporal_statute_guidance,
+                            )
                         )
+
+                # Add BNS-specific limitations
+                for w in bns_result.warnings:
+                    if w not in limitations:
+                        limitations.append(w)
+                if bns_result.commencement_status != "in_force":
+                    limitations.append(
+                        f"BNS commencement status: {bns_result.commencement_status}. "
+                        "Provisions may not be in force; verify with advocate."
                     )
-                    provisions_out.append(
-                        ComplaintProvisionOut(
-                            law_name="Constitution of India",
-                            provision_number=label,
-                            title=cit.article_title or cit.unit_type or label,
-                            source=cit.source,
-                            applicability_note="Retrieved from Constitution v2 corpus as preliminary constitutional context; does not establish an offence.",
-                            temporal_note=None,
+
+            else:
+                # Use Constitution retrieval for non-criminal queries
+                rag_result = self.constitution_rag.answer_question(
+                    clean_message,
+                    language=language,
+                    extra_context=extra_context,
+                )
+                has_sufficient_context = rag_result.has_sufficient_context
+                rag_answer_text = rag_result.answer
+                raw_citations = list(rag_result.citations)
+                retriever_used = "constitution"
+                citations = [CitationOut(**c.to_dict()) for c in rag_result.citations]
+                for lim in rag_result.limitations:
+                    if lim not in limitations:
+                        limitations.append(lim)
+                for cit in rag_result.citations:
+                    if cit.article_number or cit.schedule_number or cit.appendix_number:
+                        label = (
+                            f"Article {cit.article_number}"
+                            if cit.article_number
+                            else (
+                                f"Schedule {cit.schedule_number}"
+                                if cit.schedule_number
+                                else f"Appendix {cit.appendix_number}"
+                            )
                         )
-                    )
+                        provisions_out.append(
+                            ComplaintProvisionOut(
+                                law_name="Constitution of India",
+                                provision_number=label,
+                                title=cit.article_title or cit.unit_type or label,
+                                source=cit.source,
+                                applicability_note="Retrieved from Constitution v2 corpus as preliminary constitutional context; does not establish an offence.",
+                                temporal_note=None,
+                            )
+                        )
+
         except RAGServiceError:
             rag_failed = True
             if not emergency.is_emergency:
                 raise
             limitations.append(
                 "LLM answer generation was unavailable during emergency triage; rule-based 112 safety guidance was returned."
+            )
+        except Exception as e:
+            # Catch BNSRAGServiceError and other exceptions
+            rag_failed = True
+            if not emergency.is_emergency:
+                raise
+            limitations.append(
+                f"Legal retrieval service unavailable ({type(e).__name__}); rule-based guidance returned."
             )
 
         # Compose safe response text (always leading with 112 guidance on emergency)
@@ -441,6 +550,7 @@ class ComplaintIntakeWorkflow:
                 "emergency_triggers": emergency.matched_triggers,
                 "has_sufficient_context": assessment_out.has_sufficient_context,
                 "attachment_ids": list(attachment_ids or []),
+                "retriever_used": retriever_used,
             },
             citations=raw_citations,
             assessment={

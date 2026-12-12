@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     CONSTITUTION_V2_CHUNKS_PATH: str = "reports/constitution_chunks_v2/chunks.jsonl"
     RAG_ENABLE_V2_VECTOR_RETRIEVAL: bool = False
     RAG_RRF_CONSTANT: int = 60
+    TRUSTED_PROXIES: list[str] = []
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.api.v1.endpoints.constitution import get_constitution_rag_service
+from app.api.v1.endpoints.bns import get_bns_retriever
 from app.db.session import get_db
 from app.models.user import User
 from app.models.complaint import Complaint
+from app.rag.retrieval.bns_retriever import BNSRetriever
 from app.schemas.complaints import (
     ComplaintChatRequest,
     ComplaintChatResponse,
@@ -20,6 +22,7 @@ from app.schemas.complaints import (
     ComplaintStatusUpdate,
 )
 from app.schemas.constitution import ConversationSummaryOut
+from app.services.bns_rag_service import BNSRAGService
 from app.services.conversation_service import (
     ConversationAccessDeniedError,
     ConversationNotFoundError,
@@ -31,11 +34,26 @@ from app.workflows.complaint.intake_workflow import ComplaintIntakeWorkflow
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
 
-def get_complaint_rag_service(
+def get_complaint_constitution_rag_service(
     rag_service: LegalRAGService = Depends(get_constitution_rag_service),
 ) -> LegalRAGService:
-    """Dependency providing LegalRAGService for Complaint AI intake."""
+    """Dependency providing LegalRAGService (Constitution-backed) for Complaint AI intake."""
     return rag_service
+
+
+def get_complaint_bns_retriever(
+    retriever: BNSRetriever = Depends(get_bns_retriever),
+) -> BNSRetriever:
+    """Dependency providing BNSRetriever for Complaint AI intake (criminal law queries)."""
+    return retriever
+
+
+def get_complaint_bns_rag_service(
+    retriever: BNSRetriever = Depends(get_complaint_bns_retriever),
+) -> BNSRAGService:
+    """Dependency providing BNSRAGService for Complaint AI intake (criminal law queries)."""
+    from app.services.bns_rag_service import BNSRAGService
+    return BNSRAGService(retriever=retriever)
 
 
 def _handle_complaint_ai_error(exc: Exception) -> HTTPException:
@@ -61,10 +79,16 @@ def complaint_chat(
     payload: ComplaintChatRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-    rag_service: LegalRAGService = Depends(get_complaint_rag_service),
+    constitution_rag: LegalRAGService = Depends(get_complaint_constitution_rag_service),
+    bns_retriever: BNSRetriever = Depends(get_complaint_bns_retriever),
+    bns_rag: BNSRAGService = Depends(get_complaint_bns_rag_service),
 ) -> ComplaintChatResponse:
     """Process a user complaint turn with 112 safety triage, fact extraction, and grounded retrieval."""
-    workflow = ComplaintIntakeWorkflow(rag_service=rag_service)
+    workflow = ComplaintIntakeWorkflow(
+        constitution_rag=constitution_rag,
+        bns_retriever=bns_retriever,
+        bns_rag=bns_rag,
+    )
     try:
         return workflow.chat(
             db,

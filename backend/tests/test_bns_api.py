@@ -399,13 +399,21 @@ def test_14_user_authentication_isolation_and_invalid_tokens(
 def test_15_and_16_existing_constitution_and_complaint_endpoints_unaffected(
     client,
     shared_constitution_retriever: ConstitutionV2Retriever,
+    shared_bns_retriever: BNSRetriever,
 ) -> None:
     """Existing Constitution and Complaint endpoints continue functioning normally alongside BNS."""
     const_llm = MockLLM(content="Article 21 protects life and personal liberty.")
+    comp_llm = MockLLM(content="Emergency guidance returned without LLM call.")
     app.dependency_overrides[get_constitution_retriever] = lambda: shared_constitution_retriever
     app.dependency_overrides[get_constitution_rag_service] = lambda: LegalRAGService(
         retriever=shared_constitution_retriever,
         llm_provider=const_llm,
+    )
+    # Override complaint BNS RAG service to use mock (for emergency case which routes to criminal category)
+    from app.api.v1.endpoints.complaints import get_complaint_bns_rag_service
+    app.dependency_overrides[get_complaint_bns_rag_service] = lambda: BNSRAGService(
+        retriever=shared_bns_retriever,
+        llm_provider=comp_llm,
     )
     try:
         headers = _register_and_login(client, email="regression.user@example.com")
@@ -429,3 +437,4 @@ def test_15_and_16_existing_constitution_and_complaint_endpoints_unaffected(
     finally:
         app.dependency_overrides.pop(get_constitution_retriever, None)
         app.dependency_overrides.pop(get_constitution_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_bns_rag_service, None)

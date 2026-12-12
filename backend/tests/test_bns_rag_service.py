@@ -435,3 +435,54 @@ def test_13_section_103_markdown_normalization_and_full_statutory_text(
     assert len(struct_res.structured_explanation.subsection_breakdown) == 2
     assert struct_res.structured_explanation.subsection_breakdown[0].label == "Section 103(1) — Individual Murder"
     assert r"\**" not in struct_res.structured_explanation.subsection_breakdown[0].summary
+
+
+def test_14_section_324_primary_assembly_and_primary_related_separation(
+    shared_bns_retriever: BNSRetriever,
+) -> None:
+    """Boundary-wall mischief query retrieves 324(1) + 324(2)-(6), separates primary vs related, and excludes noise."""
+    mock_llm = MockBNSLLMProvider(
+        content="Section 324(1) defines mischief and Section 324(2)-(6) sets graded punishments."
+    )
+    service = BNSRAGService(retriever=shared_bns_retriever, llm_provider=mock_llm)
+
+    res = service.answer_question(
+        "Someone deliberately breaks another person's boundary wall, causing financial damage. "
+        "What is the applicable BNS provision for mischief? Explain its essential ingredients and punishment. "
+        "Retrieve the exact statutory text and cite the relevant section."
+    )
+    assert res.has_sufficient_context is True
+    assert res.primary_section == "324"
+    assert res.related_sections == []
+    assert [c.chunk_id for c in res.primary_citations] == [
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s324_c01_9c598041af0f8c50",
+        "bns_2023_s324_c02_c3492d9562281f55",
+    ]
+    assert res.related_citations == []
+    assert res.citations == res.primary_citations
+    for forbidden in ("354", "143", "353", "326"):
+        assert forbidden not in [c.section_number for c in res.citations]
+
+    user_prompt = mock_llm.calls[0]["user_prompt"]
+    assert "=== PRIMARY STATUTORY PROVISION ===" in user_prompt
+    assert "324. (1) Whoever with intent to cause" in user_prompt
+    assert "(2) Whoever commits mischief shall be punished" in user_prompt
+
+    # Comparative / multi-section query clearly separates primary_citations from related_citations
+    comp_llm = MockBNSLLMProvider(content="Robbery (309) and dacoity (310) differ by five-person threshold.")
+    comp_svc = BNSRAGService(retriever=shared_bns_retriever, llm_provider=comp_llm)
+    comp_res = comp_svc.answer_question("Explain the difference between robbery and dacoity under BNS.")
+    assert comp_res.primary_citations
+    assert comp_res.related_citations
+    assert all(c.section_number == comp_res.primary_section for c in comp_res.primary_citations)
+    assert all(c.section_number != comp_res.primary_section for c in comp_res.related_citations)
+    comp_prompt = comp_llm.calls[0]["user_prompt"]
+    assert "=== PRIMARY STATUTORY PROVISION ===" in comp_prompt
+    assert "=== SECONDARY / RELATED PROVISIONS" in comp_prompt
+
+    # Low-signal ambiguous abstention states insufficient relevance rather than claiming non-existence
+    abstain_res = service.answer_question("What happens if someone causes trouble to a person?")
+    assert abstain_res.has_sufficient_context is False
+    assert "does not exist" not in abstain_res.answer.lower()
+    assert "low retrieval relevance" in abstain_res.answer.lower()

@@ -1,0 +1,309 @@
+{
+  "dataset_name": "bns_phase_9_6_3_eval_20_scenarios",
+  "version": "1.0",
+  "corpus_expected_chunks": 450,
+  "scenarios": [
+    {
+      "id": "S01",
+      "category": "Section 324 Combined (Test Case 1)",
+      "query": "Someone deliberately breaks another person's boundary wall, causing financial damage. What is the applicable BNS provision for mischief? Explain its essential ingredients and punishment. Retrieve the exact statutory text and cite the relevant section.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "324",
+      "expected_primary_options": ["324"],
+      "required_chunk_ids": [
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s324_c01_9c598041af0f8c50",
+        "bns_2023_s324_c02_c3492d9562281f55"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143", "353", "326"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S02",
+      "category": "Section 324 Ingredients",
+      "query": "What are the essential ingredients and Explanations of mischief under BNS?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "324",
+      "expected_primary_options": ["324"],
+      "required_chunk_ids": [
+        "bns_2023_s324_c00_48b43ebc966d27cd"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143", "3", "353"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S03",
+      "category": "Section 324 Punishment",
+      "query": "What is the punishment for mischief under BNS based on property damage value of fifty thousand or two lakh rupees?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "324",
+      "expected_primary_options": ["324"],
+      "required_chunk_ids": [
+        "bns_2023_s324_c02_c3492d9562281f55",
+        "bns_2023_s324_c00_48b43ebc966d27cd"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143", "353"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S04",
+      "category": "Section 324 Illustrations",
+      "query": "Give statutory examples and illustrations of mischief under BNS Section 324, such as flooding an ice-house or burning a valuable security.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "324",
+      "expected_primary_options": ["324"],
+      "required_chunk_ids": [
+        "bns_2023_s324_c01_9c598041af0f8c50",
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s324_c02_c3492d9562281f55"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143", "353"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S05",
+      "category": "Section 326 Aggravated Mischief",
+      "query": "Someone sets fire to a warehouse with explosive substance to destroy property. Which BNS mischief provision applies?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "326",
+      "expected_primary_options": ["326"],
+      "required_chunk_ids": [
+        "bns_2023_s326_c00_40c26f0b85022b64",
+        "bns_2023_s326_c02_d8a9b84662cf4491"
+      ],
+      "required_related_sections": ["324"],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S06",
+      "category": "Section 353 Public Mischief Homonym Check",
+      "query": "Someone spreads fake news and alarming rumours online causing fear among the public. Which BNS section applies?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "353",
+      "expected_primary_options": ["353"],
+      "required_chunk_ids": [
+        "bns_2023_s353_c00_2169e21d65005fd0",
+        "bns_2023_s353_c01_71b4904ab9dadb19"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["324", "320", "28"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S07",
+      "category": "Section 329 Criminal Trespass Scenario",
+      "query": "A person enters another's fenced agricultural plot unlawfully to intimidate the occupant. Explain criminal trespass and its ingredients under BNS.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "329",
+      "expected_primary_options": ["329"],
+      "required_chunk_ids": [
+        "bns_2023_s329_c00_77a1f402e57d7d6e"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S08",
+      "category": "Section 329 House-Trespass",
+      "query": "Someone enters a residential house used as a human dwelling without permission to insult the family. What are the ingredients and punishment under BNS?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "329",
+      "expected_primary_options": ["329"],
+      "required_chunk_ids": [
+        "bns_2023_s329_c00_77a1f402e57d7d6e"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["305", "354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S09",
+      "category": "Section 329 Exact Statutory Text",
+      "query": "Retrieve the exact statutory text of Section 329 of BNS regarding criminal trespass and house-trespass.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "329",
+      "expected_primary_options": ["329"],
+      "required_chunk_ids": [
+        "bns_2023_s329_c00_77a1f402e57d7d6e"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["305", "354", "143", "193"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S10",
+      "category": "Aggravated House-Breaking (330/331)",
+      "query": "A person breaks into a locked house at night by forcing open the door to commit an offence.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "330",
+      "expected_primary_options": ["330", "331"],
+      "required_chunk_ids": [
+        "bns_2023_s330_c00_9c5f469cba1b7667"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S11",
+      "category": "Section 351 Criminal Intimidation Scenario",
+      "query": "Someone threatens to burn another person's shop unless they withdraw a civil case. Explain criminal intimidation, ingredients and punishment under BNS.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "351",
+      "expected_primary_options": ["351"],
+      "required_chunk_ids": [
+        "bns_2023_s351_c00_eea52080d12267c6"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "355", "357", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S12",
+      "category": "Section 351 Aggravated Threat of Death/Grievous Hurt",
+      "query": "A person threatens to kill another or cause grievous hurt if money is not paid. What is the punishment for criminal intimidation under BNS?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "351",
+      "expected_primary_options": ["351"],
+      "required_chunk_ids": [
+        "bns_2023_s351_c00_eea52080d12267c6"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S13",
+      "category": "Section 351(4) Anonymous Threat Exact Lookup",
+      "query": "What is the additional punishment for criminal intimidation by anonymous communication under BNS Section 351(4)?",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "351",
+      "expected_primary_options": ["351"],
+      "required_chunk_ids": [
+        "bns_2023_s351_c00_eea52080d12267c6"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S14",
+      "category": "Multi-Offence Scenario (Trespass + Mischief + Intimidation)",
+      "query": "A neighbour trespasses onto another's courtyard, demolishes a boundary wall causing loss, and threatens to kill the owner.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "324",
+      "expected_primary_options": ["324", "329", "330", "351"],
+      "required_chunk_ids": [
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s351_c00_eea52080d12267c6"
+      ],
+      "required_related_sections": [],
+      "required_any_sections": [["329", "330"], ["324"], ["351"]],
+      "forbidden_sections": ["89", "193", "183", "26", "42"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S15",
+      "category": "Section 106(2) Commencement Guard",
+      "query": "Explain Section 106(2) and liability for rash driving causing death when driver escapes without reporting.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "106",
+      "expected_primary_options": ["106"],
+      "required_chunk_ids": [
+        "bns_2023_s106_c00_0eb0b03de9b98f43"
+      ],
+      "required_related_sections": [],
+      "forbidden_sections": ["193", "8", "53"],
+      "expected_commencement_status": "not_in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S16",
+      "category": "Comparative Section 309 vs Section 310",
+      "query": "Explain the difference between robbery and dacoity under BNS.",
+      "expected_sufficient_context": true,
+      "expected_primary_section": "310",
+      "expected_primary_options": ["309", "310"],
+      "required_chunk_ids": [
+        "bns_2023_s310_c00_38047446d5398163"
+      ],
+      "required_related_sections": ["309"],
+      "required_any_sections": [["309"], ["310"]],
+      "forbidden_sections": ["354", "143"],
+      "expected_commencement_status": "in_force",
+      "expected_abstention_reason": null
+    },
+    {
+      "id": "S17",
+      "category": "Negative Off-Corpus Query",
+      "query": "How do I file an FIR under BNSS Section 173 or IPC Section 427?",
+      "expected_sufficient_context": false,
+      "expected_primary_section": null,
+      "expected_primary_options": [],
+      "required_chunk_ids": [],
+      "required_related_sections": [],
+      "forbidden_sections": [],
+      "expected_commencement_status": "status_unverified",
+      "expected_abstention_reason": "insufficient_bns_relevance"
+    },
+    {
+      "id": "S18",
+      "category": "Negative Nonexistent Section Lookup",
+      "query": "Explain Section 24A and Section 999 of BNS.",
+      "expected_sufficient_context": false,
+      "expected_primary_section": null,
+      "expected_primary_options": [],
+      "required_chunk_ids": [],
+      "required_related_sections": [],
+      "forbidden_sections": [],
+      "expected_commencement_status": "status_unverified",
+      "expected_abstention_reason": "requested_section_not_found"
+    },
+    {
+      "id": "S19",
+      "category": "Negative Non-Legal Query",
+      "query": "How to bake bread at home?",
+      "expected_sufficient_context": false,
+      "expected_primary_section": null,
+      "expected_primary_options": [],
+      "required_chunk_ids": [],
+      "required_related_sections": [],
+      "forbidden_sections": [],
+      "expected_commencement_status": "status_unverified",
+      "expected_abstention_reason": "insufficient_bns_relevance"
+    },
+    {
+      "id": "S20",
+      "category": "Ambiguous Low-Signal Query",
+      "query": "What happens if someone causes trouble to a person?",
+      "expected_sufficient_context": false,
+      "expected_primary_section": null,
+      "expected_primary_options": [],
+      "required_chunk_ids": [],
+      "required_related_sections": [],
+      "forbidden_sections": [],
+      "expected_commencement_status": "status_unverified",
+      "expected_abstention_reason": "insufficient_bns_relevance"
+    }
+  ]
+}
