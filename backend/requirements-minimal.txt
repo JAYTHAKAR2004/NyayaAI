@@ -1,0 +1,50 @@
+# Core FastAPI stack
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+starlette==1.10.0
+httpx==0.29.0
+
+# Pydantic & validation
+pydantic==2.14.4
+pydantic-settings==2.16.3
+pydantic-core==2.50.5
+email-validator==2.4.0
+typing_extensions==4.16.0
+
+# Database
+SQLAlchemy==2.1.9
+psycopg==3.3.9
+psycopg-binary==3.3.9
+alembic==1.20.1
+
+# Auth & Security
+PyJWT==2.15.1
+bcrypt==5.1.0
+argon2-cffi==25.1.0
+pwdlib==0.4.2
+
+# RAG & Retrieval
+chromadb==1.5.9
+rank-bm25==0.2.2
+langchain-core==1.9.0
+langchain-google-genai==4.5.4
+langchain==1.5.2
+
+# Document processing
+pypdf==7.2.0
+
+# Configuration & Utilities
+python-dotenv==1.2.4
+python-dateutil==4.0.0
+orjson==3.13.0
+xxhash==4.1.0
+zstandard==0.25.0
+uuid_utils==0.20.0
+propcache==0.5.4
+
+# Testing
+pytest==9.2.0
+pytest-asyncio==0.23.0
+
+# Timezone
+tzdata==2026.6

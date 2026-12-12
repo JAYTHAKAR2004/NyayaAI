@@ -239,3 +239,55 @@ def test_empty_malformed_corpus_and_invalid_input_handling(
     for bad_k in (0, -1, True):
         with pytest.raises(ValueError, match="top_k"):
             bns_retriever.retrieve("Section 103", top_k=bad_k)
+
+
+def test_phase_9_6_3_section_aware_assembly_and_token_hygiene(
+    bns_retriever: BNSRetriever,
+) -> None:
+    """Section-aware assembly preserves 324(1)+324(2)-(6), drops entity/homonym noise, and avoids explicit backfill."""
+    # Combined ingredients + punishment + exact text query for boundary-wall mischief
+    combined = bns_retriever.retrieve(
+        "Someone deliberately breaks another person's boundary wall, causing financial damage. "
+        "What is the applicable BNS provision for mischief? Explain its essential ingredients and punishment. "
+        "Retrieve the exact statutory text and cite the relevant section.",
+        top_k=5,
+    )
+    assert combined.primary_section == "324"
+    assert combined.related_sections == []
+    assert [h.chunk_id for h in combined.results] == [
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s324_c01_9c598041af0f8c50",
+        "bns_2023_s324_c02_c3492d9562281f55",
+    ]
+    assert "324. (1) Whoever with intent to cause" in combined.results[0].content
+    assert "(2) Whoever commits mischief shall be punished" in combined.results[2].content
+
+    # Ingredients-only query prioritizes 324(1) + Explanations without unrelated Section 3 / 354 / 143
+    ing = bns_retriever.retrieve(
+        "What are the essential ingredients and Explanations of mischief under BNS?",
+        top_k=5,
+    )
+    assert ing.primary_section == "324"
+    assert ing.results[0].chunk_id == "bns_2023_s324_c00_48b43ebc966d27cd"
+    assert ing.related_sections == []
+
+    # General explanation without exact-text/illustration keywords omits unnecessary illustration_block
+    general = bns_retriever.retrieve(
+        "Explain mischief under BNS, its essential ingredients and punishment.",
+        top_k=5,
+    )
+    assert general.primary_section == "324"
+    assert [h.chunk_id for h in general.results] == [
+        "bns_2023_s324_c00_48b43ebc966d27cd",
+        "bns_2023_s324_c02_c3492d9562281f55",
+    ]
+
+    # Single explicit section lookup does not backfill unrelated sections just to fill top_k=5
+    sec_106 = bns_retriever.retrieve(
+        "Explain Section 106(2) and liability for rash driving causing death when driver escapes without reporting.",
+        top_k=5,
+    )
+    assert sec_106.primary_section == "106"
+    assert sec_106.related_sections == []
+    assert [h.section_number for h in sec_106.results] == ["106"]
+    assert sec_106.commencement_status == "not_in_force"

@@ -44,28 +44,55 @@ _REQUIRED_CHUNK_FIELDS = (
 
 _ENGLISH_STOPWORDS = frozenset(
     {
-        "a", "an", "and", "another", "any", "are", "as", "at", "be", "been", "being",
-        "but", "by", "can", "could", "did", "do", "does", "doing", "every", "for",
-        "from", "had", "has", "have", "he", "her", "him", "his", "how", "i", "if",
-        "in", "into", "is", "it", "its", "may", "me", "might", "more", "most", "my",
-        "no", "not", "of", "on", "only", "or", "other", "our", "out", "please",
-        "regarding", "shall", "she", "should", "so", "some", "someone", "something",
-        "such", "tell", "than", "that", "the", "their", "them", "these", "they",
-        "this", "those", "through", "to", "under", "upon", "us", "was", "we", "were",
-        "what", "when", "where", "which", "who", "whom", "why", "will", "with",
-        "within", "without", "would", "you", "your",
+        "a", "about", "above", "after", "again", "against", "all", "am", "among",
+        "an", "and", "another", "any", "are", "around", "as", "at", "be",
+        "because", "been", "before", "being", "below", "between", "both", "but",
+        "by", "can", "could", "did", "do", "does", "doing", "down", "during",
+        "each", "every", "few", "for", "from", "further", "had", "has", "have",
+        "having", "he", "her", "here", "hers", "herself", "him", "himself", "his",
+        "how", "i", "if", "in", "into", "is", "it", "its", "itself", "just",
+        "may", "me", "might", "more", "most", "my", "myself", "no", "nor", "not",
+        "now", "of", "off", "on", "once", "only", "onto", "or", "other", "our",
+        "ours", "ourselves", "out", "over", "own", "please", "regarding", "same",
+        "shall", "she", "should", "so", "some", "someone", "something", "such",
+        "tell", "than", "that", "the", "their", "theirs", "them", "themselves",
+        "then", "there", "these", "they", "this", "those", "through", "to", "too",
+        "under", "until", "up", "upon", "us", "very", "was", "we", "were",
+        "what", "when", "where", "which", "while", "who", "whom", "why", "will",
+        "with", "within", "without", "would", "you", "your", "yours", "yourself",
     }
 )
 
 _GENERIC_BNS_QUERY_BOILERPLATE = frozenset(
     {
-        "act", "applicable", "apply", "between", "bharatiya", "bns", "chapter",
-        "clause", "commencement", "compare", "concern", "concerning", "concerns",
-        "difference", "different", "distinguish", "enacted", "explain", "india",
-        "indian", "law", "laws", "legal", "meaning", "nyaya", "offence", "offences",
-        "provision", "provisions", "provisioned", "read", "related", "sanhita",
-        "section", "sections", "sec", "secs", "state", "status", "subsection",
-        "summary", "versus", "vs",
+        "act", "answer", "applicable", "apply", "bharatiya", "bns", "brief",
+        "briefly", "chapter", "citation", "citations", "cite", "clause", "commencement",
+        "compare", "comparison", "concern", "concerning", "concerns", "condition",
+        "conditions", "constitute", "constitutes", "difference", "different",
+        "distinguish", "element", "elements", "enacted", "essential", "essentials",
+        "exact", "explain", "explanation", "explanations", "give", "identify",
+        "india", "indian", "ingredient", "ingredients", "law", "laws", "legal",
+        "meaning", "mention", "nyaya", "offence", "offences", "proviso", "provisos",
+        "provision", "provisions", "provisioned", "question", "quote", "read",
+        "related", "relevant", "requisite", "requisites", "retrieve", "sanhita",
+        "section", "sections", "sec", "secs", "show", "specify", "state",
+        "status", "statutory", "subsection", "summary", "text", "verbatim",
+        "versus", "vs", "wording",
+    }
+)
+
+# Generic human/narrative entities or high-frequency legal prose words that must never
+# qualify an unrelated section via title_partial_match on their own.
+_GENERIC_ENTITY_TITLE_WORDS = frozenset(
+    {
+        "act", "acts", "anyone", "anybody", "case", "cause", "caused", "causes",
+        "causing", "child", "commit", "commits", "committed", "committing",
+        "complaint", "damage", "deliberately", "fact", "facts", "financial",
+        "ground", "human", "individual", "individuals", "injury", "intent",
+        "intention", "intentionally", "knowing", "knowledge", "liability", "loss",
+        "man", "matter", "neighbour", "others", "owner", "party", "people",
+        "permission", "person", "persons", "property", "public", "report",
+        "somebody", "trouble", "unlawfully", "woman",
     }
 )
 
@@ -140,8 +167,23 @@ _LEGAL_TERM_SYNONYMS: dict[str, tuple[str, ...]] = {
     "hurt": ("hurt",),
     "grievous": ("grievous", "hurt"),
     "forgery": ("forgery", "forged"),
-    "trespass": ("trespass",),
+    "trespass": ("trespass", "enters"),
+    "trespasses": ("trespass", "enters"),
+    "trespassed": ("trespass", "enters"),
+    "breaking": ("breaking", "house"),
     "mischief": ("mischief",),
+    "demolish": ("mischief", "damage"),
+    "demolishes": ("mischief", "damage"),
+    "demolished": ("mischief", "damage"),
+    "intimidation": ("intimidation", "threatens", "injury"),
+    "threat": ("intimidation", "threatens", "injury"),
+    "threaten": ("intimidation", "threatens", "injury"),
+    "threatens": ("intimidation", "threatens", "injury"),
+    "threatening": ("intimidation", "threatens", "injury"),
+    "anonymous": ("anonymous", "intimidation"),
+    "rumour": ("rumour", "false", "statements"),
+    "rumours": ("rumour", "false", "statements"),
+    "fake": ("false", "rumour", "statements", "public"),
     "terrorism": ("terrorist",),
     "terrorist": ("terrorist",),
     "snatching": ("snatching",),
@@ -177,8 +219,20 @@ _NON_BNS_ADJACENT_SEC_RE = re.compile(
     r"\b(?:sections?|secs?\.?|u/s)\s*\d{1,4}[a-z]?(?:\s*\([^)]+\))*\s*(?:of\s+(?:the\s+)?)?(?:ipc|indian\s+penal\s+code|crpc|bnss|bsa|evidence\s+act)\b"
     r")"
 )
-_PUNISHMENT_INTENT_WORDS = frozenset({"punishment", "punishments", "punish", "penalty", "sentence", "imprisonment"})
+_PUNISHMENT_INTENT_WORDS = frozenset({"punishment", "punishments", "punish", "punished", "penalty", "sentence", "imprisonment"})
 _DEFINITION_INTENT_WORDS = frozenset({"define", "defines", "definition", "definitions", "meaning"})
+_INGREDIENTS_INTENT_WORDS = frozenset(
+    {
+        "ingredient", "ingredients", "element", "elements", "essential",
+        "essentials", "requisite", "requisites", "condition", "conditions",
+        "constitute", "constitutes",
+    }
+)
+_EXACT_TEXT_INTENT_WORDS = frozenset(
+    {"exact", "verbatim", "wording", "text", "statutory", "bare", "quote", "cite"}
+)
+_ILLUSTRATION_INTENT_WORDS = frozenset({"illustration", "illustrations", "example", "examples"})
+_COMPARATIVE_INTENT_WORDS = frozenset({"difference", "compare", "comparison", "distinguish", "versus", "vs"})
 _SUBSTANTIVE_MODIFIER_WORDS = frozenset(
     {
         "punishment", "punishments", "punish", "punished", "penalty", "sentence",
@@ -304,6 +358,10 @@ class _AnalyzedBNSQuery:
     expanded_query: str
     wants_punishment: bool
     wants_definition: bool
+    wants_ingredients: bool
+    wants_exact_text: bool
+    wants_illustrations: bool
+    is_comparative: bool
     mentions_section_106_2_topic: bool
     out_of_corpus_markers: tuple[str, ...]
 
@@ -318,12 +376,16 @@ def resolve_bns_path(path: Path | str) -> Path:
 
 def tokenize_bns_text(text: str, *, drop_generic_boilerplate: bool = False) -> list[str]:
     """Deterministically tokenize statutory text or queries for BM25 indexing and matching."""
+    normalized = re.sub(r"['’]s\b", "", (text or "").lower())
     tokens: list[str] = []
-    for raw in re.findall(r"[a-z0-9]+", (text or "").lower()):
+    for raw in re.findall(r"[a-z0-9]+", normalized):
         if raw in _ENGLISH_STOPWORDS:
             continue
-        if drop_generic_boilerplate and raw in _GENERIC_BNS_QUERY_BOILERPLATE:
-            continue
+        if drop_generic_boilerplate:
+            if raw in _GENERIC_BNS_QUERY_BOILERPLATE:
+                continue
+            if len(raw) == 1 and raw.isalpha():
+                continue
         tokens.append(raw)
     return tokens
 
@@ -574,21 +636,31 @@ def _analyze_bns_query(query: str) -> _AnalyzedBNSQuery:
     explicit_sec_nums = tuple(dict.fromkeys(r.section_number for r in explicit_refs))
 
     raw_tokens = tuple(tokenize_bns_text(lower, drop_generic_boilerplate=False))
-    # Strip explicit section numbers from lexical boilerplate calculation unless text lacks terms.
+    raw_token_set = set(raw_tokens)
+
+    # Strip explicit section numbers, boilerplate directives, and stray 1-char letters.
     explicit_num_tokens = set(explicit_sec_nums) | {
         r.subsection_number for r in explicit_refs if r.subsection_number
     }
     specific_tokens_list = [
         tok
         for tok in raw_tokens
-        if tok not in _GENERIC_BNS_QUERY_BOILERPLATE and tok not in explicit_num_tokens
+        if tok not in _GENERIC_BNS_QUERY_BOILERPLATE
+        and tok not in explicit_num_tokens
+        and not (len(tok) == 1 and tok.isalpha())
     ]
     specific_tokens = tuple(dict.fromkeys(specific_tokens_list))
 
     # Build synonym-enriched query tokens deterministically.
+    is_threat_to_kill = bool(re.search(r"\bthreaten(?:s|ing)?\s+to\s+kill\b", lower))
     expanded_terms: list[str] = []
     for tok in specific_tokens:
         expanded_terms.append(tok)
+        if tok == "kill" and is_threat_to_kill:
+            for syn in ("threatens", "intimidation"):
+                if syn not in expanded_terms:
+                    expanded_terms.append(syn)
+            continue
         for syn in _LEGAL_TERM_SYNONYMS.get(tok, ()):
             if syn not in expanded_terms:
                 expanded_terms.append(syn)
@@ -606,9 +678,35 @@ def _analyze_bns_query(query: str) -> _AnalyzedBNSQuery:
         for term in ("criminal", "conspiracy"):
             if term not in expanded_terms:
                 expanded_terms.append(term)
+    if "criminal trespass" in lower or "house trespass" in lower or "house-trespass" in lower:
+        for term in ("criminal", "trespass", "house"):
+            if term not in expanded_terms:
+                expanded_terms.append(term)
+    elif "trespasses" in raw_token_set or "trespass" in raw_token_set:
+        for term in ("criminal", "trespass"):
+            if term not in expanded_terms:
+                expanded_terms.append(term)
+    if "breaks into" in lower or "forcing open" in lower or "house breaking" in lower or "house-breaking" in lower:
+        for term in ("house", "breaking", "trespass", "lurking"):
+            if term not in expanded_terms:
+                expanded_terms.append(term)
+    if "criminal intimidation" in lower or is_threat_to_kill:
+        for term in ("criminal", "intimidation", "threatens", "injury"):
+            if term not in expanded_terms:
+                expanded_terms.append(term)
 
-    wants_punishment = bool(set(raw_tokens) & _PUNISHMENT_INTENT_WORDS)
-    wants_definition = bool(set(raw_tokens) & _DEFINITION_INTENT_WORDS)
+    wants_punishment = bool(raw_token_set & _PUNISHMENT_INTENT_WORDS)
+    wants_definition = bool(raw_token_set & _DEFINITION_INTENT_WORDS)
+    wants_ingredients = bool(raw_token_set & _INGREDIENTS_INTENT_WORDS)
+    wants_exact_text = bool(raw_token_set & _EXACT_TEXT_INTENT_WORDS) or (
+        "statutory" in raw_token_set and "text" in raw_token_set
+    )
+    wants_illustrations = bool(raw_token_set & _ILLUSTRATION_INTENT_WORDS)
+    is_comparative = (
+        bool(raw_token_set & _COMPARATIVE_INTENT_WORDS)
+        or ("between" in raw_token_set and "and" in raw_token_set)
+        or len(explicit_sec_nums) >= 2
+    )
     mentions_106_2_topic = any(
         ref.section_number == "106" and ref.subsection_number == "2" for ref in explicit_refs
     ) or any(
@@ -634,6 +732,10 @@ def _analyze_bns_query(query: str) -> _AnalyzedBNSQuery:
         expanded_query=expanded_query,
         wants_punishment=wants_punishment,
         wants_definition=wants_definition,
+        wants_ingredients=wants_ingredients,
+        wants_exact_text=wants_exact_text,
+        wants_illustrations=wants_illustrations,
+        is_comparative=is_comparative,
         mentions_section_106_2_topic=mentions_106_2_topic,
         out_of_corpus_markers=out_markers,
     )
@@ -875,14 +977,34 @@ class BNSRetriever:
         )
 
         # Normalize specific query terms and substantive offence subjects separately from modifiers
+        # and generic narrative/entity nouns (e.g., "person", "causing", "owner", "loss").
         specific_set = set(analyzed.specific_tokens)
+        non_entity_specific = {
+            tok for tok in specific_set if tok not in _GENERIC_ENTITY_TITLE_WORDS
+        }
         expanded_specific_set = set(query_bm25_tokens)
         substantive_query_tokens = {
-            tok for tok in specific_set if tok not in _SUBSTANTIVE_MODIFIER_WORDS
+            tok
+            for tok in non_entity_specific
+            if tok not in _SUBSTANTIVE_MODIFIER_WORDS
         }
         substantive_subject_tokens = set(substantive_query_tokens)
+        is_threat_to_kill = bool(re.search(r"\bthreaten(?:s|ing)?\s+to\s+kill\b", analyzed.query_lower))
         for tok in substantive_query_tokens:
-            substantive_subject_tokens.update(_LEGAL_TERM_SYNONYMS.get(tok, ()))
+            if tok == "kill" and is_threat_to_kill:
+                for syn in ("threatens", "intimidation"):
+                    substantive_subject_tokens.add(syn)
+                continue
+            for syn in _LEGAL_TERM_SYNONYMS.get(tok, ()):
+                if syn not in _GENERIC_ENTITY_TITLE_WORDS:
+                    substantive_subject_tokens.add(syn)
+
+        raw_token_set = set(analyzed.raw_tokens)
+        public_mischief_context = bool(
+            raw_token_set
+            & {"public", "statement", "statements", "rumour", "rumours", "news", "fake", "false", "alarming", "electronic", "circulates", "publishes"}
+        )
+        theft_query_context = bool(raw_token_set & {"theft", "steal", "stealing", "stolen", "robbery", "dacoity"})
 
         scored: list[tuple[float, float, int, str, dict[str, Any]]] = []
         for idx, chunk in enumerate(self.chunks):
@@ -906,7 +1028,11 @@ class BNSRetriever:
                         exact_clause_match = True
 
             # Check exact phrase or full title containment inside query
-            title_words = [w for w in title_norm.split() if w not in _ENGLISH_STOPWORDS]
+            title_words = [
+                w
+                for w in title_norm.split()
+                if w not in _ENGLISH_STOPWORDS and w not in _GENERIC_BNS_QUERY_BOILERPLATE
+            ]
             query_norm = re.sub(r"[^a-z0-9\s]", " ", analyzed.query_lower).strip()
             exact_title_phrase = bool(title_norm) and len(title_norm) >= 4 and (
                 re.search(rf"\b{re.escape(title_norm)}\b", query_norm) is not None
@@ -914,34 +1040,54 @@ class BNSRetriever:
             title_all_words_present = bool(title_words) and all(w in query_norm.split() for w in title_words)
 
             specific_overlap = specific_set & doc_tokens
+            non_entity_doc_overlap = non_entity_specific & doc_tokens
             expanded_overlap = expanded_specific_set & doc_tokens
             substantive_doc_overlap = substantive_query_tokens & doc_tokens
             subject_doc_overlap = substantive_subject_tokens & doc_tokens
-            direct_title_overlap = (
-                (substantive_query_tokens if substantive_query_tokens else specific_set) & title_tokens
+            title_subject_pool = substantive_query_tokens if substantive_query_tokens else non_entity_specific
+            direct_title_overlap = (title_subject_pool & title_tokens) - _GENERIC_ENTITY_TITLE_WORDS
+            synonym_title_overlap = (substantive_subject_tokens & title_tokens) - _GENERIC_ENTITY_TITLE_WORDS
+
+            # Unmentioned primary-offence guard: Sec 305 ("Theft in a dwelling house...")
+            # must not falsely lead on pure house-trespass queries that never mention theft.
+            if sec == "305" and not is_explicit_sec and not theft_query_context:
+                direct_title_overlap = direct_title_overlap - {"house", "dwelling"}
+                synonym_title_overlap = synonym_title_overlap - {"house", "dwelling"}
+
+            # Homonym guard: Section 353 ("public mischief" via false rumours/statements)
+            # must not falsely match property-mischief queries lacking public/rumour/statement cues.
+            suppressed_353_homonym = (
+                sec == "353"
+                and not is_explicit_sec
+                and "mischief" in raw_token_set
+                and not public_mischief_context
             )
-            synonym_title_overlap = substantive_subject_tokens & title_tokens
+            if suppressed_353_homonym:
+                direct_title_overlap = set()
+                synonym_title_overlap = set()
 
             # Skip candidates with neither explicit section match nor lexical relevance
             if not is_explicit_sec:
+                if suppressed_353_homonym:
+                    continue
                 if not expanded_overlap and not exact_title_phrase:
                     continue
 
-                # If user named substantive offence words (e.g. "murder", "theft", "conspiracy"),
-                # reject provisions that only match structural modifiers like "punishment" or "criminal".
+                # If user named substantive offence subjects (e.g. "murder", "mischief", "trespass"),
+                # reject provisions that only match structural modifiers or generic entity nouns.
                 if substantive_query_tokens and not subject_doc_overlap and not exact_title_phrase:
                     continue
 
                 # Honest relevance gate against generic keyword pollution and off-corpus topics
                 if analyzed.out_of_corpus_markers and not exact_title_phrase and not direct_title_overlap:
-                    if bm25_raw < 10.0 and len(specific_overlap) < 3:
+                    if bm25_raw < 10.0 and len(non_entity_doc_overlap) < 3:
                         continue
 
                 if not exact_title_phrase and not title_all_words_present:
                     if (
                         not direct_title_overlap
                         and not synonym_title_overlap
-                        and len(specific_overlap) < 2
+                        and len(non_entity_doc_overlap) < 2
                         and len(expanded_overlap) < 2
                     ):
                         continue
@@ -954,7 +1100,7 @@ class BNSRetriever:
             score = (
                 bm25_raw
                 + (len(substantive_doc_overlap) * 6.0)
-                + (len(specific_overlap) * 1.5)
+                + (len(non_entity_doc_overlap) * 1.5)
                 + (len(direct_title_overlap) * 12.0)
             )
 
@@ -964,7 +1110,7 @@ class BNSRetriever:
                 score += 75.0 + (len(title_words) * 4.0)
             elif direct_title_overlap:
                 substantive_title_words = [
-                    w for w in title_words if w not in _SUBSTANTIVE_MODIFIER_WORDS
+                    w for w in title_words if w not in _SUBSTANTIVE_MODIFIER_WORDS and w not in _GENERIC_ENTITY_TITLE_WORDS
                 ] or title_words
                 if len(direct_title_overlap) >= max(1, len(substantive_title_words)):
                     tier = max(tier, 2)
@@ -974,21 +1120,32 @@ class BNSRetriever:
                     tier = max(tier, 2)
                     reason = "title_partial_match"
                     score += 14.0 + (len(direct_title_overlap) * 3.0)
+            elif synonym_title_overlap and len(subject_doc_overlap) >= 1:
+                tier = max(tier, 2)
+                reason = "title_synonym_match"
+                score += 16.0 + (len(synonym_title_overlap) * 4.0)
 
-            # Punishment / definition structural awareness
+            # Punishment / ingredients / definition structural awareness
+            chunk_type = str(chunk.get("chunk_type") or "")
+            chunk_idx = int(chunk.get("chunk_index", 0))
             if analyzed.wants_punishment:
                 if "punishment for" in title_norm:
                     score += 32.0
                 elif "shall be punished with" in content_lower or "punished with" in content_lower:
                     score += 18.0
-                if chunk.get("chunk_type") == "illustration_block":
+                if chunk_type == "illustration_block" and not (analyzed.wants_exact_text or analyzed.wants_illustrations):
                     score -= 12.0
 
-            if analyzed.wants_definition:
-                if title_norm == "definitions":
+            if analyzed.wants_definition or analyzed.wants_ingredients or analyzed.wants_exact_text:
+                if analyzed.wants_definition and title_norm == "definitions":
                     score += 25.0
-                if chunk.get("chunk_type") in ("section_full", "section_intro"):
-                    score += 8.0
+                if chunk_idx == 0 and chunk_type in ("section_full", "section_intro", "subsection_block"):
+                    score += 16.0
+                elif chunk_type == "explanation_block":
+                    score += 12.0
+
+            if analyzed.wants_illustrations and chunk_type == "illustration_block":
+                score += 18.0
 
             if analyzed.mentions_section_106_2_topic and sec == "106":
                 score += 28.0
@@ -1031,6 +1188,160 @@ class BNSRetriever:
 
         return scored, warnings
 
+    def _passes_secondary_relevance_gate(
+        self,
+        candidate_item: tuple[float, float, int, str, dict[str, Any]],
+        *,
+        primary_item: tuple[float, float, int, str, dict[str, Any]],
+        analyzed: _AnalyzedBNSQuery,
+    ) -> bool:
+        """Apply dual-threshold relevance filtering for candidate related sections."""
+        cand_score, cand_bm25, cand_tier, _cand_reason, cand_chunk = candidate_item
+        primary_score, _p_bm25, _p_tier, _p_reason, primary_chunk = primary_item
+
+        cand_sec = _normalize_sec_token(str(cand_chunk["section_number"]))
+        primary_sec = _normalize_sec_token(str(primary_chunk["section_number"]))
+        if cand_sec == primary_sec:
+            return False
+
+        if cand_sec in analyzed.explicit_section_numbers:
+            return True
+        # Explicit single-section lookup must never backfill unrelated sections to fill top_k.
+        if len(analyzed.explicit_section_numbers) == 1:
+            return False
+
+        # Baseline absolute quality checks
+        if cand_score < self.min_relevance_score or cand_bm25 < 4.5:
+            return False
+
+        # Check whether candidate matches a strong title/concept signal independent of generic words
+        title_tokens = self._chunk_title_tokens[str(cand_chunk["chunk_id"])]
+        primary_title_tokens = self._chunk_title_tokens[str(primary_chunk["chunk_id"])]
+        non_entity_tokens = {
+            tok
+            for tok in analyzed.specific_tokens
+            if tok not in _GENERIC_ENTITY_TITLE_WORDS and tok not in _SUBSTANTIVE_MODIFIER_WORDS
+        }
+        cand_title_hits = (non_entity_tokens & title_tokens) - _GENERIC_ENTITY_TITLE_WORDS
+        primary_title_hits = (non_entity_tokens & primary_title_tokens) - _GENERIC_ENTITY_TITLE_WORDS
+
+        # Distinct multi-offence signal (e.g., Scenario 14 combining Trespass + Mischief + Intimidation)
+        if cand_tier >= 2 and cand_title_hits and not cand_title_hits.issubset(primary_title_hits):
+            if cand_bm25 >= 11.0 and cand_score >= max(self.min_relevance_score * 3.5, primary_score * 0.45):
+                return True
+
+        # Exact title match sibling or comparative peer (e.g. 101 Murder, 309 Robbery, 324 Mischief)
+        if cand_tier >= 3 and cand_score >= primary_score * (0.38 if analyzed.is_comparative else 0.50):
+            return True
+
+        # Multi-word title concept match sibling (e.g. 102 Culpable homicide, 311/312 Robbery/Dacoity)
+        if cand_tier >= 2 and len(cand_title_hits) >= 2 and cand_score >= primary_score * (0.38 if analyzed.is_comparative else 0.52):
+            return True
+
+        # Single-word partial-title or high-BM25 sibling requires stronger absolute & relative alignment
+        if cand_tier >= 2 and cand_bm25 >= 15.0 and cand_score >= primary_score * 0.65:
+            return True
+
+        return False
+
+    def _assemble_primary_section_chunks(
+        self,
+        primary_item: tuple[float, float, int, str, dict[str, Any]],
+        *,
+        scored: list[tuple[float, float, int, str, dict[str, Any]]],
+        analyzed: _AnalyzedBNSQuery,
+        max_chunks: int,
+    ) -> list[tuple[float, float, int, str, dict[str, Any]]]:
+        """Collect all relevant chunks belonging to the primary section in canonical order."""
+        primary_sec = _normalize_sec_token(str(primary_item[4]["section_number"]))
+        all_sec_chunks = self._chunks_by_section.get(primary_sec, [])
+        if len(all_sec_chunks) <= 1 or max_chunks <= 1:
+            return [primary_item]
+
+        scored_by_cid = {str(item[4]["chunk_id"]): item for item in scored}
+        # Only pull up to 4 statutory chunks automatically so large sections remain bounded.
+        primary_cap = min(max_chunks, 4)
+
+        def _entry_for(ch: dict[str, Any]) -> tuple[float, float, int, str, dict[str, Any]]:
+            cid = str(ch["chunk_id"])
+            if cid in scored_by_cid:
+                return scored_by_cid[cid]
+            return (
+                round(primary_item[0] * 0.85, 6),
+                0.0,
+                primary_item[2],
+                "primary_section_sibling",
+                ch,
+            )
+
+        include_illustrations = (
+            analyzed.wants_exact_text
+            or analyzed.wants_illustrations
+            or str(primary_item[4].get("chunk_type")) == "illustration_block"
+        )
+        statutory_entries: list[tuple[float, float, int, str, dict[str, Any]]] = []
+        illustration_entries: list[tuple[float, float, int, str, dict[str, Any]]] = []
+
+        for ch in all_sec_chunks:
+            ctype = str(ch.get("chunk_type") or "")
+            entry = _entry_for(ch)
+            if ctype == "illustration_block":
+                if include_illustrations and (len(str(ch.get("content") or "")) <= 2500 or entry[4]["chunk_id"] == primary_item[4]["chunk_id"]):
+                    illustration_entries.append(entry)
+            else:
+                statutory_entries.append(entry)
+
+        # Ensure opening c00 chunk (definition/ingredients) and primary hit are always preserved.
+        chosen_by_cid: dict[str, tuple[float, float, int, str, dict[str, Any]]] = {}
+        primary_cid = str(primary_item[4]["chunk_id"])
+        chosen_by_cid[primary_cid] = primary_item
+
+        if statutory_entries:
+            opening = statutory_entries[0]
+            chosen_by_cid[str(opening[4]["chunk_id"])] = opening
+
+        # Add remaining non-illustration chunks in statutory order if section fits cleanly
+        # or if ingredients / exact text / general explanation requires complete statutory wording.
+        if len(statutory_entries) + len(illustration_entries) <= primary_cap or (
+            analyzed.wants_ingredients or analyzed.wants_exact_text or analyzed.wants_definition
+        ):
+            for entry in statutory_entries:
+                if len(chosen_by_cid) >= primary_cap:
+                    break
+                chosen_by_cid.setdefault(str(entry[4]["chunk_id"]), entry)
+            if include_illustrations:
+                for entry in illustration_entries:
+                    if len(chosen_by_cid) >= primary_cap:
+                        break
+                    chosen_by_cid.setdefault(str(entry[4]["chunk_id"]), entry)
+
+        bundle = list(chosen_by_cid.values())
+
+        # Preserve subsection-first ranking only when user specifically queried punishment/subsection
+        # without asking for ingredients, definition, or exact statutory text.
+        if (
+            analyzed.wants_punishment
+            and not analyzed.wants_ingredients
+            and not analyzed.wants_definition
+            and not analyzed.wants_exact_text
+            and not analyzed.wants_illustrations
+        ):
+            bundle.sort(
+                key=lambda item: (
+                    0 if str(item[4]["chunk_id"]) == primary_cid else 1,
+                    int(item[4].get("chunk_index", 0)),
+                    str(item[4]["chunk_id"]),
+                )
+            )
+        else:
+            bundle.sort(
+                key=lambda item: (
+                    int(item[4].get("chunk_index", 0)),
+                    str(item[4]["chunk_id"]),
+                )
+            )
+        return bundle[:max_chunks]
+
     def _select_top_k_hits(
         self,
         scored: list[tuple[float, float, int, str, dict[str, Any]]],
@@ -1038,11 +1349,11 @@ class BNSRetriever:
         analyzed: _AnalyzedBNSQuery,
         top_k: int,
     ) -> list[tuple[float, float, int, str, dict[str, Any]]]:
-        """Select top-k chunks preserving both exact multi-chunk order and multi-section breadth."""
+        """Select primary-section chunks first, then dual-filtered related sections."""
         if not scored:
             return []
 
-        # Single explicit section lookup (e.g. "What does Section 2 define?"): preserve that section's chunks first
+        # Single explicit section lookup: return ONLY target section's chunks (no unrelated backfill).
         if len(analyzed.explicit_section_numbers) == 1:
             target_sec = analyzed.explicit_section_numbers[0]
             exact_items = [
@@ -1050,42 +1361,73 @@ class BNSRetriever:
                 for item in scored
                 if _normalize_sec_token(str(item[4]["section_number"])) == target_sec
             ]
-            other_items = [
-                item
-                for item in scored
-                if _normalize_sec_token(str(item[4]["section_number"])) != target_sec
-            ]
-            # Sort non-exact matches softly behind exact section chunks if top_k exceeds section chunks
-            return (exact_items + other_items)[:top_k]
+            return exact_items[:top_k]
 
-        # Multi-section or concept query (e.g. "robbery and dacoity", "punishment for murder"):
-        # Select highest-scoring chunk per distinct matching section first for clear section coverage,
-        # then fill any remaining slots up to top_k with secondary chunks.
-        selected: list[tuple[float, float, int, str, dict[str, Any]]] = []
-        selected_ids: set[str] = set()
-        seen_sections: set[str] = set()
+        # Comparative or multi-section explicit queries (e.g. "robbery vs dacoity"):
+        # Select highest-scoring chunk per distinct qualifying section first, then expand primary chunks.
+        if analyzed.is_comparative:
+            selected: list[tuple[float, float, int, str, dict[str, Any]]] = []
+            selected_ids: set[str] = set()
+            seen_sections: set[str] = set()
+            primary_item = scored[0]
 
+            for item in scored:
+                cid = str(item[4]["chunk_id"])
+                sec = _normalize_sec_token(str(item[4]["section_number"]))
+                if sec in seen_sections:
+                    continue
+                if seen_sections and not self._passes_secondary_relevance_gate(
+                    item, primary_item=primary_item, analyzed=analyzed
+                ):
+                    continue
+                seen_sections.add(sec)
+                selected.append(item)
+                selected_ids.add(cid)
+                if len(selected) >= top_k:
+                    return selected
+
+            for item in scored:
+                cid = str(item[4]["chunk_id"])
+                sec = _normalize_sec_token(str(item[4]["section_number"]))
+                if cid in selected_ids or sec not in seen_sections:
+                    continue
+                selected.append(item)
+                selected_ids.add(cid)
+                if len(selected) >= top_k:
+                    break
+            return selected
+
+        # Non-comparative natural-language / scenario query:
+        # Step A: Assemble all necessary chunks of the primary section.
+        primary_item = scored[0]
+        primary_sec = _normalize_sec_token(str(primary_item[4]["section_number"]))
+        primary_bundle = self._assemble_primary_section_chunks(
+            primary_item,
+            scored=scored,
+            analyzed=analyzed,
+            max_chunks=top_k,
+        )
+        selected = list(primary_bundle)
+        selected_ids = {str(item[4]["chunk_id"]) for item in selected}
+        seen_sections = {primary_sec}
+
+        # Step B: Add strictly relevant related sections up to top_k without flooding noise.
         for item in scored:
+            if len(selected) >= top_k:
+                break
             cid = str(item[4]["chunk_id"])
             sec = _normalize_sec_token(str(item[4]["section_number"]))
-            if sec in seen_sections:
+            if cid in selected_ids or sec in seen_sections:
+                continue
+            if not self._passes_secondary_relevance_gate(
+                item, primary_item=primary_item, analyzed=analyzed
+            ):
                 continue
             seen_sections.add(sec)
             selected.append(item)
             selected_ids.add(cid)
-            if len(selected) >= top_k:
-                return selected
 
-        for item in scored:
-            cid = str(item[4]["chunk_id"])
-            if cid in selected_ids:
-                continue
-            selected.append(item)
-            selected_ids.add(cid)
-            if len(selected) >= top_k:
-                break
-
-        return selected
+        return selected[:top_k]
 
     def retrieve(
         self,

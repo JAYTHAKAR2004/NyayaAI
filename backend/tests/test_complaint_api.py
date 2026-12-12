@@ -13,10 +13,15 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.api.v1.endpoints.complaints import get_complaint_rag_service
+from app.api.v1.endpoints.complaints import (
+    get_complaint_constitution_rag_service,
+    get_complaint_bns_retriever,
+)
 from app.main import app
 from app.rag.generation import LLMGenerationError, LLMResponse
 from app.rag.retrieval import ConstitutionV2Retriever, load_constitution_v2_chunks
+from app.rag.retrieval.bns_retriever import BNSRetriever
+from app.services.bns_rag_service import BNSRAGService
 from app.services.rag_service import LegalRAGService
 
 
@@ -87,10 +92,30 @@ def test_complaint_chat_creates_continues_persists_and_discloses_limitations(
     shared_retriever: ConstitutionV2Retriever,
 ) -> None:
     mock_llm = MockComplaintLLM()
-    app.dependency_overrides[get_complaint_rag_service] = lambda: LegalRAGService(
+    # Override both Constitution and BNS dependencies
+    # Employment & Labour uses Constitution retriever (not in _CRIMINAL_CATEGORIES)
+    app.dependency_overrides[get_complaint_constitution_rag_service] = lambda: LegalRAGService(
         retriever=shared_retriever,
         llm_provider=mock_llm,
     )
+    # Provide a mock BNS retriever that won't be used for this category
+    class MockBNSRetriever:
+        def retrieve(self, query: str, top_k: int = 5):
+            from app.rag.retrieval.bns_retriever import BNSRetrievalResult, BNSChunkHit
+            return BNSRetrievalResult(
+                query=query,
+                results=[],
+                has_sufficient_context=False,
+                primary_section=None,
+                related_sections=[],
+                retrieval_method="bns_offline_bm25_abstained",
+                relevance_score=0.0,
+                commencement_status="status_unverified",
+                warnings=["Mock BNS retriever not used for this category"],
+                abstention_reason="insufficient_bns_relevance",
+                corpus_chunk_count=0,
+            )
+    app.dependency_overrides[get_complaint_bns_retriever] = lambda: MockBNSRetriever()
     try:
         headers = _register_and_login(client, email="comp.user1@example.com")
 
@@ -148,7 +173,8 @@ def test_complaint_chat_creates_continues_persists_and_discloses_limitations(
         assert detail["case_information"]["case_category"] == "Employment & Labour"
         assert len(detail["messages"][1]["citations"]) >= 1
     finally:
-        app.dependency_overrides.pop(get_complaint_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_constitution_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_bns_retriever, None)
 
 
 def test_complaint_ownership_and_validation_and_error_handling(
@@ -156,10 +182,29 @@ def test_complaint_ownership_and_validation_and_error_handling(
     shared_retriever: ConstitutionV2Retriever,
 ) -> None:
     mock_llm = MockComplaintLLM()
-    app.dependency_overrides[get_complaint_rag_service] = lambda: LegalRAGService(
+    # Override both Constitution and BNS dependencies
+    # Property & Tenancy uses Constitution retriever (not in _CRIMINAL_CATEGORIES)
+    app.dependency_overrides[get_complaint_constitution_rag_service] = lambda: LegalRAGService(
         retriever=shared_retriever,
         llm_provider=mock_llm,
     )
+    class MockBNSRetriever:
+        def retrieve(self, query: str, top_k: int = 5):
+            from app.rag.retrieval.bns_retriever import BNSRetrievalResult
+            return BNSRetrievalResult(
+                query=query,
+                results=[],
+                has_sufficient_context=False,
+                primary_section=None,
+                related_sections=[],
+                retrieval_method="bns_offline_bm25_abstained",
+                relevance_score=0.0,
+                commencement_status="status_unverified",
+                warnings=["Mock BNS retriever not used for this category"],
+                abstention_reason="insufficient_bns_relevance",
+                corpus_chunk_count=0,
+            )
+    app.dependency_overrides[get_complaint_bns_retriever] = lambda: MockBNSRetriever()
     try:
         alice_headers = _register_and_login(client, email="comp.alice@example.com")
         bob_headers = _register_and_login(client, email="comp.bob@example.com")
@@ -210,7 +255,7 @@ def test_complaint_ownership_and_validation_and_error_handling(
 
         # Non-emergency LLM failure -> 503
         failing_llm = MockComplaintLLM(error=LLMGenerationError("gemini timeout"))
-        app.dependency_overrides[get_complaint_rag_service] = lambda: LegalRAGService(
+        app.dependency_overrides[get_complaint_constitution_rag_service] = lambda: LegalRAGService(
             retriever=shared_retriever,
             llm_provider=failing_llm,
         )
@@ -222,7 +267,8 @@ def test_complaint_ownership_and_validation_and_error_handling(
         assert err_resp.status_code == 503
         assert "temporarily unavailable" in err_resp.json()["detail"].lower()
     finally:
-        app.dependency_overrides.pop(get_complaint_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_constitution_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_bns_retriever, None)
 
 
 def test_complaint_rule_based_emergency_112_independent_of_llm(
@@ -231,10 +277,27 @@ def test_complaint_rule_based_emergency_112_independent_of_llm(
 ) -> None:
     # Even when LLM fails completely, rule-based 112 emergency guidance MUST succeed!
     failing_llm = MockComplaintLLM(error=LLMGenerationError("llm down"))
-    app.dependency_overrides[get_complaint_rag_service] = lambda: LegalRAGService(
+    app.dependency_overrides[get_complaint_constitution_rag_service] = lambda: LegalRAGService(
         retriever=shared_retriever,
         llm_provider=failing_llm,
     )
+    class MockBNSRetriever:
+        def retrieve(self, query: str, top_k: int = 5):
+            from app.rag.retrieval.bns_retriever import BNSRetrievalResult
+            return BNSRetrievalResult(
+                query=query,
+                results=[],
+                has_sufficient_context=False,
+                primary_section=None,
+                related_sections=[],
+                retrieval_method="bns_offline_bm25_abstained",
+                relevance_score=0.0,
+                commencement_status="status_unverified",
+                warnings=["Mock BNS retriever not used for emergency"],
+                abstention_reason="insufficient_bns_relevance",
+                corpus_chunk_count=0,
+            )
+    app.dependency_overrides[get_complaint_bns_retriever] = lambda: MockBNSRetriever()
     try:
         headers = _register_and_login(client, email="comp.emerg@example.com")
         resp = client.post(
@@ -251,4 +314,5 @@ def test_complaint_rule_based_emergency_112_independent_of_llm(
         assert data["case_information"]["analysis_status"] == "Emergency Flagged"
         assert "google.genai" not in sys.modules
     finally:
-        app.dependency_overrides.pop(get_complaint_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_constitution_rag_service, None)
+        app.dependency_overrides.pop(get_complaint_bns_retriever, None)
