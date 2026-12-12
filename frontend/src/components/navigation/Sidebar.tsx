@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Scale,
+  Gavel,
   LayoutDashboard,
   MessageSquareText,
   BookOpen,
@@ -37,6 +38,12 @@ const NAV_ITEMS = [
     label: "Constitution AI",
     icon: BookOpen,
     badge: "Module 2",
+  },
+  {
+    href: "/bns",
+    label: "BNS 2023 Assistant",
+    icon: Gavel,
+    badge: "BNS",
   },
   { href: "/cases", label: "My Cases", icon: Briefcase },
   { href: "/documents", label: "Documents", icon: FileText },

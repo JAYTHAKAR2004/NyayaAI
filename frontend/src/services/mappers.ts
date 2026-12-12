@@ -1,6 +1,14 @@
 import type {
   AuthUser,
   AuthUserApiDto,
+  BNSAnswerResult,
+  BNSCitation,
+  BNSCommencementStatus,
+  BNSRetrievalMetadata,
+  BNSSearchResult,
+  BNSSectionDetail,
+  BNSStructuredExplanation,
+  BNSSubsectionCommencementInfo,
   CaseInformation,
   CaseStatus,
   ChatMessageItem,
@@ -643,5 +651,295 @@ export function mapComplaintCrudToLegalCase(dto: ComplaintCrudDto): LegalCase {
     extractedFacts: [],
     missingInformation: [],
     evidenceCount: 0,
+  };
+}
+
+export interface BNSCitationDto {
+  act_name: string;
+  act_number: string;
+  chapter_number: string;
+  chapter_title: string;
+  section_number: string;
+  subsection_number?: string | null;
+  clause_number?: string | null;
+  section_title?: string | null;
+  source_page: number;
+  source_page_start: number;
+  source_page_end: number;
+  source_file: string;
+  chunk_id: string;
+  chunk_index: number;
+  chunk_type: string;
+  gazette_identifier: string;
+  source_sha256: string;
+  commencement_status: BNSCommencementStatus;
+  commencement_note?: string | null;
+  excluded_subsections?: string[];
+  excerpt: string;
+  statutory_text?: string | null;
+  score: number;
+  rank: number;
+}
+
+export interface BNSRetrievalMetadataDto {
+  retrieval_method?: string;
+  corpus_chunk_count?: number;
+  returned_chunk_count?: number;
+  relevance_score?: number;
+  abstention_reason?: string | null;
+  llm_provider?: string | null;
+  llm_model?: string | null;
+  corpus_isolated_from_constitution?: boolean;
+}
+
+export interface BNSSubsectionExplanationDto {
+  label: string;
+  summary: string;
+  ingredients?: string[];
+}
+
+export interface BNSStructuredExplanationDto {
+  quick_answer?: string | null;
+  statutory_text_summary: string;
+  plain_explanation: string;
+  subsection_breakdown?: BNSSubsectionExplanationDto[];
+  commencement_notice?: string | null;
+  key_points?: string[];
+  limitations?: string | null;
+}
+
+export interface BNSRAGResponseDto {
+  question: string;
+  answer: string;
+  has_sufficient_context: boolean;
+  primary_section?: string | null;
+  related_sections?: string[];
+  citations?: BNSCitationDto[];
+  commencement_status: BNSCommencementStatus;
+  legal_disclaimer: string;
+  retrieval_metadata?: BNSRetrievalMetadataDto;
+  warnings?: string[];
+  language?: string;
+  structured_explanation?: BNSStructuredExplanationDto | null;
+}
+
+export interface BNSSearchResponseDto {
+  query: string;
+  total_results: number;
+  has_sufficient_context: boolean;
+  primary_section?: string | null;
+  related_sections?: string[];
+  commencement_status: BNSCommencementStatus;
+  retrieval_method: string;
+  relevance_score: number;
+  results?: BNSCitationDto[];
+  warnings?: string[];
+  abstention_reason?: string | null;
+}
+
+export interface BNSSubsectionCommencementInfoDto {
+  subsection: string;
+  commencement_status: BNSCommencementStatus;
+  effective_date?: string | null;
+  notification?: string | null;
+  note: string;
+}
+
+export interface BNSSectionDetailResponseDto {
+  act_name: string;
+  act_number: string;
+  chapter_number: string;
+  chapter_title: string;
+  section_number: string;
+  section_title?: string | null;
+  source_file: string;
+  source_page_start: number;
+  source_page_end: number;
+  gazette_identifier: string;
+  source_sha256: string;
+  commencement_status: BNSCommencementStatus;
+  subsection_commencement?: BNSSubsectionCommencementInfoDto[];
+  content: string;
+  chunks?: BNSCitationDto[];
+  warnings?: string[];
+}
+
+export function formatBNSPageRange(startPage: number, endPage: number): string {
+  if (!Number.isFinite(startPage) || startPage <= 0) return "PDF page unknown";
+  if (Number.isFinite(endPage) && endPage > startPage) {
+    return `PDF pages ${startPage}–${endPage}`;
+  }
+  return `PDF page ${startPage}`;
+}
+
+export function getBNSCommencementLabel(
+  status: BNSCommencementStatus,
+  compact = false
+): string {
+  if (status === "in_force") {
+    return compact ? "In Force" : "In Force (w.e.f. 1 July 2024)";
+  }
+  if (status === "not_in_force") {
+    return compact ? "NOT IN FORCE" : "NOT IN FORCE (S.O. 850(E) Excluded)";
+  }
+  return compact ? "Status Unverified" : "Commencement Status Unverified";
+}
+
+export function formatBNSCitationHeading(cit: BNSCitation): string {
+  const sub = cit.subsectionNumber ? `(${cit.subsectionNumber})` : "";
+  const cls = cit.clauseNumber ? `(${cit.clauseNumber})` : "";
+  const title = cit.sectionTitle ? ` — ${cit.sectionTitle}` : "";
+  return `${cit.actName} (${cit.actNumber}) · Section ${cit.sectionNumber}${sub}${cls}${title}`;
+}
+
+export function formatBNSCitationCopyText(cit: BNSCitation): string {
+  const heading = formatBNSCitationHeading(cit);
+  const pages = formatBNSPageRange(cit.sourcePageStart, cit.sourcePageEnd);
+  const status = getBNSCommencementLabel(cit.commencementStatus, false);
+  return `${heading} | Chapter ${cit.chapterNumber} (${cit.chapterTitle}) | ${pages} | Gazette: ${cit.gazetteIdentifier} | Chunk: ${cit.chunkId} | Status: ${status}`;
+}
+
+export function partitionBNSCitations(
+  citations: BNSCitation[],
+  primarySection: string | null
+): { primary: BNSCitation[]; related: BNSCitation[] } {
+  if (citations.length === 0) {
+    return { primary: [], related: [] };
+  }
+  const normalizedPrimary = primarySection?.trim();
+  if (normalizedPrimary) {
+    const primary = citations.filter((c) => c.sectionNumber.trim() === normalizedPrimary);
+    if (primary.length > 0) {
+      const primaryIds = new Set(primary.map((c) => c.chunkId));
+      const related = citations.filter((c) => !primaryIds.has(c.chunkId));
+      return { primary, related };
+    }
+  }
+  return { primary: [citations[0]], related: citations.slice(1) };
+}
+
+export function mapBNSCitation(dto: BNSCitationDto): BNSCitation {
+  return {
+    actName: dto.act_name,
+    actNumber: dto.act_number,
+    chapterNumber: dto.chapter_number,
+    chapterTitle: dto.chapter_title,
+    sectionNumber: dto.section_number,
+    subsectionNumber: dto.subsection_number ?? null,
+    clauseNumber: dto.clause_number ?? null,
+    sectionTitle: dto.section_title ?? null,
+    sourcePage: dto.source_page,
+    sourcePageStart: dto.source_page_start,
+    sourcePageEnd: dto.source_page_end,
+    sourceFile: dto.source_file,
+    chunkId: dto.chunk_id,
+    chunkIndex: dto.chunk_index,
+    chunkType: dto.chunk_type,
+    gazetteIdentifier: dto.gazette_identifier,
+    sourceSha256: dto.source_sha256,
+    commencementStatus: dto.commencement_status,
+    commencementNote: dto.commencement_note ?? null,
+    excludedSubsections: dto.excluded_subsections ?? [],
+    excerpt: dto.excerpt,
+    statutoryText: dto.statutory_text ?? null,
+    score: dto.score,
+    rank: dto.rank,
+  };
+}
+
+export function mapBNSAskResponse(dto: BNSRAGResponseDto): BNSAnswerResult {
+  const meta = dto.retrieval_metadata ?? {};
+  const retrievalMetadata: BNSRetrievalMetadata = {
+    retrievalMethod: meta.retrieval_method ?? "bns_offline_bm25",
+    corpusChunkCount: meta.corpus_chunk_count ?? 0,
+    returnedChunkCount: meta.returned_chunk_count ?? (dto.citations?.length ?? 0),
+    relevanceScore: meta.relevance_score ?? 0,
+    abstentionReason: meta.abstention_reason ?? null,
+    llmProvider: meta.llm_provider ?? null,
+    llmModel: meta.llm_model ?? null,
+    corpusIsolatedFromConstitution: meta.corpus_isolated_from_constitution ?? true,
+  };
+
+  const structuredExplanation: BNSStructuredExplanation | null =
+    dto.structured_explanation
+      ? {
+          quickAnswer: dto.structured_explanation.quick_answer ?? null,
+          statutoryTextSummary: dto.structured_explanation.statutory_text_summary,
+          plainExplanation: dto.structured_explanation.plain_explanation,
+          subsectionBreakdown: (dto.structured_explanation.subsection_breakdown ?? []).map(
+            (sub) => ({
+              label: sub.label,
+              summary: sub.summary,
+              ingredients: sub.ingredients ?? [],
+            })
+          ),
+          commencementNotice: dto.structured_explanation.commencement_notice ?? null,
+          keyPoints: dto.structured_explanation.key_points ?? [],
+          limitations: dto.structured_explanation.limitations ?? null,
+        }
+      : null;
+
+  return {
+    question: dto.question,
+    answer: dto.answer,
+    hasSufficientContext: Boolean(dto.has_sufficient_context),
+    primarySection: dto.primary_section ?? null,
+    relatedSections: dto.related_sections ?? [],
+    citations: (dto.citations ?? []).map(mapBNSCitation),
+    commencementStatus: dto.commencement_status,
+    legalDisclaimer: dto.legal_disclaimer,
+    retrievalMetadata,
+    warnings: dto.warnings ?? [],
+    language: (dto.language || "en") as SupportedLanguage,
+    structuredExplanation,
+  };
+}
+
+export function mapBNSSearchResponse(dto: BNSSearchResponseDto): BNSSearchResult {
+  return {
+    query: dto.query,
+    totalResults: dto.total_results,
+    hasSufficientContext: Boolean(dto.has_sufficient_context),
+    primarySection: dto.primary_section ?? null,
+    relatedSections: dto.related_sections ?? [],
+    commencementStatus: dto.commencement_status,
+    retrievalMethod: dto.retrieval_method,
+    relevanceScore: dto.relevance_score,
+    results: (dto.results ?? []).map(mapBNSCitation),
+    warnings: dto.warnings ?? [],
+    abstentionReason: dto.abstention_reason ?? null,
+  };
+}
+
+export function mapBNSSectionDetailResponse(
+  dto: BNSSectionDetailResponseDto
+): BNSSectionDetail {
+  const subsectionCommencement: BNSSubsectionCommencementInfo[] = (
+    dto.subsection_commencement ?? []
+  ).map((item) => ({
+    subsection: item.subsection,
+    commencementStatus: item.commencement_status,
+    effectiveDate: item.effective_date ?? null,
+    notification: item.notification ?? null,
+    note: item.note,
+  }));
+
+  return {
+    actName: dto.act_name,
+    actNumber: dto.act_number,
+    chapterNumber: dto.chapter_number,
+    chapterTitle: dto.chapter_title,
+    sectionNumber: dto.section_number,
+    sectionTitle: dto.section_title ?? null,
+    sourceFile: dto.source_file,
+    sourcePageStart: dto.source_page_start,
+    sourcePageEnd: dto.source_page_end,
+    gazetteIdentifier: dto.gazette_identifier,
+    sourceSha256: dto.source_sha256,
+    commencementStatus: dto.commencement_status,
+    subsectionCommencement,
+    content: dto.content,
+    chunks: (dto.chunks ?? []).map(mapBNSCitation),
+    warnings: dto.warnings ?? [],
   };
 }
