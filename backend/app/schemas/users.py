@@ -1,5 +1,8 @@
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.core.security import normalize_email
+
 
 class UserUpdate(BaseModel):
     full_name: str | None = Field(
@@ -9,6 +12,18 @@ class UserUpdate(BaseModel):
     )
 
     email: EmailStr | None = None
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _strip_and_lower_email_before(cls, value: object) -> object:
+        return normalize_email(value) if isinstance(value, str) else value
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def _normalize_email_after(cls, value: EmailStr | None) -> str | None:
+        if value is None:
+            return None
+        return normalize_email(str(value))
 
     @model_validator(mode="after")
     def validate_at_least_one_field(self):

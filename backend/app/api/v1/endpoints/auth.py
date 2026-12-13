@@ -1,16 +1,19 @@
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.schemas.auth import (
     UserLogin,
     TokenResponse,
     UserRegister,
     UserResponse,
 )
-from app.core.security import verify_password, hash_password
+from app.core.security import hash_password, normalize_email, verify_password
 from app.core.jwt import create_access_token
 from app.db.session import get_db
 from app.models.user import User
@@ -32,8 +35,9 @@ def register_user(
     user_data: UserRegister,
     db: Session = Depends(get_db)
 ):
+    normalized_email = normalize_email(str(user_data.email))
     existing_user = db.scalar(
-        select(User).where(User.email == str(user_data.email))
+        select(User).where(func.lower(User.email) == normalized_email)
     )
 
     if existing_user:
@@ -46,7 +50,7 @@ def register_user(
 
     new_user = User(
         full_name=user_data.full_name,
-        email=str(user_data.email),
+        email=normalized_email,
         hashed_password=hashed_password
     )
 
@@ -77,9 +81,10 @@ def login_user(
     user_data: UserLogin,
     db: Session = Depends(get_db)
 ):
-    # Find user by email
+    # Find user by normalized email
+    normalized_email = normalize_email(str(user_data.email))
     user = db.scalar(
-        select(User).where(User.email == str(user_data.email))
+        select(User).where(func.lower(User.email) == normalized_email)
     )
 
     # Verify password
@@ -99,10 +104,40 @@ def login_user(
             detail="Account is inactive"
         )
 
-    # Generate JWT token
-    access_token = create_access_token(str(user.id))
+    # Generate JWT token bound to current token_version
+    access_token = create_access_token(
+        str(user.id),
+        token_version=user.token_version,
+    )
 
     return {
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+# =====================================
+# 3. USER LOGOUT / TOKEN REVOCATION API
+# =====================================
+
+@router.post("/logout")
+def logout_user(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoke all previously issued access tokens for the authenticated user."""
+    try:
+        db.execute(
+            update(User)
+            .where(User.id == current_user.id)
+            .values(
+                token_version=User.token_version + 1,
+                updated_at=datetime.now(timezone.utc),
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return {"message": "Logged out successfully"}

@@ -20,6 +20,7 @@ from app.core.jwt import decode_access_token
 _AUTH_RATE_LIMITED_PREFIXES = (
     "/api/v1/auth/login",
     "/api/v1/auth/register",
+    "/api/v1/users/me/change-password",
 )
 _LLM_RATE_LIMITED_PREFIXES = (
     "/api/v1/complaints/chat",

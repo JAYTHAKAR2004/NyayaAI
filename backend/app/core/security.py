@@ -5,6 +5,11 @@ from pwdlib import PasswordHash
 password_hash = PasswordHash.recommended()
 
 
+def normalize_email(email: str) -> str:
+    """Normalize an email address consistently for lookup, storage, and uniqueness."""
+    return (email or "").strip().lower()
+
+
 def hash_password(password: str) -> str:
     """Convert plain password into a secure hash."""
     return password_hash.hash(password)
