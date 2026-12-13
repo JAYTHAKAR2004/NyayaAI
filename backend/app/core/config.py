@@ -1,7 +1,39 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+VALID_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
+ALLOWED_JWT_ALGORITHMS = frozenset({"HS256", "HS384", "HS512", "RS256", "ES256"})
+MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
+
+_WEAK_SECRET_EXACT = frozenset({
+    "secret",
+    "changeme",
+    "password",
+    "default",
+    "dev-secret",
+    "test-secret",
+    "test-secret-only",
+    "nyayaai-secret",
+    "supersecret",
+    "your-secret-key",
+    "replace-me",
+})
+_WEAK_SECRET_MARKERS = (
+    "changeme",
+    "change-in-production",
+    "change_in_production",
+    "replace-with",
+    "replace_with",
+    "placeholder",
+    "test-secret",
+    "dev-secret",
+    "your-secret",
+    "example-secret",
+    "insecure",
+)
 
 
 class Settings(BaseSettings):
@@ -44,6 +76,69 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore",
     )
+
+    @field_validator("ENVIRONMENT", mode="before")
+    @classmethod
+    def _validate_environment(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("ENVIRONMENT must be a string.")
+        normalized = value.strip().lower()
+        if normalized not in VALID_ENVIRONMENTS:
+            raise ValueError(
+                f"Invalid ENVIRONMENT {value!r}; expected one of: {sorted(VALID_ENVIRONMENTS)}."
+            )
+        return normalized
+
+    @field_validator("JWT_ALGORITHM", mode="before")
+    @classmethod
+    def _validate_jwt_algorithm(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("JWT_ALGORITHM must be a string.")
+        normalized = value.strip()
+        if normalized not in ALLOWED_JWT_ALGORITHMS:
+            raise ValueError(
+                f"Unsupported JWT_ALGORITHM {value!r}; expected one of: {sorted(ALLOWED_JWT_ALGORITHMS)}."
+            )
+        return normalized
+
+    @field_validator("JWT_SECRET_KEY", mode="before")
+    @classmethod
+    def _validate_non_blank_jwt_secret(cls, value: object) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("JWT_SECRET_KEY must not be blank.")
+        return value
+
+    @model_validator(mode="after")
+    def _validate_production_security(self) -> "Settings":
+        if self.ENVIRONMENT != "production":
+            return self
+
+        secret = self.JWT_SECRET_KEY.strip()
+        if len(secret) < MIN_PRODUCTION_JWT_SECRET_LENGTH:
+            raise ValueError(
+                f"JWT_SECRET_KEY must be at least {MIN_PRODUCTION_JWT_SECRET_LENGTH} characters in production."
+            )
+
+        lowered_secret = secret.lower()
+        if (
+            lowered_secret in _WEAK_SECRET_EXACT
+            or any(marker in lowered_secret for marker in _WEAK_SECRET_MARKERS)
+            or len(set(lowered_secret)) < 6
+        ):
+            raise ValueError(
+                "JWT_SECRET_KEY uses a weak or placeholder value and is rejected in production."
+            )
+
+        for origin in self.BACKEND_CORS_ORIGINS:
+            cleaned_origin = (origin or "").strip()
+            if not cleaned_origin:
+                raise ValueError("BACKEND_CORS_ORIGINS must not contain blank entries in production.")
+            if cleaned_origin == "*" or "*" in cleaned_origin:
+                raise ValueError(
+                    "Wildcard CORS origins are prohibited when credentials are enabled in production."
+                )
+
+        return self
 
 
 @lru_cache
