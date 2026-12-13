@@ -1,9 +1,9 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import {
-  AUTH_COOKIE_NAME,
+  BACKEND_UNAVAILABLE_MESSAGE,
   clearAuthCookie,
   getBackendApiBaseUrl,
+  readAuthCookie,
   verifySameOriginMutation,
 } from "@/lib/serverBackend";
 
@@ -25,8 +25,7 @@ async function proxyRequest(
   const search = req.nextUrl.search || "";
   const targetUrl = `${getBackendApiBaseUrl()}/${backendPath}${search}`;
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+  const token = await readAuthCookie(req);
 
   const headers = new Headers();
   const incomingContentType = req.headers.get("content-type");
@@ -81,7 +80,7 @@ async function proxyRequest(
   } catch {
     return NextResponse.json(
       {
-        detail: `Unable to reach NyayaAI backend at ${getBackendApiBaseUrl()}.`,
+        detail: BACKEND_UNAVAILABLE_MESSAGE,
       },
       { status: 503 }
     );

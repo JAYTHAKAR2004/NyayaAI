@@ -1,15 +1,14 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
-  AUTH_COOKIE_NAME,
+  BACKEND_UNAVAILABLE_MESSAGE,
   clearAuthCookie,
   getBackendApiBaseUrl,
   parseErrorDetail,
+  readAuthCookie,
 } from "@/lib/serverBackend";
 
-export async function GET(): Promise<NextResponse> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const token = await readAuthCookie(req);
 
   if (!token) {
     return NextResponse.json(
@@ -47,7 +46,7 @@ export async function GET(): Promise<NextResponse> {
     return NextResponse.json(
       {
         authenticated: false,
-        detail: `Unable to reach NyayaAI backend at ${backendUrl}.`,
+        detail: BACKEND_UNAVAILABLE_MESSAGE,
       },
       { status: 503 }
     );
