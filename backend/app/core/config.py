@@ -1,5 +1,7 @@
 
 from functools import lru_cache
+import ipaddress
+from urllib.parse import urlparse
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -129,6 +131,12 @@ class Settings(BaseSettings):
                 "JWT_SECRET_KEY uses a weak or placeholder value and is rejected in production."
             )
 
+        if not self.BACKEND_CORS_ORIGINS:
+            raise ValueError(
+                "BACKEND_CORS_ORIGINS must not be empty in production."
+            )
+
+        validated_origins: list[str] = []
         for origin in self.BACKEND_CORS_ORIGINS:
             cleaned_origin = (origin or "").strip()
             if not cleaned_origin:
@@ -138,6 +146,46 @@ class Settings(BaseSettings):
                     "Wildcard CORS origins are prohibited when credentials are enabled in production."
                 )
 
+            parsed = urlparse(cleaned_origin)
+            if (
+                parsed.scheme.lower() != "https"
+                or not parsed.netloc
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.path not in ("", "/")
+                or parsed.params
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError(
+                    f"Production CORS origin {cleaned_origin!r} must use HTTPS without credentials, paths, or query parameters."
+                )
+
+            host = parsed.hostname.strip().lower()
+            if host == "localhost" or host.endswith(".localhost"):
+                raise ValueError(
+                    f"Loopback CORS origin {cleaned_origin!r} is prohibited in production."
+                )
+            try:
+                addr = ipaddress.ip_address(host)
+            except ValueError:
+                addr = None
+            if addr is not None and (
+                addr.is_loopback
+                or (
+                    isinstance(addr, ipaddress.IPv6Address)
+                    and addr.ipv4_mapped is not None
+                    and addr.ipv4_mapped.is_loopback
+                )
+            ):
+                raise ValueError(
+                    f"Loopback CORS origin {cleaned_origin!r} is prohibited in production."
+                )
+
+            validated_origins.append(cleaned_origin.rstrip("/"))
+
+        self.BACKEND_CORS_ORIGINS = validated_origins
         return self
 
 

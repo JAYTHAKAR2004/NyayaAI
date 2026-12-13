@@ -134,17 +134,59 @@ def test_config_production_secret_and_cors_validation():
             BACKEND_CORS_ORIGINS=["*"],
         )
 
-    # Valid production settings accepted cleanly
+    # Empty CORS list rejected in production
+    with pytest.raises(ValidationError, match="must not be empty"):
+        Settings(
+            ENVIRONMENT="production",
+            JWT_SECRET_KEY=_VALID_PROD_SECRET,
+            DATABASE_URL="sqlite:///:memory:",
+            BACKEND_CORS_ORIGINS=[],
+        )
+
+    # Non-HTTPS CORS origins rejected in production
+    for non_https in ("http://nyayaai.example", "ftp://nyayaai.example", "nyayaai.example"):
+        with pytest.raises(ValidationError, match="HTTPS"):
+            Settings(
+                ENVIRONMENT="production",
+                JWT_SECRET_KEY=_VALID_PROD_SECRET,
+                DATABASE_URL="sqlite:///:memory:",
+                BACKEND_CORS_ORIGINS=[non_https],
+            )
+
+    # Localhost and loopback IP origins rejected in production (even over HTTPS)
+    for loopback_origin in (
+        "https://localhost",
+        "https://localhost:3000",
+        "https://app.localhost",
+        "https://127.0.0.1",
+        "https://127.0.0.1:3000",
+        "https://127.0.1.1",
+        "https://[::1]",
+        "https://[::ffff:127.0.0.1]",
+    ):
+        with pytest.raises(ValidationError, match="Loopback CORS"):
+            Settings(
+                ENVIRONMENT="production",
+                JWT_SECRET_KEY=_VALID_PROD_SECRET,
+                DATABASE_URL="sqlite:///:memory:",
+                BACKEND_CORS_ORIGINS=[loopback_origin],
+            )
+
+    # Valid HTTPS production settings accepted cleanly
     prod = Settings(
         ENVIRONMENT="PRODUCTION",
         JWT_SECRET_KEY=_VALID_PROD_SECRET,
         DATABASE_URL="sqlite:///:memory:",
-        BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+        BACKEND_CORS_ORIGINS=["https://nyayaai.example", "https://app.nyayaai.example:8443"],
     )
     assert prod.ENVIRONMENT == "production"
     assert prod.JWT_ALGORITHM == "HS256"
+    assert prod.BACKEND_CORS_ORIGINS == [
+        "https://nyayaai.example",
+        "https://app.nyayaai.example:8443",
+    ]
 
-    # Non-production compatibility preserved (test-secret-only & test env)
+    # Non-production compatibility preserved (http://localhost:3000, test-secret-only & test env)
     non_prod = Settings(
         ENVIRONMENT="test",
         JWT_SECRET_KEY="test-secret-only",
@@ -152,6 +194,14 @@ def test_config_production_secret_and_cors_validation():
     )
     assert non_prod.ENVIRONMENT == "test"
     assert non_prod.JWT_SECRET_KEY == "test-secret-only"
+    assert non_prod.BACKEND_CORS_ORIGINS == ["http://localhost:3000"]
+
+    dev_settings = Settings(
+        ENVIRONMENT="development",
+        JWT_SECRET_KEY="dev-secret-only",
+        DATABASE_URL="sqlite:///:memory:",
+    )
+    assert dev_settings.BACKEND_CORS_ORIGINS == ["http://localhost:3000"]
 
 
 def test_production_app_disables_docs_and_preserves_root_and_health():
