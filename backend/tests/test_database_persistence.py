@@ -462,9 +462,25 @@ def test_alembic_upgrade_and_downgrade_non_destructive(tmp_path: Path) -> None:
         check=True,
     )
     assert "Running upgrade 94d725d37f78 -> a7f3c91e4b20" in (up.stdout + up.stderr)
+    assert "Running upgrade a7f3c91e4b20 -> c2e4f6a8b1d0" in (up.stdout + up.stderr)
+
+    from sqlalchemy import text as sa_text
 
     eng = create_engine(env["DATABASE_URL"])
-    tables_after_up = set(inspect(eng).get_table_names())
+    inspector = inspect(eng)
+    tables_after_up = set(inspector.get_table_names())
+    user_cols = {col["name"] for col in inspector.get_columns("users")}
+    with eng.connect() as conn:
+        user_indexes = {
+            str(r[0])
+            for r in conn.execute(
+                sa_text(
+                    "SELECT name FROM sqlite_master "
+                    "WHERE type = 'index' AND tbl_name = 'users'"
+                )
+            ).fetchall()
+            if r[0]
+        }
     eng.dispose()
     assert {
         "alembic_version",
@@ -476,9 +492,23 @@ def test_alembic_upgrade_and_downgrade_non_destructive(tmp_path: Path) -> None:
         "legal_assessments",
         "message_citations",
     }.issubset(tables_after_up)
+    assert "token_version" in user_cols
+    assert "ix_users_email_lower" in user_indexes
+
+    down_user_sec = subprocess.run(
+        [alembic_exe, "downgrade", "-1"],
+        cwd=str(BACKEND_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "Running downgrade c2e4f6a8b1d0 -> a7f3c91e4b20" in (
+        down_user_sec.stdout + down_user_sec.stderr
+    )
 
     down = subprocess.run(
-        [alembic_exe, "downgrade", "-1"],
+        [alembic_exe, "downgrade", "94d725d37f78"],
         cwd=str(BACKEND_ROOT),
         env=env,
         capture_output=True,

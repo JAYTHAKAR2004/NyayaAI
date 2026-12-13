@@ -1192,3 +1192,89 @@ def test_jwt_config_error_not_swallowed_while_token_error_falls_back(monkeypatch
                 "/api/v1/bns/ask",
                 headers={"Authorization": "Bearer any.token.value"},
             )
+
+
+def test_change_password_is_rate_limited_without_trusting_unverified_bearer() -> None:
+    """USER-02: /users/me/change-password enforces configured IP limits and allows normal flow."""
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    test_app = FastAPI()
+    test_app.add_middleware(
+        RateLimitMiddleware,
+        requests_per_minute=2,
+        enabled=True,
+    )
+    test_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    test_app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        with TestClient(test_app) as client:
+            reg = client.post(
+                "/api/v1/auth/register",
+                json={
+                    "full_name": "PW Rate User",
+                    "email": "pw.ratelimit@example.com",
+                    "password": "StrongPass@123",
+                },
+            )
+            assert reg.status_code == 201
+            login = client.post(
+                "/api/v1/auth/login",
+                json={"email": "pw.ratelimit@example.com", "password": "StrongPass@123"},
+            )
+            assert login.status_code == 200
+            valid_token = login.json()["access_token"]
+
+        # Note: register + login above consumed 2/2 auth-ip slots; build a fresh client window
+        # for clean password-change assertions without touching time.monotonic.
+        test_app_pw = FastAPI()
+        test_app_pw.add_middleware(RateLimitMiddleware, requests_per_minute=2, enabled=True)
+        test_app_pw.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        test_app_pw.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(test_app_pw) as pw_client:
+            pw_limiter = _find_rate_limiter(test_app_pw)
+
+            # 1st attempt: wrong current password (400) counts toward auth-ip
+            r1 = pw_client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_token}"},
+                json={"current_password": "WrongPassword", "new_password": "NewStrongPass@456"},
+            )
+            assert r1.status_code == 400
+
+            # 2nd attempt: normal successful password change (200) within configured limit
+            r2 = pw_client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_token}"},
+                json={"current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+            )
+            assert r2.status_code == 200
+
+            # 3rd attempt even with a rotated fake bearer token hits 429 (never trusts unverified JWT)
+            r3 = pw_client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": "Bearer rotated-unverified-token"},
+                json={"current_password": "NewStrongPass@456", "new_password": "ThirdPass@789"},
+            )
+            assert r3.status_code == 429
+            assert "Retry-After" in r3.headers
+            assert "auth-ip:testclient" in pw_limiter.requests
+            assert len(pw_limiter.account_requests) == 0
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()

@@ -29,11 +29,14 @@ def get_current_user(
         )
 
     try:
-        # Decode and validate JWT
+        # Decode and validate JWT (requires exp and valid UUID sub + integer ver claim)
         payload = decode_access_token(credentials.credentials)
 
-        # Extract user ID
+        # Extract user ID and token version
         user_id = UUID(payload["sub"])
+        token_version = payload.get("ver")
+        if not isinstance(token_version, int) or isinstance(token_version, bool):
+            raise ValueError("Missing or invalid token version")
 
     except (jwt.InvalidTokenError, ValueError, KeyError):
         raise HTTPException(
@@ -58,6 +61,13 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive"
+        )
+
+    if token_version != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"}
         )
 
     return user

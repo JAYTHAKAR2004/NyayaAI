@@ -2,8 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, Uuid
-from sqlalchemy import func
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -12,6 +11,9 @@ from app.db.base import Base
 class User(Base):
 
     __tablename__ = "users"
+    __table_args__ = (
+        Index("ix_users_email_lower", text("LOWER(email)"), unique=True),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -46,6 +48,13 @@ class User(Base):
         Boolean,
         default=True,
         nullable=False
+    )
+
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default=text("1"),
+        nullable=False,
     )
 
     created_at: Mapped[datetime] = mapped_column(

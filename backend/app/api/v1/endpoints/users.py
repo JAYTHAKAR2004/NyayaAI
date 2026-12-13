@@ -1,4 +1,6 @@
 
+from datetime import datetime, timezone
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -6,13 +8,13 @@ from fastapi import (
     status
 )
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
-from app.core.security import verify_password, hash_password
+from app.core.security import hash_password, normalize_email, verify_password
 from app.models.user import User
 from app.schemas.auth import UserResponse
 from app.schemas.users import UserUpdate, ChangePassword
@@ -44,14 +46,14 @@ def update_my_profile(
     if user_data.full_name is not None:
         current_user.full_name = user_data.full_name
 
-    # Update email if provided
+    # Update email if provided (normalized for case-insensitive uniqueness)
     if user_data.email is not None:
 
-        new_email = str(user_data.email)
+        new_email = normalize_email(str(user_data.email))
 
         existing_user = db.scalar(
             select(User).where(
-                User.email == new_email,
+                func.lower(User.email) == new_email,
                 User.id != current_user.id
             )
         )
@@ -99,16 +101,35 @@ def change_password(
             detail="Current password is incorrect"
         )
 
-    # Hash the new password
-    current_user.hashed_password = hash_password(
-        password_data.new_password
-    )
+    expected_old_hash = current_user.hashed_password
+    new_hash = hash_password(password_data.new_password)
 
-    # Save updated password
+    # Atomically update password and increment token_version only if hash has not
+    # changed concurrently, invalidating all previously issued tokens cleanly.
     try:
+        result = db.execute(
+            update(User)
+            .where(
+                User.id == current_user.id,
+                User.hashed_password == expected_old_hash,
+            )
+            .values(
+                hashed_password=new_hash,
+                token_version=User.token_version + 1,
+                updated_at=datetime.now(timezone.utc),
+            )
+        )
+        if result.rowcount != 1:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Password changed concurrently; please re-authenticate."
+            )
         db.commit()
         db.refresh(current_user)
 
+    except HTTPException:
+        raise
     except Exception:
         db.rollback()
         raise
