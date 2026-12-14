@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.jwt import decode_access_token
 from app.db.session import get_db
-from app.models.user import User
+from app.models.user import VALID_USER_ROLES, User
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -71,3 +71,17 @@ def get_current_user(
         )
 
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Ensure the authenticated active user holds a valid admin role."""
+    if (
+        not isinstance(current_user.role, str)
+        or current_user.role not in VALID_USER_ROLES
+        or current_user.role != "admin"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
+    return current_user
