@@ -14,7 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import ClientDisconnect
 
 from app.api.v1.router import api_router
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.jwt import decode_access_token
 
 _AUTH_RATE_LIMITED_PREFIXES = (
@@ -458,43 +458,62 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    description="AI-Powered Indian Legal Assistance Platform",
-    version=settings.APP_VERSION,
-    docs_url="/docs",
-    redoc_url="/redoc",
-)
+def create_app(app_settings: Settings = settings) -> FastAPI:
+    """Create configured FastAPI application with environment-appropriate security controls."""
+    is_production = app_settings.ENVIRONMENT == "production"
+    cors_origins = list(app_settings.BACKEND_CORS_ORIGINS)
+    if is_production and any(
+        (origin or "").strip() == "*" or "*" in (origin or "")
+        for origin in cors_origins
+    ):
+        raise ValueError(
+            "Wildcard CORS origins are prohibited when credentials are enabled in production."
+        )
 
-# Configure CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    application = FastAPI(
+        title=app_settings.APP_NAME,
+        description="AI-Powered Indian Legal Assistance Platform",
+        version=app_settings.APP_VERSION,
+        docs_url=None if is_production else "/docs",
+        redoc_url=None if is_production else "/redoc",
+        openapi_url=None if is_production else "/openapi.json",
+    )
 
-# Add rate limiting middleware (disabled in test environment)
+    # Configure CORS
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Add rate limiting middleware (disabled in test environment)
+    application.add_middleware(
+        RateLimitMiddleware,
+        requests_per_minute=30,
+        enabled=app_settings.ENVIRONMENT != "test",
+        trusted_proxies=app_settings.TRUSTED_PROXIES,
+    )
+
+    # Register versioned API routes
+    application.include_router(
+        api_router,
+        prefix=app_settings.API_V1_PREFIX,
+    )
+
+    @application.get("/", tags=["Root"])
+    async def root():
+        payload = {
+            "message": "Welcome to NyayaAI API",
+            "version": app_settings.APP_VERSION,
+        }
+        if not is_production:
+            payload["documentation"] = "/docs"
+        return payload
+
+    return application
+
+
 rate_limit_enabled = settings.ENVIRONMENT != "test"
-app.add_middleware(
-    RateLimitMiddleware,
-    requests_per_minute=30,
-    enabled=rate_limit_enabled,
-    trusted_proxies=settings.TRUSTED_PROXIES,
-)
-
-# Register versioned API routes
-app.include_router(
-    api_router,
-    prefix=settings.API_V1_PREFIX,
-)
-
-
-@app.get("/", tags=["Root"])
-async def root():
-    return {
-        "message": "Welcome to NyayaAI API",
-        "documentation": "/docs",
-        "version": settings.APP_VERSION,
-    }
+app = create_app(settings)

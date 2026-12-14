@@ -1,12 +1,85 @@
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const AUTH_COOKIE_NAME = "nyayaai_access_token";
 export const AUTH_COOKIE_MAX_AGE_SECONDS = 30 * 60;
+export const BACKEND_UNAVAILABLE_MESSAGE =
+  "Unable to reach NyayaAI backend service. Please try again later.";
+
+const SAFE_HOST_HEADER_RE =
+  /^(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::\d{1,5})?$/;
 
 export function getBackendApiBaseUrl(): string {
   return (
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
   ).replace(/\/+$/, "");
+}
+
+export async function readAuthCookie(req?: NextRequest): Promise<string | undefined> {
+  const fromReq = req?.cookies.get(AUTH_COOKIE_NAME)?.value;
+  if (fromReq !== undefined) {
+    return fromReq;
+  }
+  if (req) {
+    // Request was provided cleanly, so an absent cookie on req means unauthenticated.
+    return undefined;
+  }
+  const cookieStore = await cookies();
+  return cookieStore.get(AUTH_COOKIE_NAME)?.value;
+}
+
+function getAllowedAppOrigins(req: NextRequest): Set<string> {
+  const reqProto = req.nextUrl.protocol === "https:" ? "https" : "http";
+
+  const parsedAppOrigins: string[] = [];
+  const configuredAppOrigins = (process.env.APP_ORIGIN || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const rawOrigin of configuredAppOrigins) {
+    try {
+      const parsed = new URL(rawOrigin);
+      if (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        parsed.origin &&
+        parsed.origin !== "null"
+      ) {
+        parsedAppOrigins.push(parsed.origin);
+      }
+    } catch {
+      // Ignore malformed env entries safely
+    }
+  }
+  if (parsedAppOrigins.length > 0) {
+    return new Set(parsedAppOrigins);
+  }
+
+  const configuredHosts = (process.env.ALLOWED_APP_HOSTS || "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => SAFE_HOST_HEADER_RE.test(entry));
+  if (configuredHosts.length > 0) {
+    const hostOrigins = new Set<string>();
+    for (const allowedHost of configuredHosts) {
+      hostOrigins.add(`https://${allowedHost}`);
+      if (process.env.NODE_ENV !== "production") {
+        hostOrigins.add(`${reqProto}://${allowedHost}`);
+      }
+    }
+    return hostOrigins;
+  }
+
+  // Fallback to validated request URL origin / Host header only when neither
+  // explicit APP_ORIGIN nor ALLOWED_APP_HOSTS is configured. Never trust X-Forwarded-*.
+  const fallbackOrigins = new Set<string>();
+  if (req.nextUrl.origin && req.nextUrl.origin !== "null") {
+    fallbackOrigins.add(req.nextUrl.origin);
+  }
+  const rawHost = req.headers.get("host")?.trim().toLowerCase();
+  if (rawHost && SAFE_HOST_HEADER_RE.test(rawHost)) {
+    fallbackOrigins.add(`${reqProto}://${rawHost}`);
+  }
+  return fallbackOrigins;
 }
 
 export function verifySameOriginMutation(req: NextRequest): NextResponse | null {
@@ -23,26 +96,25 @@ export function verifySameOriginMutation(req: NextRequest): NextResponse | null 
     );
   }
 
+  const allowedOrigins = getAllowedAppOrigins(req);
+
   const originHeader = req.headers.get("origin")?.trim();
   if (originHeader) {
+    if (originHeader.toLowerCase() === "null") {
+      return NextResponse.json(
+        { detail: "Origin verification failed for cookie-authenticated request." },
+        { status: 403 }
+      );
+    }
     try {
       const requestOrigin = new URL(originHeader).origin;
-      const allowedOrigins = new Set<string>([req.nextUrl.origin]);
-      const forwardedHost =
-        req.headers.get("x-forwarded-host") || req.headers.get("host");
-      const proto =
-        req.headers.get("x-forwarded-proto") ||
-        req.nextUrl.protocol.replace(":", "") ||
-        "http";
-      if (forwardedHost) {
-        allowedOrigins.add(`${proto}://${forwardedHost}`);
-      }
       if (!allowedOrigins.has(requestOrigin)) {
         return NextResponse.json(
           { detail: "Origin verification failed for cookie-authenticated request." },
           { status: 403 }
         );
       }
+      return null;
     } catch {
       return NextResponse.json(
         { detail: "Malformed Origin header." },
@@ -51,7 +123,33 @@ export function verifySameOriginMutation(req: NextRequest): NextResponse | null 
     }
   }
 
-  return null;
+  const refererHeader = req.headers.get("referer")?.trim();
+  if (refererHeader) {
+    try {
+      const refererOrigin = new URL(refererHeader).origin;
+      if (!allowedOrigins.has(refererOrigin)) {
+        return NextResponse.json(
+          { detail: "Referer verification failed for cookie-authenticated request." },
+          { status: 403 }
+        );
+      }
+      return null;
+    } catch {
+      return NextResponse.json(
+        { detail: "Malformed Referer header." },
+        { status: 403 }
+      );
+    }
+  }
+
+  if (fetchSite === "same-origin") {
+    return null;
+  }
+
+  return NextResponse.json(
+    { detail: "Missing same-origin verification headers for state-changing request." },
+    { status: 403 }
+  );
 }
 
 export function attachAuthCookie(response: NextResponse, token: string): void {

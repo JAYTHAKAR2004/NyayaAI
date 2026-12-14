@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   attachAuthCookie,
+  BACKEND_UNAVAILABLE_MESSAGE,
   clearAuthCookie,
   getBackendApiBaseUrl,
   parseErrorDetail,
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return res;
   } catch {
     return NextResponse.json(
-      { detail: `Unable to reach NyayaAI backend at ${backendUrl}.` },
+      { detail: BACKEND_UNAVAILABLE_MESSAGE },
       { status: 503 }
     );
   }
