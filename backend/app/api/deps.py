@@ -2,7 +2,7 @@
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -84,4 +84,15 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required"
         )
+    return current_user
+
+
+async def enforce_password_change_user_rate_limit(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Enforce secondary per-user rate limit only after full authentication succeeds."""
+    limiter = getattr(request.state, "_rate_limiter", None)
+    if limiter is not None:
+        await limiter.enforce_authenticated_user_limit(f"pw-user:{current_user.id}")
     return current_user

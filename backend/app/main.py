@@ -1,13 +1,14 @@
 import asyncio
+from collections import OrderedDict, deque
+from contextlib import asynccontextmanager
 import hashlib
 import ipaddress
 import json
 import time
-from collections import OrderedDict, deque
 from uuid import UUID
 
 import jwt
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -16,6 +17,7 @@ from starlette.requests import ClientDisconnect
 from app.api.v1.router import api_router
 from app.core.config import Settings, settings
 from app.core.jwt import decode_access_token
+from app.core.security import get_dummy_password_hash
 
 _AUTH_RATE_LIMITED_PREFIXES = (
     "/api/v1/auth/login",
@@ -332,6 +334,66 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         for pkey in empty_ips:
             del self._ip_account_quotas[pkey]
 
+    def _maybe_cleanup(self, now: float) -> None:
+        elapsed_since_cleanup = now - self._last_cleanup
+        at_capacity = (
+            len(self.requests) >= self.max_tracked_keys
+            or len(self.account_requests) >= self.max_account_keys
+        )
+        if (
+            elapsed_since_cleanup >= self.cleanup_interval_seconds
+            or (at_capacity and elapsed_since_cleanup >= self.capacity_cleanup_cooldown_seconds)
+        ):
+            self._cleanup_expired(now)
+
+    def _check_bucket_limit(
+        self,
+        store: OrderedDict[str, list[float]],
+        key: str,
+        now: float,
+    ) -> tuple[list[float], tuple[str, str] | None]:
+        minute_ago = now - 60.0
+        valid = [ts for ts in store.get(key, []) if ts > minute_ago]
+        if len(valid) >= self.requests_per_minute:
+            if valid:
+                store[key] = valid
+                store.move_to_end(key)
+            oldest = min(valid) if valid else now
+            retry_after = str(int(max(1, oldest + 60.0 - now)))
+            return valid, (
+                f"Rate limit exceeded. Maximum {self.requests_per_minute} requests per minute.",
+                retry_after,
+            )
+        return valid, None
+
+    async def enforce_authenticated_user_limit(self, user_key: str) -> None:
+        """Enforce bounded per-user sliding-window limit after full authentication."""
+        if not self.enabled:
+            return
+
+        async with self._lock:
+            now = time.monotonic()
+            self._maybe_cleanup(now)
+
+            if user_key not in self.requests and len(self.requests) >= self.max_tracked_keys:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Rate limit capacity reached. Please retry shortly.",
+                    headers={"Retry-After": "60"},
+                )
+
+            valid, error = self._check_bucket_limit(self.requests, user_key, now)
+            if error is not None:
+                detail, retry_after = error
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=detail,
+                    headers={"Retry-After": retry_after},
+                )
+
+            self.requests[user_key] = [*valid, now]
+            self.requests.move_to_end(user_key)
+
     def _cleanup_expired(self, now: float) -> None:
         """Remove expired entries from primary/account buckets and prune IP account quotas."""
         minute_ago = now - 60.0
@@ -388,18 +450,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         async with self._lock:
             now = time.monotonic()
-            minute_ago = now - 60.0
-            elapsed_since_cleanup = now - self._last_cleanup
-            at_capacity = (
-                len(self.requests) >= self.max_tracked_keys
-                or len(self.account_requests) >= self.max_account_keys
-            )
-            needs_cleanup = (
-                elapsed_since_cleanup >= self.cleanup_interval_seconds
-                or (at_capacity and elapsed_since_cleanup >= self.capacity_cleanup_cooldown_seconds)
-            )
-            if needs_cleanup:
-                self._cleanup_expired(now)
+            self._maybe_cleanup(now)
 
             # Fail closed on unseen primary keys if primary store remains full after cleanup
             # so active buckets cannot be evicted and storage stays strictly bounded.
@@ -412,19 +463,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     headers={"Retry-After": "60"},
                 )
 
-            primary_valid = [ts for ts in self.requests.get(primary_key, []) if ts > minute_ago]
-            if len(primary_valid) >= self.requests_per_minute:
-                if primary_valid:
-                    self.requests[primary_key] = primary_valid
-                    self.requests.move_to_end(primary_key)
-                oldest = min(primary_valid) if primary_valid else now
-                retry_after = int(max(1, oldest + 60.0 - now))
+            primary_valid, primary_error = self._check_bucket_limit(self.requests, primary_key, now)
+            if primary_error is not None:
+                detail, retry_after = primary_error
                 return JSONResponse(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    content={
-                        "detail": f"Rate limit exceeded. Maximum {self.requests_per_minute} requests per minute."
-                    },
-                    headers={"Retry-After": str(retry_after)},
+                    content={"detail": detail},
+                    headers={"Retry-After": retry_after},
                 )
 
             resolved_acct_key: str | None = None
@@ -432,21 +477,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if acct_key is not None:
                 resolved_acct_key = self._resolve_account_bucket_key(primary_key, acct_key, now)
             if resolved_acct_key is not None:
-                acct_valid = [
-                    ts for ts in self.account_requests.get(resolved_acct_key, []) if ts > minute_ago
-                ]
-                if len(acct_valid) >= self.requests_per_minute:
-                    if acct_valid:
-                        self.account_requests[resolved_acct_key] = acct_valid
-                        self.account_requests.move_to_end(resolved_acct_key)
-                    oldest = min(acct_valid) if acct_valid else now
-                    retry_after = int(max(1, oldest + 60.0 - now))
+                acct_valid, acct_error = self._check_bucket_limit(
+                    self.account_requests, resolved_acct_key, now
+                )
+                if acct_error is not None:
+                    detail, retry_after = acct_error
                     return JSONResponse(
                         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                        content={
-                            "detail": f"Rate limit exceeded. Maximum {self.requests_per_minute} requests per minute."
-                        },
-                        headers={"Retry-After": str(retry_after)},
+                        content={"detail": detail},
+                        headers={"Retry-After": retry_after},
                     )
 
             self.requests[primary_key] = [*primary_valid, now]
@@ -455,6 +494,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 self.account_requests[resolved_acct_key] = [*acct_valid, now]
                 self.account_requests.move_to_end(resolved_acct_key)
 
+        request.state._rate_limiter = self
         return await call_next(request)
 
 
@@ -470,6 +510,12 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
             "Wildcard CORS origins are prohibited when credentials are enabled in production."
         )
 
+    @asynccontextmanager
+    async def _lifespan(_application: FastAPI):
+        if app_settings.ENVIRONMENT != "test":
+            get_dummy_password_hash()
+        yield
+
     application = FastAPI(
         title=app_settings.APP_NAME,
         description="AI-Powered Indian Legal Assistance Platform",
@@ -477,6 +523,7 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
         docs_url=None if is_production else "/docs",
         redoc_url=None if is_production else "/redoc",
         openapi_url=None if is_production else "/openapi.json",
+        lifespan=_lifespan,
     )
 
     # Configure CORS

@@ -12,7 +12,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_password_change_user_rate_limit, get_current_user
 from app.db.session import get_db
 from app.core.security import hash_password, normalize_email, verify_password
 from app.models.user import User
@@ -87,7 +87,7 @@ def update_my_profile(
 @router.put("/me/change-password")
 def change_password(
     password_data: ChangePassword,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_password_change_user_rate_limit),
     db: Session = Depends(get_db)
 ):
 

@@ -15,7 +15,7 @@ import jwt as pyjwt
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, update
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from starlette.requests import ClientDisconnect
@@ -26,10 +26,12 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.jwt import create_access_token
+from app.core.jwt import create_access_token, decode_access_token
+from app.core.security import get_dummy_password_hash
 from app.db.base import Base
 from app.db.session import get_db
-from app.main import RateLimitMiddleware, rate_limit_enabled
+from app.main import RateLimitMiddleware, create_app, rate_limit_enabled
+from app.models.user import User
 
 
 def _build_rate_limited_test_app(
@@ -636,6 +638,7 @@ def _asgi_build_app_and_post(app: FastAPI):
     async def _post(
         path: str,
         *,
+        method: str = "POST",
         body: bytes = b"",
         client_ip: str = "198.51.100.10",
         headers: list[tuple[bytes, bytes]] | None = None,
@@ -667,7 +670,7 @@ def _asgi_build_app_and_post(app: FastAPI):
             "type": "http",
             "asgi": {"version": "3.0"},
             "http_version": "1.1",
-            "method": "POST",
+            "method": method,
             "scheme": "http",
             "path": path,
             "raw_path": path.encode("ascii"),
@@ -1278,3 +1281,478 @@ def test_change_password_is_rate_limited_without_trusting_unverified_bearer() ->
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
+
+
+def _setup_change_password_test_db(db_url: str = "sqlite://"):
+    engine_kwargs: dict[str, object] = {"connect_args": {"check_same_thread": False}}
+    if db_url == "sqlite://":
+        engine_kwargs["poolclass"] = StaticPool
+    else:
+        engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30}
+    engine = create_engine(db_url, **engine_kwargs)
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    return engine, override_get_db
+
+
+def _register_and_login_pw_user(override_get_db, *, email: str) -> tuple[str, str]:
+    setup_app = FastAPI()
+    setup_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+    setup_app.dependency_overrides[get_db] = override_get_db
+    with TestClient(setup_app) as setup_client:
+        reg = setup_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "TR01 User",
+                "email": email,
+                "password": "StrongPass@123",
+            },
+        )
+        assert reg.status_code == 201
+        login = setup_client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": "StrongPass@123"},
+        )
+        assert login.status_code == 200
+        token = login.json()["access_token"]
+        return reg.json()["id"], token
+
+
+def test_tr01_change_password_limits_same_user_across_distinct_ips() -> None:
+    """TR-01: Rotating client IPs with a stolen valid JWT cannot bypass per-user password-change limits."""
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        user_id, token = _register_and_login_pw_user(override_get_db, email="tr01.roam@example.com")
+
+        pw_app = FastAPI()
+        pw_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=2,
+            enabled=True,
+            trusted_proxies=["testclient"],
+        )
+        pw_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        pw_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(pw_app) as client:
+            limiter = _find_rate_limiter(pw_app)
+
+            r1 = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.1"},
+                json={"current_password": "Wrong1", "new_password": "NewStrongPass@456"},
+            )
+            assert r1.status_code == 400
+
+            r2 = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.2"},
+                json={"current_password": "Wrong2", "new_password": "NewStrongPass@456"},
+            )
+            assert r2.status_code == 400
+
+            # 3rd attempt from a brand-new IP is blocked by pw-user:{user_id}
+            r3 = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.3"},
+                json={"current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+            )
+            assert r3.status_code == 429
+            assert int(r3.headers["Retry-After"]) >= 1
+            assert f"pw-user:{user_id}" in limiter.requests
+            assert "auth-ip:203.0.113.1" in limiter.requests
+            assert "auth-ip:203.0.113.2" in limiter.requests
+            assert "auth-ip:203.0.113.3" in limiter.requests
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_tr01_independent_user_buckets_ip_limit_and_untrusted_tokens() -> None:
+    """TR-01: Invalid/expired/forged/revoked JWTs never consume user buckets; distinct users isolate."""
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        user_a_id, token_a = _register_and_login_pw_user(override_get_db, email="tr01.usera@example.com")
+        user_b_id, token_b = _register_and_login_pw_user(override_get_db, email="tr01.userb@example.com")
+
+        pw_app = FastAPI()
+        pw_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=2,
+            enabled=True,
+            trusted_proxies=["testclient"],
+        )
+        pw_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        pw_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(pw_app) as client:
+            limiter = _find_rate_limiter(pw_app)
+
+            # 1. User A exhausts their user bucket across IPs .10 and .11
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_a}", "X-Forwarded-For": "203.0.113.10"},
+                    json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+                ).status_code
+                == 400
+            )
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_a}", "X-Forwarded-For": "203.0.113.11"},
+                    json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+                ).status_code
+                == 400
+            )
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_a}", "X-Forwarded-For": "203.0.113.12"},
+                    json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+                ).status_code
+                == 429
+            )
+
+            # 2. Invalid/expired/forged/arbitrary Bearer headers do NOT touch User B's bucket
+            forged = pyjwt.encode(
+                {"sub": user_b_id, "exp": datetime.now(timezone.utc) + timedelta(minutes=5), "ver": 1},
+                "wrong-secret-0123456789abcdef0123456789",
+                algorithm="HS256",
+            )
+            expired = pyjwt.encode(
+                {"sub": user_b_id, "exp": datetime.now(timezone.utc) - timedelta(minutes=5), "ver": 1},
+                settings.JWT_SECRET_KEY,
+                algorithm=settings.JWT_ALGORITHM,
+            )
+            for idx, bad_hdr in enumerate((
+                "Bearer arbitrary-garbage-token",
+                f"Bearer {forged}",
+                f"Bearer {expired}",
+            )):
+                resp = client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={
+                        "Authorization": bad_hdr,
+                        "X-Forwarded-For": f"203.0.113.{20 + idx}",
+                        "X-User-Id": user_b_id,
+                    },
+                    json={"user_id": user_b_id, "current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+                )
+                assert resp.status_code == 401
+            assert f"pw-user:{user_b_id}" not in limiter.requests
+
+            # 3. User B still has a fresh independent user bucket (1st attempt changes password -> 200)
+            ok_b = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token_b}", "X-Forwarded-For": "203.0.113.30"},
+                json={"current_password": "StrongPass@123", "new_password": "UserBNewPass@456"},
+            )
+            assert ok_b.status_code == 200
+            assert len(limiter.requests[f"pw-user:{user_b_id}"]) == 1
+
+            # 4. Revoked old token_b fails with 401 and does NOT consume pw-user:{user_b_id}
+            revoked_b = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token_b}", "X-Forwarded-For": "203.0.113.31"},
+                json={"current_password": "UserBNewPass@456", "new_password": "UserBThird@789"},
+            )
+            assert revoked_b.status_code == 401
+            assert len(limiter.requests[f"pw-user:{user_b_id}"]) == 1
+
+            # 5. Existing shared IP limit remains active even across distinct users on the same IP
+            # Login fresh User B token (with separate client so we don't spend IP .50 on login)
+            login_client = TestClient(pw_app)
+            new_b_login = login_client.post(
+                "/api/v1/auth/login",
+                headers={"X-Forwarded-For": "203.0.113.200"},
+                json={"email": "tr01.userb@example.com", "password": "UserBNewPass@456"},
+            )
+            assert new_b_login.status_code == 200
+            new_token_b = new_b_login.json()["access_token"]
+
+            user_c_id, token_c = _register_and_login_pw_user(override_get_db, email="tr01.userc@example.com")
+            shared_ip = "203.0.113.50"
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {new_token_b}", "X-Forwarded-For": shared_ip},
+                    json={"current_password": "Wrong", "new_password": "UserBThird@789"},
+                ).status_code
+                == 400
+            )
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_c}", "X-Forwarded-For": shared_ip},
+                    json={"current_password": "Wrong", "new_password": "UserCNew@789"},
+                ).status_code
+                == 400
+            )
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_c}", "X-Forwarded-For": shared_ip},
+                    json={"current_password": "Wrong", "new_password": "UserCNew@789"},
+                ).status_code
+                == 429
+            )
+            assert f"pw-user:{user_a_id}" in limiter.requests
+            assert f"pw-user:{user_c_id}" in limiter.requests
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_tr01_user_bucket_storage_bounded_fail_closed_and_cleanup(monkeypatch) -> None:
+    """TR-01: Secondary pw-user buckets honor max_tracked_keys, fail closed at capacity, and expire."""
+    fake_clock = SimpleNamespace(now=5000.0)
+    monkeypatch.setattr("app.main.time.monotonic", lambda: fake_clock.now)
+
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        user_a_id, token_a = _register_and_login_pw_user(override_get_db, email="tr01.cap.a@example.com")
+        user_b_id, token_b = _register_and_login_pw_user(override_get_db, email="tr01.cap.b@example.com")
+
+        pw_app = FastAPI()
+        pw_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=2,
+            enabled=True,
+            max_tracked_keys=2,
+            cleanup_interval_seconds=10.0,
+            trusted_proxies=["testclient"],
+        )
+        pw_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        pw_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(pw_app) as client:
+            limiter = _find_rate_limiter(pw_app)
+
+            # Consumes 2 slots: auth-ip:203.0.113.60 and pw-user:{user_a_id}
+            assert (
+                client.put(
+                    "/api/v1/users/me/change-password",
+                    headers={"Authorization": f"Bearer {token_a}", "X-Forwarded-For": "203.0.113.60"},
+                    json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+                ).status_code
+                == 400
+            )
+            assert len(limiter.requests) == 2
+
+            # Unseen pw-user:{user_b_id} on the same IP fails closed (429) without exceeding cap
+            saturated = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token_b}", "X-Forwarded-For": "203.0.113.60"},
+                json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+            )
+            assert saturated.status_code == 429
+            assert saturated.headers["Retry-After"] == "60"
+            assert len(limiter.requests) == 2
+            assert f"pw-user:{user_b_id}" not in limiter.requests
+
+            # After 60s window expires, cleanup removes stale IP and user_a buckets so user_b enters
+            fake_clock.now += 61.0
+            admitted = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {token_b}", "X-Forwarded-For": "203.0.113.60"},
+                json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+            )
+            assert admitted.status_code == 400
+            assert f"pw-user:{user_a_id}" not in limiter.requests
+            assert f"pw-user:{user_b_id}" in limiter.requests
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_tr01_concurrent_password_changes_respect_limit_atomicity_and_revocation(
+    tmp_path: Path,
+) -> None:
+    """TR-01: Concurrent password-change flood enforces cap, allows at most one 200, revokes prior JWT."""
+    # Use a per-test file-backed SQLite DB so concurrent AnyIO worker threads get
+    # separate DB connections rather than sharing one StaticPool sqlite3 connection.
+    db_file = tmp_path / "tr01_race.db"
+    engine, override_get_db = _setup_change_password_test_db(f"sqlite:///{db_file}")
+    try:
+        # Part 1: Verify exact concurrency limit (5/8) across distinct IPs without mid-flight revocation
+        _, wrong_token = _register_and_login_pw_user(override_get_db, email="tr01.flood@example.com")
+        pw_app = FastAPI()
+        pw_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=5,
+            enabled=True,
+            max_tracked_keys=50,
+        )
+        pw_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        pw_app.dependency_overrides[get_db] = override_get_db
+
+        put_req = _asgi_build_app_and_post(pw_app)
+        wrong_payload = json.dumps(
+            {"current_password": "WrongPassword!", "new_password": "RaceWinnerPass@789"}
+        ).encode("utf-8")
+
+        async def _flood_wrong():
+            results = await asyncio.gather(
+                *[
+                    put_req(
+                        "/api/v1/users/me/change-password",
+                        method="PUT",
+                        body=wrong_payload,
+                        client_ip=f"198.51.104.{idx}",
+                        headers=[(b"authorization", f"Bearer {wrong_token}".encode("ascii"))],
+                    )
+                    for idx in range(8)
+                ]
+            )
+            return [status_code for status_code, _ in results]
+
+        wrong_codes = asyncio.run(_flood_wrong())
+        assert wrong_codes.count(400) == 5
+        assert wrong_codes.count(429) == 3
+
+        # Part 2: Concurrent valid password changes allow exactly one 200, fail safely (401/409/429),
+        # and cleanly revoke prior tokens via token_version == 2.
+        user_id, token = _register_and_login_pw_user(override_get_db, email="tr01.race@example.com")
+        payload = json.dumps(
+            {"current_password": "StrongPass@123", "new_password": "RaceWinnerPass@789"}
+        ).encode("utf-8")
+
+        async def _flood_valid():
+            results = await asyncio.gather(
+                *[
+                    put_req(
+                        "/api/v1/users/me/change-password",
+                        method="PUT",
+                        body=payload,
+                        client_ip=f"198.51.105.{idx}",
+                        headers=[(b"authorization", f"Bearer {token}".encode("ascii"))],
+                    )
+                    for idx in range(8)
+                ]
+            )
+            return [status_code for status_code, _ in results]
+
+        codes = asyncio.run(_flood_valid())
+        assert codes.count(200) == 1
+        assert all(code in (200, 401, 409, 429) for code in codes)
+        assert codes.count(429) + codes.count(401) >= 3
+
+        # Verify original JWT is revoked and new password works with ver == 2
+        verify_app = FastAPI()
+        verify_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        verify_app.dependency_overrides[get_db] = override_get_db
+        with TestClient(verify_app) as client:
+            assert (
+                client.get(
+                    "/api/v1/users/me",
+                    headers={"Authorization": f"Bearer {token}"},
+                ).status_code
+                == 401
+            )
+            old_login = client.post(
+                "/api/v1/auth/login",
+                json={"email": "tr01.race@example.com", "password": "StrongPass@123"},
+            )
+            assert old_login.status_code == 401
+
+            new_login = client.post(
+                "/api/v1/auth/login",
+                json={"email": "tr01.race@example.com", "password": "RaceWinnerPass@789"},
+            )
+            assert new_login.status_code == 200
+            claims = decode_access_token(new_login.json()["access_token"])
+            assert claims["sub"] == user_id
+            assert claims["ver"] == 2
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_tr01_inactive_user_jwt_rejected_403_without_consuming_user_bucket() -> None:
+    """TR-01: Valid JWT for an inactive user receives 403 and never creates pw-user:<id>."""
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        inactive_user_id, valid_jwt = _register_and_login_pw_user(
+            override_get_db,
+            email="tr01.inactive@example.com",
+        )
+
+        # Deactivate user in DB while their JWT signature/claims remain valid
+        db_gen = override_get_db()
+        db = next(db_gen)
+        try:
+            db.execute(
+                update(User)
+                .where(User.id == uuid.UUID(inactive_user_id))
+                .values(is_active=False)
+            )
+            db.commit()
+        finally:
+            next(db_gen, None)
+
+        pw_app = FastAPI()
+        pw_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=2,
+            enabled=True,
+            trusted_proxies=["testclient"],
+        )
+        pw_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        pw_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(pw_app) as client:
+            limiter = _find_rate_limiter(pw_app)
+
+            resp = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_jwt}", "X-Forwarded-For": "203.0.113.70"},
+                json={"current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+            )
+            assert resp.status_code == 403
+            assert resp.json() == {"detail": "Account is inactive"}
+            assert f"pw-user:{inactive_user_id}" not in limiter.requests
+            assert "auth-ip:203.0.113.70" in limiter.requests
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_user03_lifespan_warms_dummy_hash_only_outside_test_env(monkeypatch) -> None:
+    """USER-03: create_app lifespan warms get_dummy_password_hash in non-test environments only."""
+    get_dummy_password_hash.cache_clear()
+    warm_calls = 0
+
+    def _counting_hash(pw: str) -> str:
+        nonlocal warm_calls
+        warm_calls += 1
+        return f"$argon2id$warm${warm_calls}"
+
+    monkeypatch.setattr("app.core.security.hash_password", _counting_hash)
+    try:
+        test_app = create_app(settings)
+        with TestClient(test_app) as client:
+            assert client.get("/api/v1/health").status_code == 200
+        assert warm_calls == 0
+
+        prod_settings = settings.model_copy(
+            update={
+                "ENVIRONMENT": "production",
+                "JWT_SECRET_KEY": "prod-secret-key-with-sufficient-entropy-32+",
+                "BACKEND_CORS_ORIGINS": ["https://nyayaai.example.com"],
+            }
+        )
+        prod_app = create_app(prod_settings)
+        with TestClient(prod_app) as prod_client:
+            assert prod_client.get("/api/v1/health").status_code == 200
+        assert warm_calls == 1
+    finally:
+        get_dummy_password_hash.cache_clear()
