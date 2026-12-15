@@ -27,6 +27,7 @@ if str(BACKEND_ROOT) not in sys.path:
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.jwt import create_access_token, decode_access_token
+from app.core.rate_limit import InMemoryRateLimitStore, RateLimitDecision, RateLimitStore
 from app.core.security import get_dummy_password_hash
 from app.db.base import Base
 from app.db.session import get_db
@@ -1756,3 +1757,163 @@ def test_user03_lifespan_warms_dummy_hash_only_outside_test_env(monkeypatch) -> 
         assert warm_calls == 1
     finally:
         get_dummy_password_hash.cache_clear()
+
+
+def test_rate_limit_store_protocol_and_inmemory_direct_parity() -> None:
+    """Phase 2A: InMemoryRateLimitStore conforms to RateLimitStore protocol and enforces bounds."""
+    fake_now = 6000.0
+    store = InMemoryRateLimitStore(
+        max_tracked_keys=2,
+        max_account_keys=2,
+        max_accounts_per_ip=2,
+        time_fn=lambda: fake_now,
+    )
+    assert isinstance(store, RateLimitStore)
+
+    with pytest.raises(ValueError, match="max_tracked_keys"):
+        InMemoryRateLimitStore(max_tracked_keys=0)
+    with pytest.raises(ValueError, match="max_accounts_per_ip"):
+        InMemoryRateLimitStore(max_accounts_per_ip=0)
+    with pytest.raises(ValueError, match="max_account_keys"):
+        InMemoryRateLimitStore(max_account_keys=0)
+
+    async def _run():
+        assert await store.ping() is True
+        d1 = await store.check_and_record_request(
+            primary_key="auth-ip:198.51.100.1",
+            acct_key="auth-acct:one",
+            requests_per_minute=2,
+        )
+        assert d1 == RateLimitDecision(allowed=True)
+
+        d2 = await store.check_and_record_request(
+            primary_key="auth-ip:198.51.100.1",
+            acct_key="auth-acct:one",
+            requests_per_minute=2,
+        )
+        assert d2.allowed is True
+
+        # 3rd request hits window limit
+        d3 = await store.check_and_record_request(
+            primary_key="auth-ip:198.51.100.1",
+            acct_key="auth-acct:one",
+            requests_per_minute=2,
+        )
+        assert d3.allowed is False
+        assert d3.status_code == 429
+        assert d3.retry_after == "60"
+
+        # Secondary post-auth user bucket fills remaining slot (2 of 2) then blocks 3rd key at capacity
+        u1 = await store.check_and_record_authenticated_user(
+            user_key="pw-user:user-1",
+            requests_per_minute=2,
+        )
+        assert u1.allowed is True
+
+        u_cap = await store.check_and_record_authenticated_user(
+            user_key="pw-user:user-2",
+            requests_per_minute=2,
+        )
+        assert u_cap.allowed is False
+        assert u_cap.status_code == 429
+        assert u_cap.retry_after == "60"
+        await store.close()
+
+    asyncio.run(_run())
+
+
+def test_rate_limit_middleware_custom_store_injection_and_rejection() -> None:
+    """Phase 2A: RateLimitMiddleware delegates cleanly to any custom RateLimitStore."""
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        user_id, valid_jwt = _register_and_login_pw_user(
+            override_get_db,
+            email="phase2a.store@example.com",
+        )
+
+        class _SelectiveDenyStore:
+            def __init__(self) -> None:
+                self.ingress_calls: list[tuple[str, str | None]] = []
+                self.user_calls: list[str] = []
+                self.deny_ingress = False
+                self.deny_user = False
+
+            async def check_and_record_request(
+                self, *, primary_key: str, acct_key: str | None, requests_per_minute: int
+            ) -> RateLimitDecision:
+                self.ingress_calls.append((primary_key, acct_key))
+                if self.deny_ingress:
+                    return RateLimitDecision(
+                        allowed=False,
+                        status_code=503,
+                        detail="Rate limiting service temporarily unavailable.",
+                        retry_after="60",
+                    )
+                return RateLimitDecision(allowed=True)
+
+            async def check_and_record_authenticated_user(
+                self, *, user_key: str, requests_per_minute: int
+            ) -> RateLimitDecision:
+                self.user_calls.append(user_key)
+                if self.deny_user:
+                    return RateLimitDecision(
+                        allowed=False,
+                        status_code=503,
+                        detail="Rate limiting service temporarily unavailable.",
+                        retry_after="60",
+                    )
+                return RateLimitDecision(allowed=True)
+
+            async def ping(self) -> bool:
+                return True
+
+            async def close(self) -> None:
+                return None
+
+        custom_store = _SelectiveDenyStore()
+        assert isinstance(custom_store, RateLimitStore)
+
+        test_app = FastAPI()
+        test_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=5,
+            enabled=True,
+            store=custom_store,
+        )
+        test_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        test_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(test_app) as client:
+            limiter = _find_rate_limiter(test_app)
+            for attr in ("requests", "account_requests", "_ip_account_quotas"):
+                with pytest.raises(AttributeError):
+                    getattr(limiter, attr)
+
+            # 1. Allowed ingress + allowed post-auth user -> hits endpoint (400 wrong password)
+            ok_resp = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_jwt}"},
+                json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+            )
+            assert ok_resp.status_code == 400
+            assert custom_store.user_calls == [f"pw-user:{user_id}"]
+
+            # 2. Denied post-auth user -> 503 with Retry-After before password verification runs
+            custom_store.deny_user = True
+            denied_user = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_jwt}"},
+                json={"current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+            )
+            assert denied_user.status_code == 503
+            assert denied_user.json() == {"detail": "Rate limiting service temporarily unavailable."}
+            assert denied_user.headers["Retry-After"] == "60"
+
+            # 3. Denied ingress -> 503 with Retry-After before downstream endpoint or auth runs
+            custom_store.deny_ingress = True
+            denied_ingress = client.post("/api/v1/bns/ask", json={"question": "Section 103"})
+            assert denied_ingress.status_code == 503
+            assert denied_ingress.headers["Retry-After"] == "60"
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
