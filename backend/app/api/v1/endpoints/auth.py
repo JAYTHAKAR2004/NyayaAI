@@ -13,7 +13,12 @@ from app.schemas.auth import (
     UserRegister,
     UserResponse,
 )
-from app.core.security import hash_password, normalize_email, verify_password
+from app.core.security import (
+    get_dummy_password_hash,
+    hash_password,
+    normalize_email,
+    verify_password,
+)
 from app.core.jwt import create_access_token
 from app.db.session import get_db
 from app.models.user import User
@@ -87,21 +92,19 @@ def login_user(
         select(User).where(func.lower(User.email) == normalized_email)
     )
 
-    # Verify password
-    if not user or not verify_password(
-        user_data.password,
-        user.hashed_password
-    ):
+    # Always perform Argon2 verification (dummy hash if user is absent) to prevent
+    # timing enumeration, and keep login error status/message uniform across failures.
+    if user is None:
+        verify_password(user_data.password, get_dummy_password_hash())
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
-    # Check account status
-    if not user.is_active:
+    if not verify_password(user_data.password, user.hashed_password) or not user.is_active:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
         )
 
     # Generate JWT token bound to current token_version

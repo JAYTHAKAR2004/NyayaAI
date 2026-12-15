@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy import update
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
@@ -17,7 +18,9 @@ from app.api.v1.endpoints.complaints import (
     get_complaint_constitution_rag_service,
     get_complaint_bns_retriever,
 )
+from app.db.session import get_db
 from app.main import app
+from app.models.user import User
 from app.rag.generation import LLMGenerationError, LLMResponse
 from app.rag.retrieval import ConstitutionV2Retriever, load_constitution_v2_chunks
 from app.rag.retrieval.bns_retriever import BNSRetriever
@@ -73,6 +76,16 @@ def _register_and_login(client, *, email: str, role: str = "user") -> dict[str, 
         },
     )
     assert reg.status_code == 201
+
+    if role != "user":
+        db_gen = app.dependency_overrides[get_db]()
+        db = next(db_gen)
+        try:
+            db.execute(update(User).where(User.email == email.lower()).values(role=role))
+            db.commit()
+        finally:
+            next(db_gen, None)
+
     login = client.post(
         "/api/v1/auth/login",
         json={"email": email, "password": "Password123!"},
@@ -316,3 +329,234 @@ def test_complaint_rule_based_emergency_112_independent_of_llm(
     finally:
         app.dependency_overrides.pop(get_complaint_constitution_rag_service, None)
         app.dependency_overrides.pop(get_complaint_bns_retriever, None)
+
+
+def _complaint_payload(
+    *,
+    title: str = "Unlawful salary withholding by employer",
+    category: str = "Employment & Labour",
+) -> dict[str, str]:
+    return {
+        "title": title,
+        "description": (
+            "My employer withheld my earned salary for the past two months "
+            "without any written notice or lawful justification."
+        ),
+        "category": category,
+        "location": "Ahmedabad, Gujarat",
+    }
+
+
+def test_complaint_rest_endpoints_require_authentication(client) -> None:
+    missing_id = uuid.uuid4()
+
+    assert client.post("/api/v1/complaints/", json=_complaint_payload()).status_code == 401
+    assert client.get("/api/v1/complaints/").status_code == 401
+    assert client.get(f"/api/v1/complaints/{missing_id}").status_code == 401
+    assert (
+        client.put(
+            f"/api/v1/complaints/{missing_id}",
+            json={"title": "Updated complaint title"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.patch(
+            f"/api/v1/complaints/{missing_id}/status",
+            json={"status": "submitted"},
+        ).status_code
+        == 401
+    )
+    assert client.delete(f"/api/v1/complaints/{missing_id}").status_code == 401
+
+
+def test_complaint_rest_crud_owner_lifecycle_and_validation(client) -> None:
+    owner_headers = _register_and_login(client, email="rest-owner@example.com")
+
+    created = client.post(
+        "/api/v1/complaints/",
+        json=_complaint_payload(),
+        headers=owner_headers,
+    )
+    assert created.status_code == 201
+    created_data = created.json()
+    complaint_id = created_data["id"]
+    assert created_data["status"] == "draft"
+
+    listed = client.get("/api/v1/complaints/", headers=owner_headers)
+    assert listed.status_code == 200
+    assert [item["id"] for item in listed.json()] == [complaint_id]
+
+    fetched = client.get(f"/api/v1/complaints/{complaint_id}", headers=owner_headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["title"] == "Unlawful salary withholding by employer"
+
+    empty_update = client.put(
+        f"/api/v1/complaints/{complaint_id}",
+        json={},
+        headers=owner_headers,
+    )
+    assert empty_update.status_code == 400
+    assert empty_update.json()["detail"] == "Provide at least one field to update"
+
+    updated = client.put(
+        f"/api/v1/complaints/{complaint_id}",
+        json={"title": "Updated salary recovery complaint", "location": "Surat, Gujarat"},
+        headers=owner_headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "Updated salary recovery complaint"
+    assert updated.json()["location"] == "Surat, Gujarat"
+
+    invalid_status = client.patch(
+        f"/api/v1/complaints/{complaint_id}/status",
+        json={"status": "closed_invalid"},
+        headers=owner_headers,
+    )
+    assert invalid_status.status_code == 422
+
+    patched_status = client.patch(
+        f"/api/v1/complaints/{complaint_id}/status",
+        json={"status": "submitted"},
+        headers=owner_headers,
+    )
+    assert patched_status.status_code == 200
+    assert patched_status.json()["status"] == "submitted"
+
+    deleted = client.delete(f"/api/v1/complaints/{complaint_id}", headers=owner_headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["message"] == "Complaint deleted successfully"
+
+    assert client.get(f"/api/v1/complaints/{complaint_id}", headers=owner_headers).status_code == 404
+    assert (
+        client.put(
+            f"/api/v1/complaints/{complaint_id}",
+            json={"title": "Post delete update"},
+            headers=owner_headers,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"/api/v1/complaints/{complaint_id}/status",
+            json={"status": "resolved"},
+            headers=owner_headers,
+        ).status_code
+        == 404
+    )
+    assert client.delete(f"/api/v1/complaints/{complaint_id}", headers=owner_headers).status_code == 404
+
+
+def test_complaint_rest_idor_and_admin_privacy_isolation(client) -> None:
+    user_a_headers = _register_and_login(client, email="idor-owner@example.com")
+    user_b_headers = _register_and_login(client, email="idor-attacker@example.com")
+    admin_headers = _register_and_login(client, email="idor-admin@example.com", role="admin")
+
+    payload_a = _complaint_payload(title="Private user A workplace complaint")
+    created_a = client.post(
+        "/api/v1/complaints/",
+        json=payload_a,
+        headers=user_a_headers,
+    )
+    assert created_a.status_code == 201
+    complaint_id = created_a.json()["id"]
+
+    created_b = client.post(
+        "/api/v1/complaints/",
+        json=_complaint_payload(title="Separate user B consumer dispute", category="Consumer Protection"),
+        headers=user_b_headers,
+    )
+    assert created_b.status_code == 201
+    complaint_b_id = created_b.json()["id"]
+
+    # User B sees only their own complaint and never User A's complaint
+    list_b = client.get("/api/v1/complaints/", headers=user_b_headers)
+    assert list_b.status_code == 200
+    b_ids = [item["id"] for item in list_b.json()]
+    assert complaint_b_id in b_ids
+    assert complaint_id not in b_ids
+
+    own_b = client.get(f"/api/v1/complaints/{complaint_b_id}", headers=user_b_headers)
+    assert own_b.status_code == 200
+    assert own_b.json()["title"] == "Separate user B consumer dispute"
+
+    # Admin with no personal complaints sees an empty list
+    list_admin = client.get("/api/v1/complaints/", headers=admin_headers)
+    assert list_admin.status_code == 200
+    assert list_admin.json() == []
+
+    for foreign_headers in (user_b_headers, admin_headers):
+        assert client.get(f"/api/v1/complaints/{complaint_id}", headers=foreign_headers).status_code == 404
+        assert (
+            client.put(
+                f"/api/v1/complaints/{complaint_id}",
+                json={"title": "Tampered foreign title"},
+                headers=foreign_headers,
+            ).status_code
+            == 404
+        )
+        assert (
+            client.patch(
+                f"/api/v1/complaints/{complaint_id}/status",
+                json={"status": "resolved"},
+                headers=foreign_headers,
+            ).status_code
+            == 404
+        )
+        assert client.delete(f"/api/v1/complaints/{complaint_id}", headers=foreign_headers).status_code == 404
+
+    # Fresh GET with User A's credentials verifies persisted state remained intact
+    owner_list = client.get("/api/v1/complaints/", headers=user_a_headers)
+    assert owner_list.status_code == 200
+    assert [item["id"] for item in owner_list.json()] == [complaint_id]
+
+    owner_check = client.get(f"/api/v1/complaints/{complaint_id}", headers=user_a_headers)
+    assert owner_check.status_code == 200
+    owner_data = owner_check.json()
+    assert owner_data["title"] == "Private user A workplace complaint"
+    assert owner_data["description"] == payload_a["description"]
+    assert owner_data["status"] == "draft"
+
+
+def test_complaint_rest_payload_safety_ignores_client_user_id_and_status_fields(client) -> None:
+    user_a_headers = _register_and_login(client, email="payload-owner@example.com")
+    user_b_headers = _register_and_login(client, email="payload-other@example.com")
+
+    me_b = client.get("/api/v1/users/me", headers=user_b_headers)
+    assert me_b.status_code == 200
+    user_b_id = me_b.json()["id"]
+
+    forged_create = {
+        **_complaint_payload(title="Forged ownership attempt"),
+        "user_id": user_b_id,
+        "status": "resolved",
+    }
+    created = client.post("/api/v1/complaints/", json=forged_create, headers=user_a_headers)
+    assert created.status_code == 201
+    complaint_id = created.json()["id"]
+    assert created.json()["status"] == "draft"
+
+    # Verify User B does not see or own the complaint despite forged user_id
+    assert client.get("/api/v1/complaints/", headers=user_b_headers).json() == []
+    assert client.get(f"/api/v1/complaints/{complaint_id}", headers=user_b_headers).status_code == 404
+
+    # Verify PUT ignores status/user_id mass-assignment attempts
+    forged_update = {
+        "title": "Legitimate owner title update",
+        "user_id": user_b_id,
+        "status": "resolved",
+    }
+    updated = client.put(
+        f"/api/v1/complaints/{complaint_id}",
+        json=forged_update,
+        headers=user_a_headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "Legitimate owner title update"
+    assert updated.json()["status"] == "draft"
+
+    # Fresh GET verifies persisted DB state after forged PUT payloads
+    persisted = client.get(f"/api/v1/complaints/{complaint_id}", headers=user_a_headers)
+    assert persisted.status_code == 200
+    assert persisted.json()["title"] == "Legitimate owner title update"
+    assert persisted.json()["status"] == "draft"

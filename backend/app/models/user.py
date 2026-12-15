@@ -8,6 +8,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 
+VALID_USER_ROLES = frozenset({"user", "admin"})
+
+
 class User(Base):
 
     __tablename__ = "users"

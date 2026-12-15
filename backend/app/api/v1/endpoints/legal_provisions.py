@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.db.session import get_db
 from app.models.user import User
 from app.models.legal_provision import LegalProvision
@@ -20,14 +20,6 @@ router = APIRouter(
     tags=["Legal Knowledge"]
 )
 
-# Admin authorization
-def require_admin(current_user: User):
-    if current_user.role != "admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required"
-        )
-
 # 1. Add a legal provision (Admin only)
 @router.post(
     "/",
@@ -36,10 +28,9 @@ def require_admin(current_user: User):
 )
 def create_legal_provision(
     provision_data: LegalProvisionCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    require_admin(current_user)
 
     data = provision_data.model_dump()
 
@@ -101,10 +92,9 @@ def get_legal_provision(
 def update_legal_provision(
     provision_id: UUID,
     provision_data: LegalProvisionUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    require_admin(current_user)
 
     provision = db.get(LegalProvision, provision_id)
 
@@ -131,10 +121,9 @@ def update_legal_provision(
 @router.delete("/{provision_id}")
 def delete_legal_provision(
     provision_id: UUID,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    require_admin(current_user)
 
     provision = db.get(LegalProvision, provision_id)
 

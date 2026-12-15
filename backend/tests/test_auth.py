@@ -3,11 +3,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt as pyjwt
+from pwdlib.exceptions import HashVerificationError
 from sqlalchemy import select, update
 
 from app.core.config import settings
 from app.core.jwt import decode_access_token
-from app.core.security import hash_password
+from app.core.security import get_dummy_password_hash, hash_password
 from app.core.security import verify_password as real_verify_password
 from app.db.session import get_db
 from app.main import app
@@ -403,3 +404,155 @@ def test_concurrent_password_change_conflict_preserves_version_and_winner_hash(c
     )
     assert winner_login.status_code == 200
     assert decode_access_token(winner_login.json()["access_token"])["ver"] == 2
+
+
+def test_login_nonexistent_email_runs_cached_dummy_argon2_and_never_authenticates(
+    client, monkeypatch
+):
+    """USER-03: nonexistent emails run cached dummy Argon2 verification and never authenticate."""
+    get_dummy_password_hash.cache_clear()
+    hash_calls: list[str] = []
+
+    def _counting_hash(pw: str) -> str:
+        hash_calls.append(pw)
+        return hash_password(pw)
+
+    monkeypatch.setattr("app.core.security.hash_password", _counting_hash)
+
+    verify_calls: list[tuple[str, str]] = []
+
+    def _recording_verify(plain_pw: str, stored_hash: str) -> bool:
+        verify_calls.append((plain_pw, stored_hash))
+        return real_verify_password(plain_pw, stored_hash)
+
+    monkeypatch.setattr("app.api.v1.endpoints.auth.verify_password", _recording_verify)
+
+    try:
+        r1 = client.post(
+            "/api/v1/auth/login",
+            json={"email": "missing1@example.com", "password": "SomePassword@123"},
+        )
+        r2 = client.post(
+            "/api/v1/auth/login",
+            json={"email": "missing2@example.com", "password": "OtherPassword@456"},
+        )
+
+        assert r1.status_code == 401
+        assert r2.status_code == 401
+        assert r1.json() == {"detail": "Invalid email or password"}
+        assert r2.json() == {"detail": "Invalid email or password"}
+
+        # Dummy hash generated once and reused identically on subsequent missing-user logins
+        assert len(hash_calls) == 1
+        assert len(verify_calls) == 2
+        assert verify_calls[0][1].startswith("$argon2id$")
+        assert verify_calls[0][1] == verify_calls[1][1]
+
+        # Even if dummy verify unexpectedly returns True, nonexistent user MUST still get 401
+        monkeypatch.setattr("app.api.v1.endpoints.auth.verify_password", lambda _p, _h: True)
+        r3 = client.post(
+            "/api/v1/auth/login",
+            json={"email": "never.exists@example.com", "password": "AnyPassword@789"},
+        )
+        assert r3.status_code == 401
+        assert r3.json() == {"detail": "Invalid email or password"}
+    finally:
+        get_dummy_password_hash.cache_clear()
+
+
+def test_login_responses_consistent_across_missing_wrong_password_and_inactive_user(client):
+    """USER-03: missing email, wrong password, and inactive account return identical 401 on login."""
+    register_user(client)
+
+    # Active session before deactivation succeeds on /users/me
+    active_login = login_user(client)
+    assert active_login.status_code == 200
+    token = active_login.json()["access_token"]
+
+    # Mark user inactive in DB
+    gen = app.dependency_overrides[get_db]()
+    db = next(gen)
+    try:
+        db.execute(
+            update(User)
+            .where(User.email == "jay.test@example.com")
+            .values(is_active=False)
+        )
+        db.commit()
+    finally:
+        next(gen, None)
+
+    missing_resp = client.post(
+        "/api/v1/auth/login",
+        json={"email": "does.not.exist@example.com", "password": "StrongPass@123"},
+    )
+    inactive_wrong_pw = client.post(
+        "/api/v1/auth/login",
+        json={"email": "jay.test@example.com", "password": "WrongPassword123"},
+    )
+    inactive_right_pw = client.post(
+        "/api/v1/auth/login",
+        json={"email": "jay.test@example.com", "password": "StrongPass@123"},
+    )
+
+    for resp in (missing_resp, inactive_wrong_pw, inactive_right_pw):
+        assert resp.status_code == 401
+        assert resp.json() == {"detail": "Invalid email or password"}
+        assert "inactive" not in resp.text.lower()
+        assert "access_token" not in resp.json()
+
+    # Inactive authenticated session MUST still receive 403 via get_current_user
+    session_resp = client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert session_resp.status_code == 403
+    assert session_resp.json() == {"detail": "Account is inactive"}
+
+
+def test_corrupted_hashes_and_verify_exceptions_fail_closed_without_500(client, monkeypatch):
+    """USER-03: malformed hashes and verification exceptions return False/401/400 safely."""
+    register_user(client)
+    token = login_user(client).json()["access_token"]
+
+    assert real_verify_password("StrongPass@123", "not-a-valid-argon2-hash") is False
+    assert real_verify_password("StrongPass@123", "") is False
+    assert real_verify_password("StrongPass@123", None) is False  # type: ignore[arg-type]
+
+    # Exceptions inside underlying PasswordHash.verify (PwdlibError / ValueError / TypeError) fail closed
+    for exc in (HashVerificationError(), ValueError("bad value"), TypeError("bad type")):
+        monkeypatch.setattr(
+            "app.core.security.password_hash.verify",
+            lambda _p, _h, _e=exc: (_ for _ in ()).throw(_e),
+        )
+        assert real_verify_password("StrongPass@123", "$argon2id$stub") is False
+
+    # Undo inner verify monkeypatch before testing DB corrupted hash via endpoints
+    monkeypatch.undo()
+
+    gen = app.dependency_overrides[get_db]()
+    db = next(gen)
+    try:
+        db.execute(
+            update(User)
+            .where(User.email == "jay.test@example.com")
+            .values(hashed_password="corrupted-non-argon2-value")
+        )
+        db.commit()
+    finally:
+        next(gen, None)
+
+    login_corrupt = client.post(
+        "/api/v1/auth/login",
+        json={"email": "jay.test@example.com", "password": "StrongPass@123"},
+    )
+    assert login_corrupt.status_code == 401
+    assert login_corrupt.json() == {"detail": "Invalid email or password"}
+
+    pw_corrupt = client.put(
+        "/api/v1/users/me/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": "StrongPass@123", "new_password": "NewStrongPass@456"},
+    )
+    assert pw_corrupt.status_code == 400
+    assert pw_corrupt.json() == {"detail": "Current password is incorrect"}
