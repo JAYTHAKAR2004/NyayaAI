@@ -10,10 +10,8 @@ name: nyayaai-redis
 #   unnecessary disk I/O and prevents stale pre-crash windows from blocking after boot.
 #
 # Networking & TLS:
-# - No host port is published by default so Redis stays isolated on the internal
-#   Docker network. For local host debugging only, uncomment the loopback binding:
-#     ports:
-#       - "127.0.0.1:6379:6379"
+# - Local development publishes Redis ONLY on loopback (`127.0.0.1:6379:6379`) so
+#   FastAPI running directly on Windows can reach Redis without exposing 0.0.0.0.
 # - Internal Docker Compose URL (isolated local/staging bridge network):
 #     redis://nyayaai-redis:6379/0
 # - Production deployments MUST use TLS (`rediss://...`) with authenticated access
@@ -24,6 +22,8 @@ services:
   redis:
     image: redis:7.4-alpine
     container_name: nyayaai-redis
+    ports:
+      - "127.0.0.1:6379:6379"
     command:
       - redis-server
       - --maxmemory

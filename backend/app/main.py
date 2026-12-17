@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 import hashlib
 import ipaddress
 import json
+import logging
 import time
 from uuid import UUID
 
@@ -18,7 +19,16 @@ from app.api.v1.router import api_router
 from app.core.config import Settings, settings
 from app.core.jwt import decode_access_token
 from app.core.rate_limit import InMemoryRateLimitStore, RateLimitDecision, RateLimitStore
+from app.core.redis_client import (
+    RedisClientManager,
+    RedisConnectionError,
+    format_safe_redis_target,
+    sanitize_redis_error,
+)
+from app.core.redis_store import RedisRateLimitStore
 from app.core.security import get_dummy_password_hash
+
+logger = logging.getLogger(__name__)
 
 _AUTH_RATE_LIMITED_PREFIXES = (
     "/api/v1/auth/login",
@@ -403,11 +413,46 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
             "Wildcard CORS origins are prohibited when credentials are enabled in production."
         )
 
+    redis_manager: RedisClientManager | None = None
+    rate_limit_store: RateLimitStore | None = None
+    if app_settings.RATE_LIMIT_BACKEND == "redis":
+        redis_manager = RedisClientManager(app_settings)
+        rate_limit_store = RedisRateLimitStore(
+            client_manager=redis_manager,
+            key_prefix=app_settings.REDIS_KEY_PREFIX,
+            timeout_seconds=app_settings.REDIS_TIMEOUT_SECONDS,
+        )
+
     @asynccontextmanager
-    async def _lifespan(_application: FastAPI):
-        if app_settings.ENVIRONMENT != "test":
-            get_dummy_password_hash()
-        yield
+    async def _lifespan(application: FastAPI):
+        if rate_limit_store is not None and redis_manager is not None:
+            raw_url = redis_manager._get_raw_url_if_available()
+            safe_target = format_safe_redis_target(raw_url)
+            try:
+                await redis_manager.startup(verify_ping=True)
+            except RedisConnectionError as exc:
+                # Keep liveness independent while failing readiness (503) and endpoints closed (503).
+                logger.warning(
+                    "Redis rate-limit store unavailable during startup; continuing in fail-closed state",
+                    extra={
+                        "redis_target": safe_target,
+                        "error_type": type(exc).__name__,
+                        "detail": sanitize_redis_error(exc, redis_url=raw_url),
+                    },
+                )
+            except BaseException:
+                await rate_limit_store.close()
+                raise
+
+        application.state.redis_lifespan_active = True
+        try:
+            if app_settings.ENVIRONMENT != "test":
+                get_dummy_password_hash()
+            yield
+        finally:
+            application.state.redis_lifespan_active = False
+            if rate_limit_store is not None:
+                await rate_limit_store.close()
 
     application = FastAPI(
         title=app_settings.APP_NAME,
@@ -418,6 +463,11 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
         lifespan=_lifespan,
     )
+    application.state.app_settings = app_settings
+    application.state.rate_limit_backend = app_settings.RATE_LIMIT_BACKEND
+    application.state.redis_client_manager = redis_manager
+    application.state.rate_limit_store = rate_limit_store
+    application.state.redis_lifespan_active = False
 
     # Configure CORS
     application.add_middleware(
@@ -434,6 +484,7 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
         requests_per_minute=30,
         enabled=app_settings.ENVIRONMENT != "test",
         trusted_proxies=app_settings.TRUSTED_PROXIES,
+        store=rate_limit_store,
     )
 
     # Register versioned API routes
