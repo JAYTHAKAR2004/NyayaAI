@@ -1,0 +1,43 @@
+name: nyayaai-redis
+
+# Dedicated Redis 7 instance for distributed NyayaAI rate limiting.
+#
+# Memory & eviction:
+# - `--maxmemory 256mb --maxmemory-policy noeviction` guarantees active rate-limit
+#   sliding windows are never silently evicted to bypass brute-force protections.
+# - Disk persistence (`--save "" --appendonly no`) is intentionally disabled because
+#   rate-limit windows expire after 60 seconds; avoiding RDB/AOF snapshots prevents
+#   unnecessary disk I/O and prevents stale pre-crash windows from blocking after boot.
+#
+# Networking & TLS:
+# - No host port is published by default so Redis stays isolated on the internal
+#   Docker network. For local host debugging only, uncomment the loopback binding:
+#     ports:
+#       - "127.0.0.1:6379:6379"
+# - Internal Docker Compose URL (isolated local/staging bridge network):
+#     redis://nyayaai-redis:6379/0
+# - Production deployments MUST use TLS (`rediss://...`) with authenticated access
+#   (e.g., managed TLS Redis or a TLS-terminating Redis sidecar/stunnel) and MUST
+#   never expose plain `redis://` or hardcoded secrets in Compose files.
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: nyayaai-redis
+    command:
+      - redis-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped

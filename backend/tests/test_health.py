@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -233,3 +233,212 @@ def test_production_app_disables_docs_and_preserves_root_and_health():
     assert client.get("/docs").status_code == 200
     assert client.get("/redoc").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+
+
+def test_config_redis_rate_limit_validation_and_secret_redaction(monkeypatch):
+    """Phase 2B Step 1.1: Validate Redis/worker settings and prevent secret disclosure in errors."""
+    # Invalid backend rejected; valid string normalized
+    with pytest.raises(ValidationError, match="RATE_LIMIT_BACKEND"):
+        Settings(
+            ENVIRONMENT="development",
+            JWT_SECRET_KEY="dev-secret-only",
+            DATABASE_URL="sqlite:///:memory:",
+            RATE_LIMIT_BACKEND="memcached",
+        )
+
+    norm_mem = Settings(
+        ENVIRONMENT="development",
+        JWT_SECRET_KEY="dev-secret-only",
+        DATABASE_URL="sqlite:///:memory:",
+        RATE_LIMIT_BACKEND="  MEMORY  ",
+    )
+    assert norm_mem.RATE_LIMIT_BACKEND == "memory"
+    assert norm_mem.WEB_CONCURRENCY == 1
+    assert norm_mem.REDIS_TIMEOUT_SECONDS == 0.5
+    assert norm_mem.REDIS_KEY_PREFIX == "nyayaai:{rl}:v1"
+
+    # Missing/blank REDIS_URL rejected when backend is redis
+    for blank_url in (None, "", "   ", SecretStr("   ")):
+        with pytest.raises(ValidationError, match="REDIS_URL is required"):
+            Settings(
+                ENVIRONMENT="development",
+                JWT_SECRET_KEY="dev-secret-only",
+                DATABASE_URL="sqlite:///:memory:",
+                RATE_LIMIT_BACKEND="redis",
+                REDIS_URL=blank_url,
+            )
+
+    # Malformed scheme, host, or port (including port 0) rejected without leaking any secrets
+    jwt_probe = "JwtSecretLeakProbe88"
+    db_probe = "postgresql://dbuser:DbSecretLeak77@db.internal:5432/nyayaai"
+    for bad_url in (
+        "http://admin:TokXYZ@badhost:6379/0",
+        "redis://",
+        "redis://:TokXYZ@badhost:0/0",
+        "redis://:TokXYZ@badhost:99999/0",
+        "not-a-redis-url",
+    ):
+        with pytest.raises(ValidationError) as exc_info:
+            Settings(
+                ENVIRONMENT="development",
+                JWT_SECRET_KEY=jwt_probe,
+                DATABASE_URL=db_probe,
+                RATE_LIMIT_BACKEND="redis",
+                REDIS_URL=bad_url,
+            )
+        exc = exc_info.value
+        for secret in ("TokXYZ", jwt_probe, "DbSecretLeak77"):
+            assert secret not in str(exc)
+            assert secret not in repr(exc)
+            assert secret not in repr(exc.errors())
+
+    # Non-production redis:// accepted cleanly and wrapped in SecretStr
+    dev_redis = Settings(
+        ENVIRONMENT="development",
+        JWT_SECRET_KEY="dev-secret-only",
+        DATABASE_URL="sqlite:///:memory:",
+        RATE_LIMIT_BACKEND="redis",
+        REDIS_URL="redis://:TokXYZ@nyayaai-redis:6379/0",
+    )
+    assert dev_redis.RATE_LIMIT_BACKEND == "redis"
+    assert isinstance(dev_redis.REDIS_URL, SecretStr)
+    assert dev_redis.REDIS_URL.get_secret_value() == "redis://:TokXYZ@nyayaai-redis:6379/0"
+    assert "TokXYZ" not in repr(dev_redis)
+
+    # Production redis:// (non-TLS) rejected without leaking short tail credentials, JWT, or DB URL
+    with pytest.raises(ValidationError, match="rediss://") as prod_tls_exc:
+        Settings(
+            ENVIRONMENT="production",
+            JWT_SECRET_KEY=f"{_VALID_PROD_SECRET}_{jwt_probe}",
+            DATABASE_URL=db_probe,
+            BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+            RATE_LIMIT_BACKEND="redis",
+            REDIS_URL="redis://:TokXYZ@badhost:6379/0",
+        )
+    prod_err = prod_tls_exc.value
+    for secret in ("TokXYZ", jwt_probe, "DbSecretLeak77"):
+        assert secret not in str(prod_err)
+        assert secret not in repr(prod_err)
+        assert secret not in repr(prod_err.errors())
+
+    # Multi-worker production + memory backend rejected (via explicit field AND WEB_CONCURRENCY env var)
+    with pytest.raises(ValidationError, match="WEB_CONCURRENCY"):
+        Settings(
+            ENVIRONMENT="production",
+            JWT_SECRET_KEY=_VALID_PROD_SECRET,
+            DATABASE_URL="sqlite:///:memory:",
+            BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+            WEB_CONCURRENCY=4,
+            RATE_LIMIT_BACKEND="memory",
+        )
+
+    monkeypatch.setenv("WEB_CONCURRENCY", "4")
+    monkeypatch.setenv("RATE_LIMIT_BACKEND", "memory")
+    with pytest.raises(ValidationError, match="WEB_CONCURRENCY") as env_exc:
+        Settings(
+            ENVIRONMENT="production",
+            JWT_SECRET_KEY=f"{_VALID_PROD_SECRET}_{jwt_probe}",
+            DATABASE_URL=db_probe,
+            BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+        )
+    for secret in (jwt_probe, "DbSecretLeak77"):
+        assert secret not in str(env_exc.value)
+        assert secret not in repr(env_exc.value)
+        assert secret not in repr(env_exc.value.errors())
+    monkeypatch.delenv("WEB_CONCURRENCY")
+    monkeypatch.delenv("RATE_LIMIT_BACKEND")
+
+    # Multi-worker production + rediss:// accepted cleanly
+    prod_redis = Settings(
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY=_VALID_PROD_SECRET,
+        DATABASE_URL="sqlite:///:memory:",
+        BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+        WEB_CONCURRENCY=4,
+        RATE_LIMIT_BACKEND="redis",
+        REDIS_URL="rediss://:ProdSecret!@redis.nyayaai.internal:6380/0",
+        REDIS_TIMEOUT_SECONDS=0.75,
+        REDIS_KEY_PREFIX="nyayaai:{custom_rl}:v2",
+    )
+    assert prod_redis.WEB_CONCURRENCY == 4
+    assert prod_redis.RATE_LIMIT_BACKEND == "redis"
+    assert prod_redis.REDIS_KEY_PREFIX == "nyayaai:{custom_rl}:v2"
+    assert isinstance(prod_redis.REDIS_URL, SecretStr)
+    assert prod_redis.REDIS_URL.get_secret_value() == "rediss://:ProdSecret!@redis.nyayaai.internal:6380/0"
+    assert "ProdSecret!" not in repr(prod_redis)
+
+    # Invalid WEB_CONCURRENCY rejected
+    for bad_workers in (0, -2, True):
+        with pytest.raises(ValidationError, match="WEB_CONCURRENCY"):
+            Settings(
+                ENVIRONMENT="development",
+                JWT_SECRET_KEY="dev-secret-only",
+                DATABASE_URL="sqlite:///:memory:",
+                WEB_CONCURRENCY=bad_workers,
+            )
+
+    # Invalid REDIS_TIMEOUT_SECONDS rejected
+    for bad_timeout in (0, -0.5, True, float("nan"), float("inf")):
+        with pytest.raises(ValidationError, match="REDIS_TIMEOUT_SECONDS"):
+            Settings(
+                ENVIRONMENT="development",
+                JWT_SECRET_KEY="dev-secret-only",
+                DATABASE_URL="sqlite:///:memory:",
+                REDIS_TIMEOUT_SECONDS=bad_timeout,
+            )
+
+    # Invalid REDIS_KEY_PREFIX rejected (blank, whitespace, missing or empty Cluster hash tag)
+    for bad_prefix in ("", "   ", "nyayaai {rl}", "nyayaai:v1", "nyayaai:{}:v1", "nyayaai:}{:v1"):
+        with pytest.raises(ValidationError, match="REDIS_KEY_PREFIX"):
+            Settings(
+                ENVIRONMENT="development",
+                JWT_SECRET_KEY="dev-secret-only",
+                DATABASE_URL="sqlite:///:memory:",
+                REDIS_KEY_PREFIX=bad_prefix,
+            )
+
+
+def test_settings_repr_and_str_hide_secrets_while_preserving_str_interfaces(monkeypatch):
+    """Phase 2B Step 1.2: Hide JWT, DB, Google API, and Redis secrets from repr/str while preserving str types."""
+    jwt_secret = "JwtReprHardeningProbe_88a1b2c3"
+    db_url = "postgresql://nyaya_user:DbReprHardeningProbe_77x9@db.internal:5432/nyayaai"
+    google_key = "AIzaSy_ReprHardeningProbe_99z4"
+    redis_url = "redis://:RedisReprHardeningProbe_66k2@redis.internal:6379/0"
+
+    configured = Settings(
+        ENVIRONMENT="development",
+        JWT_SECRET_KEY=jwt_secret,
+        DATABASE_URL=db_url,
+        GOOGLE_API_KEY=google_key,
+        RATE_LIMIT_BACKEND="redis",
+        REDIS_URL=redis_url,
+    )
+
+    rendered_repr = repr(configured)
+    rendered_str = str(configured)
+    for secret in (
+        jwt_secret,
+        "DbReprHardeningProbe_77x9",
+        db_url,
+        google_key,
+        "RedisReprHardeningProbe_66k2",
+        redis_url,
+    ):
+        assert secret not in rendered_repr
+        assert secret not in rendered_str
+
+    # Preserve existing runtime types and ordinary string attribute access
+    assert type(configured.JWT_SECRET_KEY) is str
+    assert type(configured.DATABASE_URL) is str
+    assert type(configured.GOOGLE_API_KEY) is str
+    assert configured.JWT_SECRET_KEY == jwt_secret
+    assert configured.DATABASE_URL == db_url
+    assert configured.GOOGLE_API_KEY == google_key
+    assert isinstance(configured.REDIS_URL, SecretStr)
+    assert configured.REDIS_URL.get_secret_value() == redis_url
+
+    # Required fields remain required when omitted
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
