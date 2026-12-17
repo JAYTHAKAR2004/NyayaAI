@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import sys
 import uuid
@@ -1817,9 +1818,93 @@ def test_rate_limit_store_protocol_and_inmemory_direct_parity() -> None:
         assert u_cap.allowed is False
         assert u_cap.status_code == 429
         assert u_cap.retry_after == "60"
+
+        for bad_rpm in (0, -1):
+            with pytest.raises(ValueError, match="requests_per_minute"):
+                await store.check_and_record_request(
+                    primary_key="auth-ip:198.51.100.1",
+                    acct_key=None,
+                    requests_per_minute=bad_rpm,
+                )
+            with pytest.raises(ValueError, match="requests_per_minute"):
+                await store.check_and_record_authenticated_user(
+                    user_key="pw-user:user-1",
+                    requests_per_minute=bad_rpm,
+                )
         await store.close()
 
+    for method_name in (
+        "check_and_record_request",
+        "check_and_record_authenticated_user",
+        "ping",
+        "close",
+    ):
+        assert inspect.iscoroutinefunction(getattr(store, method_name))
+
     asyncio.run(_run())
+
+
+def test_rate_limit_middleware_truly_awaits_async_store_methods() -> None:
+    """Phase 2B Step 1: Middleware and auth-user enforcement genuinely await async store coroutines."""
+    engine, override_get_db = _setup_change_password_test_db()
+    try:
+        user_id, valid_jwt = _register_and_login_pw_user(
+            override_get_db,
+            email="phase2b.async.await@example.com",
+        )
+
+        class _AsyncHopStore:
+            def __init__(self) -> None:
+                self.ingress_awaited = 0
+                self.user_awaited = 0
+
+            async def check_and_record_request(
+                self, *, primary_key: str, acct_key: str | None, requests_per_minute: int
+            ) -> RateLimitDecision:
+                await asyncio.sleep(0)
+                self.ingress_awaited += 1
+                return RateLimitDecision(allowed=True)
+
+            async def check_and_record_authenticated_user(
+                self, *, user_key: str, requests_per_minute: int
+            ) -> RateLimitDecision:
+                await asyncio.sleep(0)
+                self.user_awaited += 1
+                assert user_key == f"pw-user:{user_id}"
+                return RateLimitDecision(allowed=True)
+
+            async def ping(self) -> bool:
+                await asyncio.sleep(0)
+                return True
+
+            async def close(self) -> None:
+                await asyncio.sleep(0)
+
+        async_store = _AsyncHopStore()
+        assert isinstance(async_store, RateLimitStore)
+
+        async_app = FastAPI()
+        async_app.add_middleware(
+            RateLimitMiddleware,
+            requests_per_minute=5,
+            enabled=True,
+            store=async_store,
+        )
+        async_app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+        async_app.dependency_overrides[get_db] = override_get_db
+
+        with TestClient(async_app) as client:
+            resp = client.put(
+                "/api/v1/users/me/change-password",
+                headers={"Authorization": f"Bearer {valid_jwt}"},
+                json={"current_password": "Wrong", "new_password": "NewStrongPass@456"},
+            )
+            assert resp.status_code == 400
+            assert async_store.ingress_awaited == 1
+            assert async_store.user_awaited == 1
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
 
 
 def test_rate_limit_middleware_custom_store_injection_and_rejection() -> None:

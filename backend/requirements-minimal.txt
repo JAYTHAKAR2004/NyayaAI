@@ -22,6 +22,7 @@ PyJWT==2.15.1
 bcrypt==5.1.0
 argon2-cffi==25.1.0
 pwdlib==0.4.2
+redis==5.2.1
 
 # RAG & Retrieval
 chromadb==1.5.9

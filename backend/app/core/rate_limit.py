@@ -212,6 +212,8 @@ class InMemoryRateLimitStore:
         requests_per_minute: int,
     ) -> RateLimitDecision:
         """Evaluate primary and optional login account buckets atomically under lock."""
+        if requests_per_minute <= 0:
+            raise ValueError("requests_per_minute must be positive.")
         async with self._lock:
             now = self._time_fn()
             self._maybe_cleanup(now)
@@ -270,6 +272,8 @@ class InMemoryRateLimitStore:
         requests_per_minute: int,
     ) -> RateLimitDecision:
         """Enforce bounded per-user sliding-window limit after full authentication."""
+        if requests_per_minute <= 0:
+            raise ValueError("requests_per_minute must be positive.")
         async with self._lock:
             now = self._time_fn()
             self._maybe_cleanup(now)
