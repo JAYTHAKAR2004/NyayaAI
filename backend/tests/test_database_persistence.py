@@ -496,7 +496,7 @@ def test_alembic_upgrade_and_downgrade_non_destructive(tmp_path: Path) -> None:
     assert "ix_users_email_lower" in user_indexes
 
     down_user_sec = subprocess.run(
-        [alembic_exe, "downgrade", "-1"],
+        [alembic_exe, "downgrade", "a7f3c91e4b20"],
         cwd=str(BACKEND_ROOT),
         env=env,
         capture_output=True,

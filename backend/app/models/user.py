@@ -98,6 +98,13 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    # Note: User deletion cascades DB rows via ondelete='CASCADE'; Phase 2+ storage
+    # services must also purge physical encrypted document blobs prior to account removal.
+    documents = relationship(
+        "Document",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self):
         return f"<User(email={self.email})>"

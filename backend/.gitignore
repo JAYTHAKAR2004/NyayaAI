@@ -16,5 +16,8 @@ __pycache__/
 storage/
 data/legal_docs/
 
+# Private user document storage (M2-04)
+private_storage/
+
 # Hugging Face cache
 .cache/

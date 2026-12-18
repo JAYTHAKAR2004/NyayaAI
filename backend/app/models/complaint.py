@@ -82,6 +82,10 @@ class Complaint(Base):
         "LegalAssessmentRecord",
         back_populates="complaint",
     )
+    documents = relationship(
+        "Document",
+        back_populates="complaint",
+    )
 
     def __repr__(self):
         return f"<Complaint(title={self.title}, status={self.status})>"
