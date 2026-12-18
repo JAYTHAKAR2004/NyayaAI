@@ -4,19 +4,19 @@
 | :--- | :--- |
 | **Document Name** | SETUP.md |
 | **Project Name** | NyayaAI — AI-Powered Indian Legal Assistance Platform |
-| **Version** | 1.0 |
-| **Last Updated** | 2026-11-29 |
-| **Status** | Verified for Frontend & FastAPI Core; DB/ChromaDB/Docker Steps Planned |
+| **Version** | 1.1 |
+| **Last Updated** | 2026-12-18 |
+| **Status** | Verified for Frontend, FastAPI Core, PostgreSQL Migrations & Local Redis 7.4 Rate Limiting; Full-Stack Production Docker/Nginx Planned |
 
 ---
 
 ## 1. Prerequisites (Windows)
 
 - **Node.js** v20+ and **npm** (for `frontend/`)
-- **Python** 3.11+ (for `backend/`)
+- **Python** 3.11+ (3.12 verified for `backend/`)
 - **Git**
-- **PostgreSQL** 15+ (required when Milestone 2 database persistence is implemented)
-- **Docker Desktop** (optional, for planned containerized deployment)
+- **PostgreSQL** 15+ (for local relational persistence and Alembic migrations)
+- **Docker Desktop** (required for running the local Redis 7.4 container via `backend/docker-compose.redis.yml`; full production Compose/Nginx deployment remains planned)
 
 All commands below use **Windows PowerShell**.
 
@@ -59,7 +59,7 @@ npm run build
 
 ---
 
-## 4. Backend Setup (`backend/`) — FastAPI Foundation
+## 4. Backend Setup (`backend/`) — FastAPI, Database & Redis Rate Limiting
 
 1. Create and activate a Python virtual environment from the repository root:
 ```powershell
@@ -70,17 +70,17 @@ python -m venv .venv
 *(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.)*
 
 2. Install dependencies:
-> **Note on `backend/requirements.txt`:** The current `backend/requirements.txt` contains 520 pinned packages exported from a broad environment (including heavy unrelated packages). For running the current FastAPI health foundation cleanly, you can either install from `requirements.txt` or install the minimal core runtime packages (`fastapi`, `uvicorn`, `pydantic-settings`, `pytest`, `httpx`). Pruning `backend/requirements.txt` is tracked under `M1-04` in `PLAN.md`.
+> **Note on `requirements.txt` vs `requirements-minimal.txt`:** `backend/requirements.txt` is a broad pinned environment export, while `backend/requirements-minimal.txt` contains the curated core runtime packages (`fastapi`, `uvicorn[standard]`, `SQLAlchemy`, `psycopg`, `alembic`, `PyJWT`, `pwdlib`, `argon2-cffi`, `redis==5.2.1`, `chromadb`, `rank-bm25`, `langchain-google-genai`, `pypdf`, `pytest`).
 
 ```powershell
-# Full frozen requirements (large install)
-pip install -r requirements.txt
+# Recommended curated dependencies (includes redis==5.2.1)
+pip install -r requirements-minimal.txt
 
-# Or minimal packages needed for the currently implemented FastAPI health app
-pip install fastapi==0.115.12 uvicorn==0.34.0 pydantic-settings==2.15.0 pytest==8.4.2 httpx==0.28.1
+# Or full pinned requirements
+pip install -r requirements.txt
 ```
 
-3. Configure environment variables from the verified `backend\.env.example`:
+3. Configure environment variables starting from [`backend/.env.example`](backend/.env.example):
 ```powershell
 Copy-Item .env.example .env
 ```
@@ -90,30 +90,54 @@ Verified contents of [`backend/.env.example`](backend/.env.example):
 APP_NAME=NyayaAI
 APP_VERSION=1.0.0
 ENVIRONMENT=development
+
 API_V1_PREFIX=/api/v1
 BACKEND_CORS_ORIGINS=["http://localhost:3000"]
+
+DATABASE_URL=postgresql+psycopg://nyayaai_user:2004@localhost:5432/nyayaai_db
 ```
 
-4. Start the FastAPI development server:
+In `backend/.env`, set a non-blank `JWT_SECRET_KEY` (and `GOOGLE_API_KEY` when testing Gemini workflows). To enable distributed Redis rate limiting locally with `backend/docker-compose.redis.yml`, add:
+```env
+RATE_LIMIT_BACKEND=redis
+WEB_CONCURRENCY=1
+REDIS_URL=redis://127.0.0.1:6379/0
+```
+*(Optional Redis settings and defaults in `backend/app/core/config.py`: `RATE_LIMIT_BACKEND="memory"` default, `REDIS_TIMEOUT_SECONDS=0.5`, `REDIS_KEY_PREFIX="nyayaai:{rl}:v1"`. In `ENVIRONMENT=production`, `JWT_SECRET_KEY` must be a strong >=32-char secret, CORS origins must be non-loopback HTTPS, `WEB_CONCURRENCY > 1` requires `RATE_LIMIT_BACKEND=redis`, and `REDIS_URL` requires `rediss://` TLS.)*
+
+4. Start Redis 7.4 locally (when `RATE_LIMIT_BACKEND=redis`):
+Inspect [`backend/docker-compose.redis.yml`](backend/docker-compose.redis.yml) and start the dedicated `nyayaai-redis` container (`redis:7.4-alpine`, `--maxmemory 256mb`, `--maxmemory-policy noeviction`, `--save ""`, `--appendonly no`, loopback-only `127.0.0.1:6379:6379`):
+```powershell
+docker compose -f backend/docker-compose.redis.yml config
+docker compose -f backend/docker-compose.redis.yml up -d --wait
+docker ps --filter name=nyayaai-redis
+docker inspect --format='{{.State.Health.Status}}' nyayaai-redis
+docker exec nyayaai-redis redis-cli PING
+```
+Expected health status is `healthy` and `PING` output is `PONG`.
+
+5. Start the FastAPI development server from `backend/`:
 ```powershell
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-5. Verify endpoints in another PowerShell window:
+6. Verify health, readiness, and root endpoints in another PowerShell window:
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/ready
 ```
-Interactive Swagger UI is available at `http://127.0.0.1:8000/docs`.
+- `GET /api/v1/health` is the **liveness** probe and remains `200` (`"healthy"`) independently of PostgreSQL and Redis availability.
+- `GET /api/v1/ready` is the **readiness** probe; it verifies PostgreSQL (`SELECT 1`) and, when `RATE_LIMIT_BACKEND=redis`, performs an actual Redis `PING`, returning HTTP `200` when ready or HTTP `503` when either dependency is unavailable.
+- Interactive Swagger UI is available at `http://127.0.0.1:8000/docs` in non-production environments (disabled in `ENVIRONMENT=production`).
 
 ---
 
-## 5. Planned Infrastructure Setup (Not Yet Implemented)
+## 5. Database, Vector Retrieval & Deployment Status
 
-- **PostgreSQL Setup (Planned):** Once `backend/app/db/` is implemented, create a local database (e.g., `nyayaai`), set `DATABASE_URL` in `backend/.env`, and run Alembic migrations.
-- **ChromaDB Setup (Planned):** Once `backend/app/rag/` is implemented, configure `CHROMA_PERSIST_DIRECTORY` in `backend/.env` and run corpus ingestion scripts from `scripts/ingestion/`.
-- **Docker Setup (Planned):** `infrastructure/docker/` and `infrastructure/nginx/` are currently empty. Once `docker-compose.yml` is added, services will start via `docker compose up --build`.
+- **PostgreSQL Setup (Implemented):** `backend/app/db/` and `backend/migrations/versions/` contain SQLAlchemy 2.0 models and Alembic migrations. Configure `DATABASE_URL` in `backend/.env` and apply migrations via `alembic upgrade head` in `backend/`.
+- **ChromaDB & Corpus Status (Partially Active / Optional):** Offline BM25/JSONL retrieval and ingestion scripts exist for the Constitution and BNS corpora (`backend/app/rag/`, `scripts/ingestion/`). Vector retrieval via ChromaDB (`CHROMA_HOST=127.0.0.1`, `CHROMA_PORT=8002`, `CHROMA_V2_COLLECTION=nyayaai_constitution_v2`) is optional and disabled by default (`RAG_ENABLE_V2_VECTOR_RETRIEVAL=False`); `/api/v1/ready` reports ChromaDB separately (`not_checked` or `optional_not_verified`) without blocking readiness.
+- **Full-Stack Production Docker & Nginx Setup (Planned):** `infrastructure/docker/` and `infrastructure/nginx/` remain empty/planned for unified production deployment orchestration. Dedicated Redis 7.4 local setup uses `backend/docker-compose.redis.yml`.
 
 ---
 
@@ -126,11 +150,23 @@ npx tsc --noEmit
 npm run lint
 npm run build
 ```
-- **Backend Tests (Scaffolded — `backend/tests/test_health.py` is currently empty):**
+- **Backend Offline & Unit Tests (`backend/tests/`):**
+  `backend/tests/conftest.py` forces `ENVIRONMENT=test` and defaults `RATE_LIMIT_BACKEND=memory` / `REDIS_URL=""` so offline unit and mocked tests (`test_health.py`, `test_rate_limiter.py`, `test_redis_client.py`, `test_redis_lua.py`, `test_redis_registry.py`, `test_redis_store.py`) do not depend on local `.env` Redis settings:
 ```powershell
 Set-Location backend
-.\.venv\Scripts\Activate.ps1
-pytest
+.\.venv\Scripts\python.exe -m pytest tests/test_health.py tests/test_rate_limiter.py tests/test_redis_client.py tests/test_redis_lua.py tests/test_redis_registry.py tests/test_redis_store.py -v
+```
+- **Live Redis 7.4 Integration Tests (`tests/test_redis_live_integration.py`):**
+  Requires `nyayaai-redis` running on `127.0.0.1:6379` (via `docker compose -f backend/docker-compose.redis.yml up -d --wait`) and `redis==5.2.1` installed in `backend/.venv`. Tests isolate all keys under a per-test prefix and clean up via `SCAN` + `DEL` (never `FLUSHDB`):
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest tests/test_redis_live_integration.py -v
+```
+- **Full Backend Test Suite:**
+  Ensure `nyayaai-redis` is running before running the entire `tests/` directory (target `tests/` rather than root diagnostic scripts):
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m pytest tests/ -q
 ```
 
 ---

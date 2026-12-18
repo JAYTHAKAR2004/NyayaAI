@@ -4,8 +4,8 @@
 | :--- | :--- |
 | **Document Name** | PLAN.md |
 | **Project Name** | NyayaAI — AI-Powered Indian Legal Assistance Platform |
-| **Version** | 1.0 |
-| **Last Updated** | 2026-11-29 |
+| **Version** | 1.1 |
+| **Last Updated** | 2026-12-18 |
 | **Status** | Active Roadmap |
 
 ---
@@ -14,63 +14,76 @@
 
 | Area | Status | Verified Repository Evidence |
 | :--- | :--- | :--- |
-| Repository Structure & Documentation | **Completed** | All top-level modules scaffolded; `README.md` and 14 core docs created |
-| Frontend Application (`frontend/`) | **Completed** | 10 Next.js 16 routes, modular UI components, Fetch API client, TypeScript + ESLint + production build passing |
-| Backend Foundation (`backend/`) | **In Progress** | FastAPI app (`main.py`), `pydantic-settings` (`config.py`), CORS, and `/api/v1/health`, `/api/v1/ready` implemented; `requirements.txt` needs pruning from global freeze; `test_health.py` is empty |
-| Database, Auth, RAG, Corpus & Deployment | **Planned** | Directories scaffolded; implementation pending |
+| Repository Structure & Documentation | **Completed** | All top-level modules scaffolded; core docs actively maintained |
+| Frontend Application (`frontend/`) | **Completed** | Next.js 16 App Router routes (`/`, `/dashboard`, `/complaint`, `/constitution`, `/bns`, `/cases`, `/documents`, `/history`, `/settings`, `/login`), editorial Constitution/BNS UIs, Next.js BFF auth cookie routes (`frontend/src/app/api/auth/*`) |
+| Backend Core, DB & Auth (`backend/`) | **In Progress** | FastAPI `create_app()`, strict `config.py`, PostgreSQL + 5 Alembic migrations, Argon2id (`pwdlib`) + timing defense, `PyJWT` access tokens + `token_version` revocation, `require_admin` RBAC, IDOR checks on complaints (`332` backend tests passing); **refresh tokens/`sessions` and document upload/OCR APIs remain Planned** |
+| Legal Corpora & RAG (`backend/app/rag/`) | **In Progress** | Verified Constitution v2 & BNS 2023 JSONL corpora, deterministic BM25 retrievers, RRF/optional ChromaDB vector hook (`RAG_ENABLE_V2_VECTOR_RETRIEVAL=False` default), `/api/v1/constitution/*`, `/api/v1/bns/*`, `/api/v1/complaints/*` |
+| Distributed Redis Rate Limiting (Phase 2B Steps 1–2.2E) | **Completed (Local Live Verified)** | Async `RateLimitStore` protocol, `InMemoryRateLimitStore`, `RedisClientManager`, atomic Lua sliding-window & bounded registries, `RedisRateLimitStore`, FastAPI lifespan/readiness `PING` integration, and live Redis 7.4 integration suite (`test_redis_live_integration.py`) verified |
+| Production Infrastructure (`infrastructure/`) | **Planned** | Local Redis 7.4 Compose (`backend/docker-compose.redis.yml`) implemented; full-stack Dockerfiles, Nginx TLS termination, and multi-worker `rediss://` staging deployment remain Planned |
 
 ---
 
 ## 2. Milestone-Based MVP Roadmap
 
-### Milestone 1 — Foundation & Frontend (Current)
+### Milestone 1 — Foundation & Frontend
 
 | Task ID | Description | Dependencies | Priority | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `M1-01` | Initialize repository directory layout (`frontend/`, `backend/`, `datasets/`, `ml/`, `infrastructure/`, `scripts/`, `documentation/`, `tests/`) | None | P0 | **Completed** | Directories exist and match `ARCHITECTURE.md` |
-| `M1-02` | Build complete Next.js 16 frontend (10 routes, design system, reusable components, isolated demo data, API service layer) | `M1-01` | P0 | **Completed** | `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass with 0 errors |
+| `M1-02` | Build complete Next.js 16 frontend (design system, reusable components, BNS/Constitution/Complaint UIs, API proxy/BFF layer) | `M1-01` | P0 | **Completed** | `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass |
 | `M1-03` | Initialize FastAPI app, `pydantic-settings` config, CORS middleware, and `/api/v1/health`, `/api/v1/ready` endpoints | `M1-01` | P0 | **Completed** | `backend/app/main.py`, `config.py`, `router.py`, `health.py` implemented |
-| `M1-04` | Clean up `backend/requirements.txt` into minimal curated project dependencies and implement `backend/tests/test_health.py` | `M1-03` | P0 | **Planned** | Clean venv install succeeds; `pytest` passes health & ready tests |
+| `M1-04` | Curate minimal project dependencies (`backend/requirements-minimal.txt`) and implement health/readiness tests (`backend/tests/test_health.py`) | `M1-03` | P0 | **Completed** | `requirements-minimal.txt` created and `test_health.py` passing (`requirements.txt` broad freeze remains available) |
 
-### Milestone 2 — PostgreSQL, Authentication & Core Platform
+### Milestone 2 — PostgreSQL, Authentication, Rate Limiting & Core Platform
 
 | Task ID | Description | Dependencies | Priority | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M2-01` | Configure PostgreSQL connection pool (`backend/app/db/`), SQLAlchemy 2.0 base, and Alembic migrations (proposed) | `M1-04` | P0 | **Planned** | `/api/v1/ready` verifies live DB connection; migrations apply cleanly |
-| `M2-02` | Implement `users` and `sessions` models plus JWT authentication (`/api/v1/auth/register`, `login`, `refresh`, `logout`, `me`) | `M2-01` | P0 | **Planned** | Passwords hashed with Argon2/bcrypt; protected routes reject invalid tokens |
-| `M2-03` | Implement Case, Conversation, and Message CRUD endpoints with server-side ownership checks | `M2-02` | P0 | **Planned** | Users can only access/delete their own cases and chat history |
+| `M2-01` | Configure PostgreSQL connection pool (`backend/app/db/`), SQLAlchemy 2.0 base, and Alembic migrations (`backend/migrations/versions/`) | `M1-04` | P0 | **Completed** | 5 Alembic migrations present; `/api/v1/ready` verifies `SELECT 1` |
+| `M2-02` | Implement `users` model, Argon2 password hashing, email normalization, JWT access-token auth (`/api/v1/auth/register`, `login`, `logout`, `/users/me*`), plus refresh-token `sessions` (`refresh`) | `M2-01` | P0 | **In Progress** | Register, login (with dummy timing hash), logout (`token_version`), password change, `/users/me`, and RBAC **Completed**; refresh token `/auth/refresh` & `sessions` table remain **Planned** |
+| `M2-02R` | **Phase 2B Distributed Redis Rate Limiting (Steps 1–2.2E):** Async `RateLimitStore`, `RedisClientManager`, Lua sliding-window + bounded registries, `RedisRateLimitStore`, FastAPI lifespan + `/api/v1/ready` `PING`, and live Redis 7.4 integration tests | `M2-02` | P0 | **Completed** | Mocked unit/lifecycle suites + 5 live Redis 7.4 integration tests (`test_redis_live_integration.py`) passing (`332` total backend tests) |
+| `M2-03` | Implement Complaint & Legal Provision CRUD endpoints with server-side ownership (`user_id == current_user.id`) and `require_admin` RBAC | `M2-02` | P0 | **Completed** | Cross-user IDOR and unauthorized admin mutation tests pass |
 | `M2-04` | Implement private encrypted Document Upload, PyMuPDF extraction, and OCR fallback (`/api/v1/documents/*`) | `M2-02` | P1 | **Planned** | Uploaded files validated, stored privately, never indexed into ChromaDB; honest OCR status persisted |
-| `M2-05` | Connect frontend services (`frontend/src/services/*`) to live FastAPI endpoints and align route paths | `M2-03`, `M2-04` | P0 | **Planned** | Dashboard, Cases, Documents, History, and Login operate against live FastAPI backend |
+| `M2-05` | Align all frontend workflows (`frontend/src/services/*`) to live FastAPI endpoints | `M2-03`, `M2-04` | P0 | **In Progress** | Auth BFF, BNS, Constitution, and Complaint routes wired; Documents/live Dashboard metrics pending `M2-04` |
 
 ### Milestone 3 — Legal Corpus Ingestion & Hybrid RAG
 
 | Task ID | Description | Dependencies | Priority | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M3-01` | Collect official legal texts (Constitution of India, IPC, BNS, CrPC, BNSS, IEA, BSA) from `indiacode.nic.in`, `legislative.gov.in`, `egazette.gov.in` | `M1-01` | P0 | **Planned** | Raw files and provenance metadata stored in `datasets/raw/` and `datasets/metadata/` |
-| `M3-02` | Build deterministic extraction, cleaning, section/article-aware chunking, and metadata validation scripts (`scripts/ingestion/`) | `M3-01` | P0 | **Planned** | 100% of chunks retain Act/Article number, verbatim text, effective date, and official source URL |
-| `M3-03` | Generate BGE multilingual embeddings and index chunks into ChromaDB (`indian_constitution_v1`, `indian_statutes_v1`) | `M3-02` | P0 | **Planned** | Collections persist cleanly and return metadata-filtered semantic results |
-| `M3-04` | Build BM25 lexical index, Reciprocal Rank Fusion (RRF), and optional cross-encoder reranker (`backend/app/rag/`) | `M3-03` | P0 | **Planned** | Hybrid retrieval outperforms single-mode retrieval on exact Article/Section queries |
+| `M3-01` | Collect official legal texts (Constitution of India, IPC, BNS, CrPC, BNSS, IEA, BSA) from official government sources | `M1-01` | P0 | **In Progress** | Official Constitution & BNS 2023 Gazette PDFs audited; BNSS/IPC/BSA expansion ongoing |
+| `M3-02` | Build deterministic extraction, cleaning, section/article-aware chunking, and metadata validation scripts (`scripts/ingestion/`) | `M3-01` | P0 | **In Progress** | Constitution v2 & BNS 2023 deterministic JSONL corpora built with commencement metadata |
+| `M3-03` | Generate embeddings and index chunks into ChromaDB (`nyayaai_constitution_v2`) | `M3-02` | P0 | **In Progress** | Vector retriever implemented; disabled by default unless `RAG_ENABLE_V2_VECTOR_RETRIEVAL=True` |
+| `M3-04` | Build BM25 lexical index, Reciprocal Rank Fusion (RRF), and optional cross-encoder reranker (`backend/app/rag/`) | `M3-03` | P0 | **In Progress** | Constitution & BNS BM25 retrievers and RRF helpers active |
 
 ### Milestone 4 — AI Provider & Dual Legal Workflows
 
 | Task ID | Description | Dependencies | Priority | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M4-01` | Implement provider-independent `BaseLLMProvider` interface and `GeminiLLMProvider` adapter | `M1-04` | P0 | **Planned** | Workflows depend only on abstract interface; Gemini errors handled gracefully |
-| `M4-02` | Implement rule-based Emergency (`112`) and Out-of-Scope Intent Router + server-side PII masking | `M4-01` | P0 | **Planned** | Emergency prompts return immediate `112` guidance in `< 200ms` without LLM calls |
-| `M4-03` | Build Module B: Constitution AI Tutor workflow (`/api/v1/constitution/chat`, `/articles/{number}`) with citation verification | `M3-04`, `M4-01` | P0 | **Planned** | Returns 7-section structured answer with verified verbatim text separated from judicial interpretations |
-| `M4-04` | Build Module A: Complaint Intelligence workflow (fact extraction, bounded follow-ups, Criminal/Civil/Revenue classification, temporal IPC/BNS screening, applicability analysis, citation verification, draft generator) | `M2-03`, `M3-04`, `M4-02` | P0 | **Planned** | Distinguishes fact types; passes temporal IPC/BNS tests; verifies all citations; marks drafts for advocate review |
+| `M4-01` | Implement provider-independent `BaseLLMProvider` interface and `GeminiLLMProvider` adapter | `M1-04` | P0 | **Completed** | Abstract provider layer prevents workflow lock-in |
+| `M4-02` | Implement rule-based Emergency (`112`) and Out-of-Scope Intent Router + server-side PII masking | `M4-01` | P0 | **In Progress** | Rule-based safety checks preserved; full server-side PII masking coverage ongoing |
+| `M4-03` | Build Module B: Constitution AI Tutor workflow (`/api/v1/constitution/*`) and BNS RAG endpoints (`/api/v1/bns/*`) | `M3-04`, `M4-01` | P0 | **Completed** | Structured grounded answers with commencement status & source citations |
+| `M4-04` | Build Module A: Complaint Intelligence workflow (`/api/v1/complaints/*`) | `M2-03`, `M3-04`, `M4-02` | P0 | **In Progress** | Core complaint chat & persistence active; full multi-stage screening/draft refinement ongoing |
 
 ### Milestone 5 — Testing, Evaluation & Deployment
 
 | Task ID | Description | Dependencies | Priority | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M5-01` | Implement unit, integration, API, security, and legal-safety test suites (`backend/tests/`, `tests/`) | `M4-03`, `M4-04` | P0 | **Planned** | CI test suite passes; zero critical security/hallucination failures |
-| `M5-02` | Run RAG & ML evaluation suite (Precision@K, Recall@K, MRR, nDCG@K, citation precision, temporal accuracy) in `ml/evaluation/` | `M4-04` | P1 | **Planned** | Evaluation report documented with reproducible metrics |
-| `M5-03` | Create Dockerfiles, `docker-compose.yml`, and Nginx reverse proxy config (`infrastructure/`) | `M5-01` | P1 | **Planned** | Full stack boots via `docker compose up` with health checks passing |
+| `M5-01` | Implement unit, integration, API, security, and legal-safety test suites (`backend/tests/`) | `M4-03`, `M4-04` | P0 | **In Progress** | `332` backend tests passing (including offline security + live Redis 7.4 integration); document/OCR suites pending `M2-04` |
+| `M5-02` | Run full automated RAG & ML evaluation suite (Precision@K, Recall@K, MRR, nDCG@K, citation precision, temporal accuracy) in `ml/evaluation/` | `M4-04` | P1 | **Planned** | Automated benchmark evaluation report documented |
+| `M5-03` | Create production Dockerfiles, full-stack `docker-compose.yml`, Nginx TLS reverse proxy (`infrastructure/`), and verify multi-worker TLS `rediss://` Redis in staging | `M5-01` | P1 | **Planned** | Full stack boots with TLS termination, `WEB_CONCURRENCY > 1`, and health probes passing |
 
 ---
 
-## 3. Future Post-MVP Improvements
+## 3. Open Review Items & Technical Risks (Tracked)
+
+The following low-severity items from Phase 2B Steps 2.2C and 2.2D independent security/lifecycle reviews remain open and explicitly tracked:
+1. **Offset-based `ZRANGE` ghost pagination rank shift:** `sweep_ghost_members(start=...)` caps single-request cleanup at `max_ghost_sweep_batches * ghost_sweep_batch_size` (`4 × 64 = 256` entries); concurrent expirations or score updates between batches can shift boundary ranks or defer ghosts beyond rank 256 to subsequent requests ([`redis_registry.py`](backend/app/core/redis_registry.py), [`redis_store.py`](backend/app/core/redis_store.py)).
+2. **Non-transactional mid-Lua OOM during login:** In `LOGIN_RATE_LIMIT_LUA_SCRIPT`, `ZADD` on `primary_bucket` executes before account/quota writes; a Redis OOM mid-script fails closed with HTTP `503` (blocking endpoint execution) while leaving the primary event recorded with a 60s TTL ([`redis_store.py`](backend/app/core/redis_store.py)).
+3. **Narrow `/api/v1/ready` boot-recovery vs. shutdown race:** When booted while Redis is down (`client is None`), `readiness_check` checks `redis_lifespan_active` before `redis_manager.startup(verify_ping=True)` acquires `_lock`; simultaneous ASGI shutdown could complete `close()` before `startup()` runs ([`health.py`](backend/app/api/v1/endpoints/health.py), [`main.py`](backend/app/main.py)).
+4. **Pending Production Verification:** Multi-worker (`WEB_CONCURRENCY > 1`) concurrency under Uvicorn/Gunicorn workers, Redis Cluster multi-node `CROSSSLOT` routing, and TLS `rediss://` verification await `M5-03` staging infrastructure.
+
+---
+
+## 4. Future Post-MVP Improvements
 
 - Full Hindi (`हिन्दी`) and Gujarati (`ગુજરાતી`) UI and legal response localization.
 - Voice-to-text complaint intake.
