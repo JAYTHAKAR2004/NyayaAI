@@ -658,8 +658,8 @@ def test_registry_capacity_ghost_cleanup_single_retry_and_active_protection():
         kinds_ran = [name for name, _, _ in sim.script_invocations]
         assert kinds_ran == ["bounded", "prune", "prune", "prune"]
 
-        # 3. Verify at-most-once retry when a ghost was removed during sweep but retry still sees exhaustion
-        #    (simulate another ghost beyond max_ghost_sweep_batches OR immediate slot refill via small max_batches=1)
+        # 3. Verify at-most-once retry both when sweep frees 0 slots (freed=False) AND when
+        #    freed=True triggers 1 retry whose slot is concurrently refilled before retry runs
         limited_sweep_store = RedisRateLimitStore(
             client=sim,
             max_tracked_keys=5,
@@ -676,6 +676,52 @@ def test_registry_capacity_ghost_cleanup_single_retry_and_active_protection():
         )
         assert cap_503.status_code == 503 and cap_503.retry_after == "60"
         assert [n for n, _, _ in sim.script_invocations] == ["bounded", "prune"]
+
+        # Now delete rank 0 ghost so freed=True, but refill the freed slot on the first prune
+        # to simulate a racing writer occupying the slot before the single retry runs -> 503 with 1 retry only.
+        ghost_rank0 = build_bounded_rate_limit_keys("auth-ip:10.0.1.0", kind="primary")[0]
+        del sim.zsets[ghost_rank0]
+        orig_register = sim.register_script
+
+        refill_hook_fired = False
+        orig_bounded = store._ensure_bound()[0]._bounded_script  # already bound cleanly
+
+        async def _refilling_retry_check():
+            nonlocal refill_hook_fired
+            reg_mgr = store._ensure_bound()[0]
+            orig_prune = reg_mgr._prune_script
+
+            async def _prune_with_concurrent_refill(*, keys, args):
+                nonlocal refill_hook_fired
+                res = await orig_prune(keys=keys, args=args)
+                if not refill_hook_fired:
+                    refill_hook_fired = True
+                    # Racing worker claims the freed slot before our retry executes
+                    p_reg_k = build_registry_key("primary")
+                    race_b = build_bounded_rate_limit_keys("auth-ip:10.0.1.250", kind="primary")[0]
+                    sim.zsets[race_b] = {f"{sim.now_ms}:999": sim.now_ms}
+                    sim.ttls_ms[race_b] = 60_000
+                    sim.zsets.setdefault(p_reg_k, {})["auth-ip:10.0.1.250"] = sim.now_ms
+                return res
+
+            reg_mgr._prune_script = _prune_with_concurrent_refill
+            sim.script_invocations.clear()
+            reexhausted = await store.check_and_record_request(
+                primary_key="auth-ip:10.0.1.102", acct_key=None, requests_per_minute=3
+            )
+            assert reexhausted.status_code == 503 and reexhausted.retry_after == "60"
+            assert refill_hook_fired is True
+            # Initial bounded (-1) -> 1 prune (freed=True) -> 1 single retry bounded (-1), NO second sweep!
+            assert [n for n, _, _ in sim.script_invocations] == ["bounded", "prune", "bounded"]
+            reg_mgr._prune_script = orig_prune
+
+        await _refilling_retry_check()
+        _ = (orig_register, orig_bounded)
+
+        # Clean up temporary rank-3 ghost & racing entry so step 4 starts from predictable state
+        del sim.zsets[build_bounded_rate_limit_keys("auth-ip:10.0.1.250", kind="primary")[0]]
+        del sim.zsets[build_registry_key("primary")]["auth-ip:10.0.1.250"]
+        del sim.zsets[build_registry_key("primary")]["auth-ip:10.0.1.3"]
 
         # 4. Account registry capacity exhaustion (3/3) triggers account ghost sweep -> 1 retry -> admits if freed, else 503
         #    First clear rank 3 ghost in primary using unlimited batches so primary has space

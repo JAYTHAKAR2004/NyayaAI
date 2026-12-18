@@ -4,9 +4,9 @@
 | :--- | :--- |
 | **Document Name** | FEATURE.md |
 | **Project Name** | NyayaAI — AI-Powered Indian Legal Assistance Platform |
-| **Version** | 1.0 |
-| **Last Updated** | 2026-11-29 |
-| **Status** | Living Catalogue (Separates Implemented vs. Planned Features) |
+| **Version** | 1.1 |
+| **Last Updated** | 2026-12-18 |
+| **Status** | Living Catalogue (Separates Implemented vs. In-Progress vs. Planned Features) |
 
 ---
 
@@ -94,27 +94,41 @@
 
 ### `FEAT-009` — FastAPI Backend Core & Health Monitoring
 - **Module:** Backend Core (`backend/app/`)
-- **Description:** FastAPI application with OpenAPI Swagger (`/docs`) and ReDoc (`/redoc`), CORS middleware, `pydantic-settings` configuration, and liveness/readiness endpoints (`GET /`, `GET /api/v1/health`, `GET /api/v1/ready`).
-- **User Benefit:** Establishes a clean, versioned API foundation ready for frontend integration and container health probes.
-- **Functional Requirements:** Returns HTTP 200 JSON payloads with application name and version; loads settings from `.env`.
-- **Dependencies:** `fastapi`, `uvicorn`, `pydantic-settings`.
+- **Description:** FastAPI application with OpenAPI Swagger (`/docs`) and ReDoc (`/redoc`) in non-production environments (disabled in `ENVIRONMENT=production`), CORS middleware with production HTTPS/non-loopback validation, `pydantic-settings` configuration with secret masking, lifespan management, and liveness/readiness endpoints (`GET /`, `GET /api/v1/health`, `GET /api/v1/ready`).
+- **User Benefit:** Establishes a hardened, versioned API foundation for frontend integration and Kubernetes/container probes.
+- **Functional Requirements:** `GET /api/v1/health` reports `"healthy"` independently of external dependencies; `GET /api/v1/ready` verifies PostgreSQL (`SELECT 1`) and, when `RATE_LIMIT_BACKEND=redis`, verifies Redis via actual `PING` without exposing credentials.
+- **Dependencies:** `fastapi`, `uvicorn`, `pydantic-settings`, `SQLAlchemy`, `redis==5.2.1` (when Redis backend is enabled).
 - **Implementation Status:** **Implemented and verified** (`backend/app/main.py`, `backend/app/core/config.py`, `backend/app/api/v1/endpoints/health.py`).
-- **Acceptance Criteria:** Server starts cleanly with `uvicorn app.main:app`; `/api/v1/health` returns `{"status": "healthy", ...}`.
+- **Acceptance Criteria:** Server starts cleanly via `create_app()`; `/api/v1/health` returns `200`; `/api/v1/ready` returns `200` when required dependencies pass and `503` without leaking credentials when DB or Redis is unavailable.
+
+### `FEAT-020` — Distributed Redis-Backed Rate Limiting (Phase 2B)
+- **Module:** Backend Security & Infrastructure (`backend/app/core/rate_limit.py`, `redis_client.py`, `redis_lua.py`, `redis_registry.py`, `redis_store.py`, `main.py`, `backend/docker-compose.redis.yml`)
+- **Description:** Pluggable async `RateLimitStore` architecture supporting both process-local single-worker (`RATE_LIMIT_BACKEND=memory`, `InMemoryRateLimitStore`) and distributed Redis 7.4 (`RATE_LIMIT_BACKEND=redis`, `RedisRateLimitStore` + `RedisClientManager`) sliding-window enforcement via `RateLimitMiddleware`.
+- **User Benefit:** Protects authentication and LLM endpoints consistently across multi-worker and multi-instance deployments without relying solely on in-process state, while keeping ordinary limit rejections and Redis outages fail-closed.
+- **Functional Requirements:**
+  - **Modes & Isolation:** Supports `memory` and `redis` modes (multi-worker `production` deployments with `WEB_CONCURRENCY > 1` require `RATE_LIMIT_BACKEND=redis`; production Redis URLs require `rediss://` TLS). Each `create_app()` instance maintains isolated store/manager state and closes connections cleanly on shutdown.
+  - **Atomic Lua Engine & Cluster Compatibility:** Executes atomic Lua scripts (`SLIDING_WINDOW_LUA_SCRIPT`, `BOUNDED_SLIDING_WINDOW_LUA_SCRIPT`, `GHOST_PRUNE_LUA_SCRIPT`, `LOGIN_RATE_LIMIT_LUA_SCRIPT`) using Redis `TIME`, monotonic `INCR` event IDs, explicit `KEYS[]` declarations, and `{tag}` Cluster hash-slot alignment (`REDIS_KEY_PREFIX="nyayaai:{rl}:v1"`).
+  - **Buckets, Per-IP Quotas & Authenticated-User Limits:** Enforces ingress IP buckets (`auth-ip:<ip>`) and SHA-256 hashed login email buckets (`auth-acct:<hash>`) with atomic per-IP distinct-account quota (`10` accounts/IP, overflowing to IP-only), `user:<verified_sub>` buckets (or `ip:<ip>` unauthenticated fallback) on LLM routes, and post-authentication `pw-user:<user_id>` checks on `PUT /api/v1/users/me/change-password`.
+  - **Bounded Storage & Ghost Cleanup:** Caps registries at `max_tracked_keys=10,000` and `max_account_keys=5,000`, never evicts active buckets, runs bounded ghost sweeps (`max_ghost_sweep_batches=4`, `batch_size=64`) with at most one retry, and preserves sliding-window TTL invariants.
+  - **Outage Fail-Closed & Readiness:** Returns HTTP `503` with `Retry-After: 60` (and no silent memory fallback) on Redis errors, timeouts, OOM, `CROSSSLOT`, closed/uninitialized store, malformed Lua payloads, or exhausted registries; ordinary limit breaches return HTTP `429`. Integrates with `/api/v1/ready` (`PING`) while keeping `/api/v1/health` independent (`200`), and scrubs URLs/credentials via `sanitize_redis_error()` and `format_safe_redis_target()`.
+- **Dependencies:** `redis==5.2.1`, Redis `7.4-alpine` (`--maxmemory 256mb --maxmemory-policy noeviction`), `fastapi`, `pydantic`.
+- **Implementation Status:** **Implemented and verified** (mocked unit/lifecycle suites + live Redis 7.4 integration tests in `backend/tests/test_redis_live_integration.py` passing; multi-worker staging / production TLS `rediss://` testing pending).
+- **Acceptance Criteria:** Live Redis 7.4 verification passes concurrent limits, `EVALSHA`/`NOSCRIPT` recovery, TTL invariants, distinct-account quotas, outage `503` fail-closed handling, recovery to `200`, zero leaked secrets, and zero leftover test keys.
 
 ---
 
-## 3. Planned Features (Backend, AI & Infrastructure)
+## 3. Authentication, AI, Corpus & Planned Features
 
 | Feature ID | Name | Module | Description | Dependencies | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `FEAT-010` | JWT Authentication & RBAC | Backend Auth | Registration, login, token refresh, password hashing (`bcrypt`/`argon2`), and case ownership enforcement. | PostgreSQL, `PyJWT`, `bcrypt` | **Planned** |
-| `FEAT-011` | Multi-Stage Complaint Intelligence Workflow | Module A | Fact extraction, missing-info detection, bounded follow-ups (max 5), Criminal/Civil/Revenue multi-label classification. | FastAPI, Gemini provider, PostgreSQL | **Planned** |
-| `FEAT-012` | Temporal Legislation & IPC–BNS Engine | Module A | Incident-date screening for IPC (1860) vs. BNS (2023, eff. 1 July 2024), CrPC/BNSS, IEA/BSA, and preliminary limitation checks. | Verified statutory metadata, PostgreSQL | **Planned** |
-| `FEAT-013` | Hybrid Legal RAG Pipeline | Shared RAG | BGE multilingual embeddings + ChromaDB semantic search + BM25 lexical search + Reciprocal Rank Fusion + optional cross-encoder reranking. | ChromaDB, BM25, BGE model, legal corpus | **Planned** |
-| `FEAT-014` | Citation & Statutory Verification Service | Shared Guardrails | Validates every statutory section, Article number, and judgment citation against the indexed official corpus before output. | ChromaDB, Legal metadata DB | **Planned** |
-| `FEAT-015` | Grounded Constitution Q&A Engine | Module B | Retrieves verbatim Constitutional Articles, generates plain-language explanations, and separates judicial interpretations with verified citations. | Constitution corpus, RAG pipeline, Gemini | **Planned** |
-| `FEAT-016` | Complaint Draft Generator | Module A | Produces structured preliminary complaint drafts populated strictly from confirmed facts and evidence, marked for advocate review. | Complaint workflow, PostgreSQL | **Planned** |
-| `FEAT-017` | Private Document Processing & OCR | Documents | Encrypted file upload, PyMuPDF text extraction, OCR fallback for scans, and user fact confirmation. | Private storage, PyMuPDF, Tesseract/PaddleOCR | **Planned** |
-| `FEAT-018` | Audit Logging & Right to Erasure | Security & Privacy | Records queries, corpus/prompt versions, and supports permanent deletion of user cases, files, and accounts. | PostgreSQL, Private storage | **Planned** |
-| `FEAT-019` | Docker & Nginx Deployment Stack | Infrastructure | Production-ready Dockerfiles, Docker Compose orchestration, and Nginx reverse proxy. | Docker, Nginx | **Planned** |
+| `FEAT-010` | JWT Authentication, Token Revocation & RBAC | Backend Auth | Registration, login (Argon2 + dummy timing hash + case-insensitive email uniqueness), `token_version` revocation on `/logout` & password change, and `require_admin` RBAC (`user`/`admin`). **Refresh tokens and PostgreSQL `sessions` table remain Planned.** | PostgreSQL, `PyJWT`, `pwdlib`, `argon2-cffi` | **In Progress** (Access tokens & revocation **Implemented**; Refresh tokens **Planned**) |
+| `FEAT-011` | Multi-Stage Complaint Intelligence Workflow | Module A | Complaint CRUD with ownership checks plus chat intake (`backend/app/api/v1/endpoints/complaints.py`). | FastAPI, Gemini provider, PostgreSQL | **In Progress** |
+| `FEAT-012` | Temporal Legislation & IPC–BNS Engine | Module A / BNS | Verified BNS 2023 corpus, offline BM25 retrieval (`BNSRetriever`), commencement-status handling, and `/api/v1/bns/*` endpoints integrated with frontend `/bns`. | Verified statutory corpus, FastAPI, Gemini | **Implemented and verified** (BNS); IPC/BNSS expansion ongoing |
+| `FEAT-013` | Hybrid Legal RAG Pipeline | Shared RAG | Constitution v2 + BNS BM25 retrieval, optional ChromaDB semantic search (`RAG_ENABLE_V2_VECTOR_RETRIEVAL`), and RRF components. | ChromaDB, BM25, BGE embeddings, legal corpus | **In Progress** |
+| `FEAT-014` | Citation & Statutory Verification Service | Shared Guardrails | Citation checks and statutory grounding across Constitution and BNS RAG services. | Legal metadata, RAG services | **In Progress** |
+| `FEAT-015` | Grounded Constitution Q&A Engine | Module B | `/api/v1/constitution/*` backend Q&A/search/article lookup paired with editorial `/constitution` UI. | Constitution corpus, RAG pipeline, Gemini | **Implemented and verified** |
+| `FEAT-016` | Complaint Draft Generator | Module A | Produces structured preliminary complaint drafts populated from facts and evidence, marked for advocate review. | Complaint workflow, PostgreSQL | **In Progress** |
+| `FEAT-017` | Private Document Processing & OCR | Documents | Encrypted file upload, PyMuPDF text extraction, OCR fallback for scans, and user fact confirmation (`backend/app/api/v1/endpoints/documents.py` not yet added). | Private storage, PyMuPDF, Tesseract/PaddleOCR | **Planned** |
+| `FEAT-018` | Audit Logging & Right to Erasure | Security & Privacy | Full query/audit persistence and permanent erasure of user cases, uploaded files, and accounts. | PostgreSQL, Private storage | **Planned** |
+| `FEAT-019` | Full-Stack Docker & Nginx Deployment Stack | Infrastructure | Production-ready application Dockerfiles, full-stack Compose orchestration, and Nginx TLS reverse proxy (local `backend/docker-compose.redis.yml` implemented for Redis 7.4). | Docker, Nginx | **Planned** |
 

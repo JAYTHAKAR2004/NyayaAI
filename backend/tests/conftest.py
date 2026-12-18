@@ -8,8 +8,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-# Set test environment before importing app
+# Set test environment and isolate offline unit tests from local .env Redis settings
 os.environ["ENVIRONMENT"] = "test"
+os.environ.setdefault("RATE_LIMIT_BACKEND", "memory")
+os.environ.setdefault("REDIS_URL", "")
 
 from app.main import app
 from app.db.base import Base
