@@ -1,7 +1,12 @@
 
+import base64
+import binascii
 from functools import lru_cache
 import ipaddress
+import json
 import math
+from pathlib import Path
+import re
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -10,8 +15,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VALID_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
 VALID_RATE_LIMIT_BACKENDS = frozenset({"memory", "redis"})
+VALID_OCR_LANGUAGES = frozenset({"eng", "hin", "guj"})
 ALLOWED_JWT_ALGORITHMS = frozenset({"HS256", "HS384", "HS512", "RS256", "ES256"})
 MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
+AES_GCM_KEY_BYTES = 32
+_KEY_VERSION_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+_OCR_LANG_TOKEN_RE = re.compile(r"^[a-z]{3}$")
 
 _WEAK_SECRET_EXACT = frozenset({
     "secret",
@@ -81,6 +90,26 @@ class Settings(BaseSettings):
     REDIS_URL: SecretStr | None = Field(default=None, repr=False)
     REDIS_TIMEOUT_SECONDS: float = 0.5
     REDIS_KEY_PREFIX: str = "nyayaai:{rl}:v1"
+
+    # Private document management, extraction, OCR & AES-256-GCM configuration (M2-04 Phase 1)
+    DOCUMENT_STORAGE_DIR: str = "private_storage/documents"
+    DOCUMENT_MAX_FILE_SIZE_BYTES: int = 15 * 1024 * 1024
+    DOCUMENT_MAX_USER_QUOTA_BYTES: int = 100 * 1024 * 1024
+    DOCUMENT_MAX_USER_COUNT: int = 50
+    DOCUMENT_MAX_PDF_PAGES: int = 50
+    DOCUMENT_MAX_IMAGE_PIXELS: int = 25_000_000
+    DOCUMENT_ENABLE_OCR: bool = True
+    DOCUMENT_OCR_TIMEOUT_SECONDS: float = 30.0
+    TESSERACT_CMD: str | None = None
+    DOCUMENT_OCR_LANGUAGES: str = "eng+hin+guj"
+    DOCUMENT_MAX_CONCURRENT_JOBS: int = 2
+    DOCUMENT_MAX_QUEUED_JOBS: int = 32
+    DOCUMENT_STALE_JOB_SECONDS: int = 300
+    DOCUMENT_MAX_PROCESSING_ATTEMPTS: int = 3
+    DOCUMENT_ENCRYPTION_ENABLED: bool = True
+    DOCUMENT_ENCRYPTION_KEY_VERSION: str = "v1"
+    DOCUMENT_ENCRYPTION_KEY: SecretStr | None = Field(default=None, repr=False)
+    DOCUMENT_LEGACY_ENCRYPTION_KEYS: SecretStr | None = Field(default=None, repr=False)
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -334,6 +363,274 @@ class Settings(BaseSettings):
 
         self.BACKEND_CORS_ORIGINS = validated_origins
         return self
+
+    @field_validator("DOCUMENT_STORAGE_DIR", mode="before")
+    @classmethod
+    def _validate_document_storage_dir(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("DOCUMENT_STORAGE_DIR must be a string.")
+        cleaned = value.strip()
+        if not cleaned or "\x00" in cleaned:
+            raise ValueError("DOCUMENT_STORAGE_DIR must be a non-empty valid path.")
+
+        backend_root = Path(__file__).resolve().parents[2]
+        repo_root = backend_root.parent
+        raw_path = Path(cleaned.replace("\\", "/"))
+        raw_parts = [p.lower() for p in raw_path.parts]
+
+        if raw_path.is_absolute():
+            candidate_paths = [raw_path.resolve()]
+        else:
+            candidate_paths = [
+                (backend_root / raw_path).resolve(),
+                (repo_root / raw_path).resolve(),
+            ]
+
+        forbidden_roots = (
+            (backend_root / "storage").resolve(),
+            (repo_root / "storage").resolve(),
+            (backend_root / "data" / "legal_docs").resolve(),
+            (backend_root / "reports").resolve(),
+            (repo_root / "reports").resolve(),
+        )
+
+        for candidate in candidate_paths:
+            resolved_parts = [p.lower() for p in candidate.parts]
+            if (
+                "chroma" in resolved_parts
+                or "legal_docs" in resolved_parts
+                or "reports" in resolved_parts
+                or any(
+                    candidate == root or candidate.is_relative_to(root)
+                    for root in forbidden_roots
+                )
+            ):
+                raise ValueError(
+                    "DOCUMENT_STORAGE_DIR must stay isolated outside public RAG storage and corpus directories."
+                )
+
+        if (
+            "chroma" in raw_parts
+            or "legal_docs" in raw_parts
+            or "reports" in raw_parts
+            or (len(raw_parts) >= 1 and raw_parts[0] == "storage")
+            or (len(raw_parts) >= 2 and raw_parts[:2] == ["backend", "storage"])
+        ):
+            raise ValueError(
+                "DOCUMENT_STORAGE_DIR must stay isolated outside public RAG storage and corpus directories."
+            )
+        return cleaned
+
+    @field_validator("TESSERACT_CMD", mode="before")
+    @classmethod
+    def _normalize_tesseract_cmd(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("TESSERACT_CMD must be a string.")
+        cleaned = value.strip()
+        if "\x00" in cleaned:
+            raise ValueError("TESSERACT_CMD must not contain NUL bytes.")
+        return cleaned or None
+
+    @field_validator("DOCUMENT_OCR_LANGUAGES", mode="before")
+    @classmethod
+    def _validate_document_ocr_languages(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("DOCUMENT_OCR_LANGUAGES must be a string.")
+        cleaned = value.strip().lower()
+        if not cleaned:
+            raise ValueError("DOCUMENT_OCR_LANGUAGES must not be empty.")
+        tokens = cleaned.split("+")
+        if len(set(tokens)) != len(tokens):
+            raise ValueError("DOCUMENT_OCR_LANGUAGES must not contain duplicate language codes.")
+        for tok in tokens:
+            if not _OCR_LANG_TOKEN_RE.match(tok) or tok not in VALID_OCR_LANGUAGES:
+                raise ValueError(
+                    f"Unsupported OCR language code; allowed values: {sorted(VALID_OCR_LANGUAGES)}."
+                )
+        return "+".join(tokens)
+
+    @field_validator("DOCUMENT_OCR_TIMEOUT_SECONDS", mode="before")
+    @classmethod
+    def _validate_document_ocr_timeout(cls, value: object) -> float:
+        if isinstance(value, bool):
+            raise ValueError("DOCUMENT_OCR_TIMEOUT_SECONDS must be a positive finite number.")
+        try:
+            timeout = float(value) if isinstance(value, (int, float, str)) else -1.0
+        except ValueError as exc:
+            raise ValueError("DOCUMENT_OCR_TIMEOUT_SECONDS must be a positive finite number.") from exc
+        if not math.isfinite(timeout) or timeout <= 0.0:
+            raise ValueError("DOCUMENT_OCR_TIMEOUT_SECONDS must be a positive finite number.")
+        return timeout
+
+    @field_validator(
+        "DOCUMENT_MAX_FILE_SIZE_BYTES",
+        "DOCUMENT_MAX_USER_QUOTA_BYTES",
+        "DOCUMENT_MAX_USER_COUNT",
+        "DOCUMENT_MAX_PDF_PAGES",
+        "DOCUMENT_MAX_IMAGE_PIXELS",
+        "DOCUMENT_MAX_CONCURRENT_JOBS",
+        "DOCUMENT_MAX_QUEUED_JOBS",
+        "DOCUMENT_STALE_JOB_SECONDS",
+        "DOCUMENT_MAX_PROCESSING_ATTEMPTS",
+        mode="before",
+    )
+    @classmethod
+    def _validate_document_positive_ints(cls, value: object, info) -> int:
+        if isinstance(value, bool):
+            raise ValueError(f"{info.field_name} must be a positive integer.")
+        try:
+            parsed = int(value) if isinstance(value, (int, str)) else -1
+        except ValueError as exc:
+            raise ValueError(f"{info.field_name} must be a positive integer.") from exc
+        if parsed <= 0:
+            raise ValueError(f"{info.field_name} must be a positive integer.")
+        return parsed
+
+    @field_validator("DOCUMENT_ENCRYPTION_KEY_VERSION", mode="before")
+    @classmethod
+    def _validate_document_key_version(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("DOCUMENT_ENCRYPTION_KEY_VERSION must be a string.")
+        cleaned = value.strip()
+        if not _KEY_VERSION_RE.match(cleaned):
+            raise ValueError(
+                "DOCUMENT_ENCRYPTION_KEY_VERSION must match ^[A-Za-z0-9_-]{1,32}$."
+            )
+        return cleaned
+
+    @field_validator("DOCUMENT_ENCRYPTION_KEY", mode="before")
+    @classmethod
+    def _validate_document_encryption_key(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if not isinstance(value, str):
+            raise ValueError("DOCUMENT_ENCRYPTION_KEY must be a string.")
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("DOCUMENT_ENCRYPTION_KEY must not be blank.")
+        decode_aes_gcm_key(cleaned)
+        return cleaned
+
+    @field_validator("DOCUMENT_LEGACY_ENCRYPTION_KEYS", mode="before")
+    @classmethod
+    def _validate_document_legacy_keys(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if not isinstance(value, str):
+            raise ValueError("DOCUMENT_LEGACY_ENCRYPTION_KEYS must be a JSON object string.")
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("DOCUMENT_LEGACY_ENCRYPTION_KEYS must not be blank.")
+        _parse_legacy_encryption_keys_json(cleaned)
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_document_configuration(self) -> "Settings":
+        if self.ENVIRONMENT == "production" and not self.DOCUMENT_ENCRYPTION_ENABLED:
+            raise ValueError(
+                "DOCUMENT_ENCRYPTION_ENABLED cannot be False in production."
+            )
+        if self.DOCUMENT_MAX_FILE_SIZE_BYTES > 52_428_800:
+            raise ValueError("DOCUMENT_MAX_FILE_SIZE_BYTES cannot exceed 50 MiB (52428800 bytes).")
+        if self.DOCUMENT_MAX_USER_QUOTA_BYTES < self.DOCUMENT_MAX_FILE_SIZE_BYTES:
+            raise ValueError(
+                "DOCUMENT_MAX_USER_QUOTA_BYTES must be >= DOCUMENT_MAX_FILE_SIZE_BYTES."
+            )
+        if self.DOCUMENT_MAX_PDF_PAGES > 500:
+            raise ValueError("DOCUMENT_MAX_PDF_PAGES cannot exceed 500.")
+        if self.DOCUMENT_MAX_IMAGE_PIXELS < 1_000 or self.DOCUMENT_MAX_IMAGE_PIXELS > 100_000_000:
+            raise ValueError("DOCUMENT_MAX_IMAGE_PIXELS must be between 1000 and 100000000.")
+        if self.DOCUMENT_MAX_CONCURRENT_JOBS > 16:
+            raise ValueError("DOCUMENT_MAX_CONCURRENT_JOBS cannot exceed 16.")
+        if self.DOCUMENT_MAX_QUEUED_JOBS < self.DOCUMENT_MAX_CONCURRENT_JOBS or self.DOCUMENT_MAX_QUEUED_JOBS > 500:
+            raise ValueError(
+                "DOCUMENT_MAX_QUEUED_JOBS must be between DOCUMENT_MAX_CONCURRENT_JOBS and 500."
+            )
+        if self.DOCUMENT_STALE_JOB_SECONDS < 10:
+            raise ValueError("DOCUMENT_STALE_JOB_SECONDS must be at least 10 seconds.")
+        if self.DOCUMENT_MAX_PROCESSING_ATTEMPTS > 10:
+            raise ValueError("DOCUMENT_MAX_PROCESSING_ATTEMPTS cannot exceed 10.")
+
+        if self.DOCUMENT_LEGACY_ENCRYPTION_KEYS is not None:
+            if self.DOCUMENT_ENCRYPTION_KEY is None:
+                raise ValueError(
+                    "DOCUMENT_LEGACY_ENCRYPTION_KEYS requires an active DOCUMENT_ENCRYPTION_KEY."
+                )
+            legacy_map = _parse_legacy_encryption_keys_json(
+                self.DOCUMENT_LEGACY_ENCRYPTION_KEYS.get_secret_value()
+            )
+            if self.DOCUMENT_ENCRYPTION_KEY_VERSION in legacy_map:
+                raise ValueError(
+                    "DOCUMENT_LEGACY_ENCRYPTION_KEYS cannot reuse the active DOCUMENT_ENCRYPTION_KEY_VERSION."
+                )
+
+        return self
+
+
+def decode_aes_gcm_key(raw_key: str) -> bytes:
+    """Decode a 256-bit (32-byte) AES-GCM key from URL-safe base64 or hex without leaking secrets."""
+    cleaned = raw_key.strip()
+    if len(cleaned) == 64 and re.fullmatch(r"[0-9a-fA-F]{64}", cleaned):
+        raw_bytes = bytes.fromhex(cleaned)
+        if len(raw_bytes) == AES_GCM_KEY_BYTES:
+            return raw_bytes
+
+    if re.fullmatch(r"[A-Za-z0-9+/_-]{43,44}=?", cleaned):
+        padded = cleaned + ("=" * ((4 - len(cleaned) % 4) % 4))
+        try:
+            decoded = base64.urlsafe_b64decode(padded.encode("ascii"))
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("AES-256-GCM encryption key is malformed.") from exc
+        if len(decoded) == AES_GCM_KEY_BYTES:
+            return decoded
+
+    raise ValueError("AES-256-GCM encryption key must decode to exactly 32 bytes.")
+
+
+def _parse_legacy_encryption_keys_json(raw_json: str) -> dict[str, bytes]:
+    try:
+        parsed = json.loads(raw_json)
+    except ValueError as exc:
+        raise ValueError("DOCUMENT_LEGACY_ENCRYPTION_KEYS must be valid JSON.") from exc
+    if not isinstance(parsed, dict) or not parsed:
+        raise ValueError("DOCUMENT_LEGACY_ENCRYPTION_KEYS must be a non-empty JSON object.")
+
+    keyring: dict[str, bytes] = {}
+    for version, encoded_key in parsed.items():
+        if not isinstance(version, str) or not _KEY_VERSION_RE.match(version.strip()):
+            raise ValueError("Invalid key version identifier in DOCUMENT_LEGACY_ENCRYPTION_KEYS.")
+        if not isinstance(encoded_key, str) or not encoded_key.strip():
+            raise ValueError("Invalid key value in DOCUMENT_LEGACY_ENCRYPTION_KEYS.")
+        keyring[version.strip()] = decode_aes_gcm_key(encoded_key)
+    return keyring
+
+
+def resolve_document_encryption_keyring(
+    app_settings: Settings,
+) -> tuple[str, bytes, dict[str, bytes]]:
+    """Return `(active_version, active_key_bytes, all_keys_by_version)` failing closed when unconfigured."""
+    if not app_settings.DOCUMENT_ENCRYPTION_ENABLED:
+        raise ValueError("Document encryption must be enabled; plaintext storage is prohibited.")
+    if app_settings.DOCUMENT_ENCRYPTION_KEY is None:
+        raise ValueError("DOCUMENT_ENCRYPTION_KEY is required for AES-256-GCM document encryption.")
+
+    active_version = app_settings.DOCUMENT_ENCRYPTION_KEY_VERSION
+    active_key = decode_aes_gcm_key(app_settings.DOCUMENT_ENCRYPTION_KEY.get_secret_value())
+    all_keys: dict[str, bytes] = {}
+    if app_settings.DOCUMENT_LEGACY_ENCRYPTION_KEYS is not None:
+        all_keys.update(
+            _parse_legacy_encryption_keys_json(
+                app_settings.DOCUMENT_LEGACY_ENCRYPTION_KEYS.get_secret_value()
+            )
+        )
+    all_keys[active_version] = active_key
+    return active_version, active_key, all_keys
 
 
 @lru_cache

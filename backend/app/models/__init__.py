@@ -7,12 +7,14 @@ from app.models.conversation import (
     Message,
     MessageCitation,
 )
+from app.models.document import Document
 from app.models.legal_provision import LegalProvision
 from app.models.user import User
 
 __all__ = [
     "Complaint",
     "Conversation",
+    "Document",
     "LegalAssessmentRecord",
     "LegalProvision",
     "Message",
