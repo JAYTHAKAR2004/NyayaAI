@@ -3,15 +3,32 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Milestone** | M2-04 — Document Management, Secure Upload, Processing & OCR (Phase 2: Backend Implementation & Security Architecture) |
-| **Version / Date** | **v3.0-draft** — 2026-12-18 (v2.x = `C-01`–`C-20` reconciliation; versions assigned retroactively, the file carried none) |
-| **Status** | `C-01`–`C-20` incorporated (some mechanisms superseded by proposed design); Claude proposal §A–§C.7 integrated as **PROPOSED** (not yet owner-approved); `C-21`–`C-24` addressed in the proposed design (pending review); **`C-25` OPEN (CRITICAL BLOCKER)**; `C-26`–`C-30` **OPEN**. **Planning only — no Phase 2 code exists; upload protocol is NOT implementation-ready.** |
-| **Design input** | Claude architecture proposal (`claude-proposal.txt.txt`, read-only, §A–§C.7 only). Sections D–M of that proposal were **not supplied** and are marked `PENDING CLAUDE PROPOSAL` (§20). |
-| **Branch Baseline** | `feature/redis-rate-limiter` (Phase 1 foundation approved; `338` offline backend tests, `18` focused Phase 1 tests as previously reported) |
+| **Version / Date** | **v4.0** — 2026-12-19 *(reconciled across Adversarial Review Stages 1–7; `v3.0-draft` = 2026-12-18; `v2.x` = `C-01`–`C-20`)* |
+| **Status** | Phase 1 foundation **APPROVED**. Unit **2A-1** (`document_crypto.py`, `test_document_crypto.py`, `cryptography==51.0.1` pin) **IMPLEMENTED & TESTED** (`30 passed`). Architecture **`v4.0`** reconciles `C-21`–`C-30` and `P-01`–`P-24` as **PROPOSED / CONDITIONAL / OPEN** — **NOT YET APPROVED FOR UNIT 2A-3+**. **`C-25` / `P-16`** require empirical Linux `ext4`/`xfs` proof; **`C-27`** is `SOURCE NOT AVAILABLE`; `OD-01`–`OD-23` remain **unapproved** unless explicitly noted. |
+| **Design input** | Claude architecture proposal (`claude-proposal.txt.txt`, §A–§C.7 only — sections **D–M** were **not supplied** and are marked `PENDING CLAUDE PROPOSAL`, §20). Adversarial Review Stages 1–7 completed in review thread (literal `.txt` snapshots cited in prompts are **not** stored on disk in this workspace). |
+| **Branch Baseline** | `feature/redis-rate-limiter` (HEAD `9e72a02`; Phase 1 single migration head verified: `f2b5d7e8a9c1`; Python `3.12.6`, SQLite `3.45.3`; `111` unrelated pre-existing staged entries preserved). |
 | **Scope Split** | Phase 2 = **backend only**. Frontend work is **Phase 3 (deferred)**. |
-| **Licensing Default** | Apache/BSD-compatible PDF stack (`pypdf` + `pypdfium2`); AGPL `PyMuPDF` excluded unless licensed |
+| **Deployment Tier (Proposed, `OD-22`)** | **Model 1 — Single-node Linux production** (`ext4`/`xfs`, local PostgreSQL `synchronous_commit=on`). PostgreSQL HA failover and object storage are **out of scope / deferred** (`P-18`). |
+| **Licensing Default** | Apache/BSD-compatible PDF stack (`pypdf` + `pypdfium2`); AGPL `PyMuPDF` excluded unless licensed (`OD-01`). |
 
 > [!IMPORTANT]
-> Nothing in this document has been implemented or empirically verified on Linux. Every figure marked **[UNVERIFIED]** is a design target that a named test or benchmark must confirm before it may be called a guarantee (`AGENTS.md` §4.3, zero fabrication).
+> **Explicit Non-Claims (Mandatory Operating Rules for `v4.0`):**
+> 1. A grace period alone **never** makes blob deletion safe (`C-22`).
+> 2. An unknown database transaction outcome **never** means rollback (`C-01`, `C-14`, `C-21`).
+> 3. Cancelling `asyncio.to_thread()` **never** terminates the underlying OS thread (`P-14`, `P-19`).
+> 4. `synchronous_commit = on` **never** guarantees synchronous replication without non-empty `synchronous_standby_names` (`P-18`).
+> 5. Unlinking a file on Linux **never** revokes an already-open file descriptor (`C-30`, `P-17`).
+> 6. `seccomp` filters syscall numbers/scalar arguments — it **never** reliably inspects executable or file pathname strings (`C-11`, §10.3).
+> 7. A cleanup operation is **never** complete while an uploader may still publish a blob associated with that intent (`C-25`, `P-16`).
+>
+> Figures marked **[UNVERIFIED]** are design hypotheses pending named Linux/PostgreSQL tests or benchmarks (`AGENTS.md` §4.3).
+
+### Revision History
+| Version | Date | Summary |
+| :--- | :--- | :--- |
+| `v2.x` | Pre-2026-12-18 | `C-01`–`C-20` baseline (filesystem JSON journals, stripe locks, `txid_status` — now **SUPERSEDED**, §6.S–§8.S) |
+| `v3.0-draft` | 2026-12-18 | Claude proposal §A–§C.7 integration + consistency audit marking `C-25` blocker & `C-26`–`C-30` open |
+| **`v4.0`** | **2026-12-19** | **Unit 2A-2 reconciliation** of Adversarial Review Stages 1–7 (`C-21`–`C-30`, `P-01`–`P-24`, `OD-01`–`OD-23`), Phase 1 verified repo facts, and completed Unit 2A-1 (`document_crypto.py`) |
 
 ---
 
@@ -32,7 +49,7 @@ See §19.3 for the consolidated classification matrix.
 | # | Decision (PROPOSED unless noted) | Replaces | Where |
 | :-- | :--- | :--- | :--- |
 | 1 | PostgreSQL is the single source of truth for blob-affecting operations | Filesystem journals + `txid` probing | §6 |
-| 2 | New table `document_storage_intents` (**owner approval + additive Alembic migration required**, `OD-10`) | "No schema change" (old §3.5) | §3.5, §6.2 |
+| 2 | New table `document_storage_intents` *(expanded to 2-table `storage_blobs` + `document_storage_intents` in `v4.0`, `C-29`, `OD-10`)* | "No schema change" (old §3.5) | §3.5, §6.2 |
 | 3 | Filesystem JSON journals removed | `.intents/*.json` (old §6.3) | §6.S |
 | 4 | CAS state transitions fence upload finalization vs cleanup | `txid_status` resolution (old §6.4) | §6.5 |
 | 5 | Unique `(user_id, idempotency_key)` serializes duplicate uploads; **random** stored `document_id` | UUIDv5 deterministic id, per-document journal (`C-23`) | §6.7 |
@@ -61,10 +78,12 @@ See §19.3 for the consolidated classification matrix.
 | `C-10` Windows TOCTOU | **Retained** as documented limitation; Windows native storage no longer a target (§5.4). |
 | `C-11`, `C-16`, `C-17`, `C-18` | **Retained**; `C-24` correction added (§10.3). |
 | `C-12` Phase 1 names | **Retained** (§3). |
-| `C-19` crash-safe deletion | **Mechanism superseded** → PURGE intents (§8); `C-30` OPEN. |
-| `C-20` API contract | **Retained**; amended for `document_type` removal and idempotency errors (§12.3). |
-| `C-21`–`C-24` | Addressed by the proposed design, **pending review** (§6.5, §6.6, §6.7, §10.3, §19). |
-| `C-25`–`C-30` | **OPEN** (§19). |
+| `C-19` crash-safe deletion | **Mechanism superseded** → `storage_blobs` + `PURGE` intents + 3-phase per-doc account deletion (§8); `C-26`, `C-30` reconciled conditionally (`OD-17`, `OD-19`, `OD-23`). |
+| `C-20` API contract | **Retained**; amended for `document_type` removal (`OD-14`) and idempotency errors (`OD-13`, §12.3). |
+| `C-21`–`C-24` | Addressed in proposed design, **pending owner review** (§6.5, §6.6, §6.7, §10.3, §19.2). |
+| `C-25`, `C-26`, `C-28`–`C-30` | **Reconciled conditionally** in `v4.0` (§6–§8, §19.1) — **`C-25`/`P-16` blocked on empirical Linux `ext4`/`xfs` proof**; **`C-28` pending Linux benchmark**; all require owner sign-off. |
+| `C-27` | **`SOURCE NOT AVAILABLE` — BLOCKED** (§19.1; never fabricated). |
+| `P-01`–`P-24` | Independent Stage 1–7 adversarial findings tracked in §19.3. |
 
 ---
 
@@ -91,11 +110,11 @@ Phase 2 adds, on top of the approved Phase 1 foundation: encrypted private blob 
 2. Zero plaintext at rest — §4.
 3. Atomic no-clobber publication with fail-closed capability probe (`C-02`, `C-15`) — §5.
 4. Concurrency coordination through PostgreSQL row locks/CAS — no lock files exist (`C-04`, `C-13`, `C-28`, PROPOSED) — §7.
-5. PostgreSQL storage intents: durable idempotent upload and ambiguous-commit resolution by CAS fencing (`C-01`, `C-14`, `C-21`–`C-23`, `C-29`; PROPOSED, `OD-10`; **`C-25` OPEN BLOCKER — publication/fencing ordering `PENDING ARCHITECTURE DECISION`**) — §6.
-6. Crash-safe deletion via asynchronous PURGE intents (`C-19`, `C-26`, `C-30` OPEN) — §8.
-7. Real OS-level parser sandbox (`C-03`, `C-05`, `C-11`, `C-16`) — §10.
-8. Bounded IPC, image and memory budgets (`C-06`, `C-07`, `C-17`, `C-18`) — §10–§11.
-9. One canonical API contract (`C-20`) — §12.
+5. PostgreSQL storage lifecycle: **2-table model** (`storage_blobs` + `document_storage_intents`, `OD-10`, `C-29`) with durable idempotency, ambiguous-commit CAS fencing (`C-01`, `C-14`, `C-21`–`C-23`), and `staging/<staging_dir_id>/` capability fence (`C-25`/`P-16` **blocked on Linux `ext4`/`xfs` empirical proof**) — §6.
+6. Crash-safe deletion & privacy: single-doc `DELETE` + `PURGE` intent, **3-phase per-doc account deletion** (`C-26`, `P-21`, `P-23`, `OD-23`), and **Option A best-effort reader semantics** (`C-30`, `P-17`, `OD-17`) — §8.
+7. Real OS-level parser sandbox (`C-03`, `C-05`, `C-11`, `C-16`, `C-24`) — §10.
+8. Bounded IPC, image, memory, and **two-layer hybrid admission budgets** (`C-06`, `C-07`, `C-17`, `C-18`, `C-28`, `P-19`, `OD-20`) — §7, §10–§11.
+9. One canonical API contract (`C-20`) and atomic claim/key-version fencing (`P-07`, `P-20`, `P-22`, `OD-18`) — §3.4, §12.
 
 ---
 
@@ -103,8 +122,8 @@ Phase 2 adds, on top of the approved Phase 1 foundation: encrypted private blob 
 
 | Package | Target Version | Role | Licence | Status in `.venv` |
 | :--- | :--- | :--- | :--- | :--- |
-| `cryptography` | `51.0.1` | AES-256-GCM | Apache-2.0 / BSD | Installed (per earlier inspection) |
-| `pypdf` | `7.2.0` | PDF structure/native text | BSD-3 | Installed (per earlier inspection) |
+| `cryptography` | `51.0.1` | AES-256-GCM | Apache-2.0 / BSD | **Pinned in `backend/requirements.txt` & installed (Unit 2A-1)** |
+| `pypdf` | `7.2.0` | PDF structure/native text | BSD-3 | Pinned & installed (verified in `.venv`) |
 | `pypdfium2` | `5.15.2` | Rasterize scanned PDFs | Apache-2.0/BSD (+ bundled PDFium notices) | Pending Phase 2A |
 | `Pillow` | `13.0.0` | Image decode, EXIF strip, bomb guard | HPND | Pending Phase 2A |
 | ~~`pytesseract`~~ | ~~`0.3.13`~~ | **SUPERSEDED (PROPOSED, `OD-11`):** Claude proposal invokes the `tesseract` CLI directly over stdin/stdout inside the sandbox; `pytesseract` writes temp image files and adds a dependency | — | Not to be installed unless `OD-11` is rejected |
@@ -148,29 +167,39 @@ Re-inspected in `backend/app/models/document.py`, `backend/app/schemas/documents
 
 **Names that do NOT exist and must never be used:** `encryption_key_id`, `encryption_nonce`, `status`, `attempt_count`, `worker_claimed_at`, `attempt_id`, `sha256_hash`, `file_size`, `mime_type`, `DOCUMENT_STORAGE_ROOT`, `DOCUMENT_ENCRYPTION_KEYS`, `DOCUMENT_ACTIVE_ENCRYPTION_KEY_ID`. (An earlier draft of this plan used them; that was a defect.)
 
-Migration chain (verified by file inspection): `c2e4f6a8b1d0` → `e1a4c8d9f2b3` (create `documents`) → `f2b5d7e8a9c1` (storage-backend & extraction-method CHECKs, **current document head**; confirm global single head with `alembic heads` in Phase 2A).
+Migration chain (**verified via `alembic heads` in `backend\.venv`**): `80e574314f2d` → `d1b881c891bc` → `94d725d37f78` → `a7f3c91e4b20` → `c2e4f6a8b1d0` → `e1a4c8d9f2b3` (create `documents`) → **`f2b5d7e8a9c1 (head)`** (single linear head, 7 migrations). Runtime verified: Python `3.12.6`, SQLite `3.45.3` (supports `UPDATE ... RETURNING`).
 
-### 3.2 Encryption helpers & AAD (actual)
-- File AAD: `build_document_file_aad(document_id, user_id, sha256_checksum, key_version)` → `nyayaai:doc-blob:v1:{document_id}:{user_id}:{sha256}:{key_version}`. **`storage_key` is NOT in the AAD** (earlier draft was wrong).
+### 3.2 Encryption helpers, AAD & Unit 2A-1 (`document_crypto.py`)
+- File AAD: `build_document_file_aad(document_id, user_id, sha256_checksum, key_version)` → `nyayaai:doc-blob:v1:{document_id}:{user_id}:{sha256}:{key_version}`. **`storage_key` is NOT in the AAD**.
 - Text AAD: `build_document_text_aad(document_id, user_id, key_version)` → `nyayaai:doc-text:v1:{document_id}:{user_id}:{key_version}`.
 - Nonce: `AES_GCM_NONCE_BYTES = 12`, fresh `os.urandom(12)` per encryption; never reuse `(key, nonce)`.
-- Keyring: `DOCUMENT_ENCRYPTION_KEY` (active, `SecretStr`), `DOCUMENT_ENCRYPTION_KEY_VERSION` (active version label, default `v1`), `DOCUMENT_LEGACY_ENCRYPTION_KEYS` (JSON `{version: key}`, may not reuse the active version), resolved by `resolve_document_encryption_keyring()`. Phase 2 reuses these; it does not invent a keyring.
-- On-column encoding of nonces/ciphertext follows the existing Phase 1 helpers (Phase 2A must reuse and not redefine).
+- Keyring: `DOCUMENT_ENCRYPTION_KEY` (active, `SecretStr`), `DOCUMENT_ENCRYPTION_KEY_VERSION` (active version label, default `v1`), `DOCUMENT_LEGACY_ENCRYPTION_KEYS` (JSON `{version: key}`, may not reuse the active version), resolved by `resolve_document_encryption_keyring()`.
+- **Unit 2A-1 (IMPLEMENTED & TESTED — verified repo fact):** `backend/app/services/document_crypto.py` + `backend/tests/test_document_crypto.py` (with `cryptography==51.0.1` pinned in `backend/requirements.txt`) implement `DocumentKeyring`, `EncryptedDocumentBlob`, `EncryptedDocumentText`, `DocumentTextEnvelope` (`v=1`, deterministic JSON), `encrypt_document_bytes`/`decrypt_document_bytes`, and `encrypt_document_text`/`decrypt_document_text` using URL-safe Base64 encoding and constant-time SHA-256 verification. `30 passed` (`19` new + `11` Phase 1 tests). Do **not** alter these contracts in later units.
 
 ### 3.3 Schemas (actual): `DocumentOut`, `DocumentDetailOut`, `DocumentTextOut` (`extracted_text`, `limitations: list[str]`), `DocumentProcessRequest` (`force_ocr`), `DocumentListOut` (`items,total,limit,offset,quota_used_bytes,quota_limit_bytes`).
 `truncated` / `low_ocr_confidence` are surfaced as stable codes in the existing `limitations` list (`"text_truncated"`, `"low_ocr_confidence"`), **not** as new schema fields. `DocumentDetailOut` fields: `extraction_method`, `processing_attempts`, `processing_error`, `processing_started_at`.
 
-### 3.4 Worker contracts (actual `document_worker.py`) — preserved
+### 3.4 Worker contracts (actual `document_worker.py`) — preserved (plus verified Stage 4–7 gaps)
 - Statuses: `uploaded → queued → processing → processed | failed`.
 - `mark_document_queued` (from `uploaded`/`failed`, `processing_attempts < max_attempts`), `restore_queued_document`, `claim_document_job` (atomic `UPDATE … WHERE processing_status IN ('uploaded','queued') AND processing_attempts < max`, sets `processing`, `processing_started_at`, increments `processing_attempts`).
-- **Fencing:** `complete_document_job(expected_attempt)` and `mark_document_failed(expected_attempt)` update only if `processing_status == 'processing' AND processing_attempts == expected_attempt`; `rowcount != 1` means the fence was lost.
+- **Fencing (preserved signatures):** `complete_document_job(expected_attempt)` and `mark_document_failed(expected_attempt)` update only if `processing_status == 'processing' AND processing_attempts == expected_attempt`; `rowcount != 1` means the fence was lost.
 - `recover_stale_jobs`, `BoundedDocumentWorker` (`DOCUMENT_MAX_CONCURRENT_JOBS=2`, `DOCUMENT_MAX_QUEUED_JOBS=32`, `DOCUMENT_STALE_JOB_SECONDS=300`, `DOCUMENT_MAX_PROCESSING_ATTEMPTS=3`).
-- Never share a sync `Session` across threads; roll back failed transactions and record terminal failure in a fresh short-lived session.
+- Never share a sync `Session` across threads (`SessionLocal` uses default `expire_on_commit=True` — verified in `backend/app/db/session.py`); roll back failed transactions and record terminal failure in a fresh short-lived session.
+- **Verified Phase 1 worker facts driving Phase 2 (`OD-18`, `P-06`, `P-07`, `P-20`, `P-22`, `P-23`):**
+  1. Neither `BoundedDocumentWorker` nor `recover_stale_jobs()` is wired into `backend/app/main.py` `_lifespan` yet (only Redis rate limiting + dummy password hash start there).
+  2. `BoundedDocumentWorker` is explicitly documented as single-process only (`P-06`).
+  3. `claim_document_job()` has **no `RETURNING`** and executes a post-commit `db.get(Document, document_id)` (`P-22`); `_claim_attempt_sync()` discards the row and passes neither `expected_attempt` nor `claimed_key_version` to sync or async processors (`P-20`).
+  4. `complete_document_job()` overwrites `encryption_key_version` without an `expected_key_version` predicate (`P-07`; optional Phase 1 backstop `OD-21`).
+  5. `recover_stale_jobs()` covers only `'queued'`/`'processing'` (not `'uploaded'` → `U-11`) and updates multiple `documents` rows in one transaction ordered by `created_at ASC` (ties nondeterministic → deadlock risk `P-23` vs `delete_complaint()`, which also omits `passive_deletes=True` on `Complaint.documents`).
+- **Resolution without modifying Phase 1 (`OD-18`, PROPOSED):** Phase 2 implements a custom worker conforming to the existing pluggable `DocumentWorkerProtocol` using atomic `UPDATE ... RETURNING` → frozen `ClaimedDocumentJob` and **per-document `SKIP LOCKED` recovery** (never wiring `BoundedDocumentWorker` or calling multi-row `recover_stale_jobs()` in production).
 - `PHASE_2B_LIVE_EXECUTION_ENABLED`, `CLI_LIVE_CLIENT_WIRING_ENABLED` defaults stay `False`; Redis rate limiting stays fail-closed.
 - Because a deleted row makes every fenced update `rowcount == 0`, deletion during processing is a lost fence by construction (§8).
 
-### 3.5 Schema additions: one proposed table (`document_storage_intents`) — owner approval required (`OD-10`)
-**Change from v2.x:** the earlier plan claimed no migration was needed (UUIDv5 ids + filesystem journals). That approach is **SUPERSEDED** (`C-23` journal collision; `C-21`/`C-22` probing). The Claude proposal adds **one new table, `document_storage_intents`, and no new column on `documents`**; this requires **one additive Alembic migration** (chained after current head `f2b5d7e8a9c1` — **[V]** confirm global single head with `alembic heads`). The `documents` model, all Phase 1 field names and the existing migrations are **unchanged**. Nothing is created in this task. If the owner rejects any new table (`OD-10`), the idempotency/ambiguous-commit guarantees in §6 **cannot be delivered with the stated rigor**; the proposal's fallback (its `D-03`) was **not supplied** → `PENDING CLAUDE PROPOSAL`, and the previous journal design must not be silently reinstated because it carries unresolved `C-21`–`C-23`.
+### 3.5 Schema additions: proposed **2-table** additive model (`OD-10` — owner approval required)
+**Evolution from `v2.x` and `v3.0-draft`:**
+- `v2.x` claimed no migration was needed (UUIDv5 + filesystem journals) — **SUPERSEDED** (`C-21`–`C-23`).
+- `v3.0-draft` proposed one table (`document_storage_intents`) — Stage 2 (`C-29`) showed that conflating physical blob ownership and workflow/idempotency history creates ambiguity between `UPLOAD`/`COMMITTED` and `PURGE`/`CLEANUP_PENDING`.
+- **`v4.0` (PROPOSED, `OD-10`):** adds **two** tables in one additive Alembic migration chained after verified head `f2b5d7e8a9c1`: **`storage_blobs`** (physical object authority) and **`document_storage_intents`** (workflow/idempotency/audit history). `storage_blob_readers` is **excluded from the default** under recommended Option A / Protocol 2 (`OD-17`). Phase 1 `documents`, `users`, `complaints`, and all 7 existing migrations remain **unchanged**. If `OD-10` is rejected, the proposal's fallback (`D-03`) was not supplied (`SOURCE NOT AVAILABLE`, §20).
 
 ### 3.6 Naming gaps in Phase 1 to carry as constraints
 - `DOCUMENT_STORAGE_DIR` is the storage root setting (not `DOCUMENT_STORAGE_ROOT`).
@@ -224,13 +253,16 @@ At application/worker startup (and in a CLI `storage-selfcheck`):
 5. If neither mode is proven, **every upload and rekey fails closed with `503 storage_unavailable`**; no fallback to `os.replace`, `exists()+rename`, or overwrite.
 - Linux `renameat2(RENAME_NOREPLACE)` via `ctypes` is an *optional hardening proposal*, not planned (new native-call surface).
 
-### 5.3 Publication sequence
-1. Verify `st_dev` equality (staging vs objects); mismatch → fail closed.
-2. Candidate `storage_key = objects/{s1}/{s2}/{doc_uuid_hex}_{token_hex(16)}.enc`; stage ciphertext in `.staging/…part` (`O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW`, mode 0600), `fsync(file)`.
-3. Publish with the probed mode (`os.link` + unlink staging; POSIX uses `dir_fd`-anchored `linkat`/`unlinkat`); `fsync` the parent shard directory (POSIX) and `.staging/`.
-4. `FileExistsError` → delete staging, retry with fresh `storage_key` (max 3) → `StorageCollisionError` (`500`).
-5. A crash between link and staging unlink leaves `st_nlink == 2` (harmless duplicate name); the sweeper reaps stale `.staging/` entries.
-6. `finally`: remove unconsumed staging file (ignore `FileNotFoundError`).
+### 5.3 Publication sequence & `fsync` durability (`v4.0` — `C-25`, `P-01`, `P-09`, `P-11`, `P-13`, `OD-15`)
+1. Verify `st_dev` equality (staging vs objects); mismatch → fail closed. Pre-create and `fsync` the `256` top-level `objects/{00..ff}` shard directories at startup (and `fsync` parent dir whenever creating a nested `{s2}` subdir) so power loss cannot drop shard entries (`P-09`).
+2. **After** admission control succeeds (`P-08`), create `staging/<staging_dir_id>/` **strictly once** via `mkdirat(staging_root_fd, staging_dir_id, 0700)` **before `Txn R`** (`P-16`), open `intent_dir_fd = openat(staging_root_fd, staging_dir_id, O_RDONLY|O_DIRECTORY|O_NOFOLLOW)`, and `fsync(staging_root_fd)`.
+3. After `Txn R` commits, write `blob.enc` via `openat(intent_dir_fd, "blob.enc", O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW, 0600)`, `fsync(blob_fd)` (**on `EIO`/`ENOSPC`, discard candidate immediately — never retry `fsync` on the same fd**, `P-13`), `close(blob_fd)`, `fsync(intent_dir_fd)`.
+4. **Preferred publish syscall (`OD-15`, `P-11`):** `renameat2(intent_dir_fd, "blob.enc", shard_dir_fd, leaf_name, RENAME_NOREPLACE)` via `libc.renameat2` (`use_errno=True`; fail closed on `EINVAL`/`ENOSYS`) — atomic under Linux `lock_rename()`, never overwrites (`EEXIST`), and leaves **no** duplicate hardlink in `staging/` (eliminating `P-01`). Fallback (`linkat`) retains a second hardlink until unlink and relies on Linux `vfs_link` `i_nlink == 0` rejection (must also ensure `PURGE` cleans `staging/<staging_dir_id>/`).
+5. **Persist publish before `Txn F` (`P-09`):** `fsync(shard_dir_fd)` **and** `fsync(intent_dir_fd)`.
+6. Post-`Txn F` commit: *(if `linkat` fallback used, `unlinkat(intent_dir_fd, "blob.enc", 0)`)*, `close(intent_dir_fd)`, `unlinkat(staging_root_fd, staging_dir_id, AT_REMOVEDIR)` (ignore `ENOENT`), `fsync(staging_root_fd)`.
+7. `FileExistsError` (`EEXIST` on 128-bit random suffix) → abort & clean staging → `StorageCollisionError` (`500`). Never call `os.replace()` or overwriting `os.rename()`.
+
+> **Empirical Linux Gate (`UNPROVEN — REQUIRES LINUX EXPERIMENT`):** `openat(dead_dir_fd, "blob.enc", O_CREAT|O_EXCL)` returning `ENOENT` via Linux `S_DEAD`/`IS_DEADDIR`, and concurrent `renameat2`/`unlinkat`/`rmdir` (or `linkat` `i_nlink==0`) serialization are **Linux VFS implementation behaviors** (not portable POSIX guarantees). They **must** pass deterministic tests on the exact target `ext4`/`xfs` kernel before closing `C-25`/`P-16` (or switch to a dedicated single-writer publisher process under `OD-15`). `tmpfs` is non-durable and test-only.
 
 ### 5.4 Directory-swap / symlink TOCTOU (`C-10`)
 - **Linux production:** component-wise `openat(O_DIRECTORY|O_NOFOLLOW)` chain and `dir_fd`-anchored create/link/open/unlink (`O_NOFOLLOW` on file opens).
@@ -239,178 +271,147 @@ At application/worker startup (and in a CLI `storage-selfcheck`):
 
 ---
 
-## 6. Storage Intents, Idempotent Upload & Ambiguous-Commit Resolution (`C-01`, `C-14`, `C-21`–`C-23`, `C-25`, `C-29`)
+## 6. Storage Lifecycle, Idempotent Upload & Ambiguous-Commit Resolution (`C-01`, `C-14`, `C-21`–`C-23`, `C-25`, `C-26`, `C-29`, `P-01`, `P-07`–`P-09`, `P-16`, `P-21`, `P-24`)
 
-> **PROPOSED (Claude proposal §C.2–§C.5); requires `OD-10` approval of the new table.** Supersedes the filesystem-journal design preserved in §6.S. **`C-25` is OPEN (CRITICAL BLOCKER)** and `C-29` is **OPEN** (§19.1). **Nothing in §6.2–§6.3 or §6.5 is an implementation-ready upload protocol until `C-25` is resolved.**
+> **PROPOSED `v4.0` (reconciling Claude proposal §C.2–§C.5 + Adversarial Review Stages 1–7); requires `OD-10`, `OD-15`, `OD-16`, `OD-23` approval.** Supersedes the filesystem-journal design in §6.S and the single-table draft in `v3.0-draft`. **`C-25`/`P-16` remain BLOCKED ON EMPIRICAL LINUX `ext4`/`xfs` PROOF.** Do **not** implement storage/upload/cleanup code until the §18 gates clear.
 
 ### 6.1 Principle
-- The same fact ("did this upload commit?") was recorded in two systems (filesystem journal + DB row) and reconciled by probing transaction internals. `C-21`, `C-22`, `C-23` are symptoms of that single cause. **PostgreSQL becomes the only record**; the filesystem keeps only an in-progress encrypted `tmp`/`.staging` area and the published blobs.
-- **Never infer; never delete on uncertainty.** An unknown outcome is *not* a rollback. A grace period alone never authorizes deletion (`C-22`). A blob is deleted only when its intent is `CLEANUP_PENDING`, i.e. after a fence that provably prevents the finalizing transaction from committing.
-- Time comparisons use the database clock (`now()`), never application clocks. Leases are liveness hints that decide *when to try to fence*, never *whether deletion is safe*.
+- **PostgreSQL is the sole authoritative state record**; the filesystem holds only ephemeral `staging/<staging_dir_id>/` directories and published encrypted blobs under `objects/`.
+- **Never infer; never delete on uncertainty.** An unknown commit outcome is **never** a rollback. A grace period alone **never** authorizes deletion (`C-22`). A cleanup operation **never** reaches `PURGED`/`DONE` while an uploader can still publish a blob for that intent (`C-25`).
+- Time comparisons use the **PostgreSQL clock (`clock_timestamp()` in sweeper loops / `now()` in single-statement txns)** — never application clocks. Leases decide *when to attempt fencing*, never *whether a live process/FD has stopped*.
 
-### 6.2 `document_storage_intents` (PROPOSED new table; no change to `documents`)
-| Conceptual field | Purpose |
+### 6.2 Proposed 2-Table Model (`OD-10`, `C-29` — Discussion-Only; Zero Phase 1 Changes)
+
+Separates **physical object authority** (`storage_blobs`) from **workflow / idempotency / audit history** (`document_storage_intents`):
+
+| Table | Key Columns & Constraints (Conceptual — Discussion-Only) |
 | :--- | :--- |
-| `id` (UUID PK) | Intent identifier |
-| `kind` | `UPLOAD`, `ROTATION`, `PURGE` |
-| `user_id`, `document_id` | Ownership and target (document id assigned at reservation for uploads) |
-| `idempotency_key` | UPLOAD only; **partial unique index on `(user_id, idempotency_key)`** |
-| `request_fingerprint` | Set at finalize: hash over file SHA-256, complaint id, normalized filename, declared content type |
-| `blob_key` | Candidate blob (UPLOAD/ROTATION) or obsolete blob (PURGE) |
-| `state` | `RESERVED`, `COMMITTED`, `CLEANUP_PENDING`, `DONE`, `QUARANTINED` |
-| `owner_id`, `lease_expires_at` | Liveness hint only; correctness never depends on it |
-| `created_at`, `updated_at`, `quarantine_reason` | Observability / operator workflow |
+| **`storage_blobs`** *(1 row per physical object)* | `blob_key` PK (`CHECK` regex `^objects/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{32}_[0-9a-f]{32}\.enc$`, `P-03`); `document_id` `UUID NOT NULL` (**no FK** — survives doc delete); `user_id` `UUID NULL REFERENCES users(id) ON DELETE SET NULL` (**never `CASCADE`**); `staging_dir_id` `UUID NOT NULL UNIQUE`; `state` (`RESERVED\|ACTIVE\|CLEANUP_PENDING\|PURGED\|QUARANTINED`); `lease_expires_at` (`NOT NULL` when `RESERVED`); `purged_at` (`PURGED` iff `NOT NULL`); `quarantine_reason` (`NOT NULL` when `QUARANTINED`); timestamps. Partial unique index: **`uq_storage_blobs_active_doc (document_id) WHERE state='ACTIVE'`**. Indexes on `RESERVED` lease & `CLEANUP_PENDING`. |
+| **`document_storage_intents`** *(workflow / idempotency / audit)* | `id` PK; `kind` (`UPLOAD\|ROTATION\|PURGE`); `user_id` `UUID NULL REFERENCES users(id) ON DELETE SET NULL` (**never `CASCADE`**); `document_id` `UUID NOT NULL` (**no FK**); `blob_key` `REFERENCES storage_blobs(blob_key) ON DELETE RESTRICT`; `idempotency_key` `UUID NULL`; `request_fingerprint` `VARCHAR(64) NULL` (SHA-256 hex only; no filename/PII); `state` with **`CHECK` on legal `(kind, state)` pairs**; `idempotency_expires_at`; `audit_expires_at`; `quarantine_reason`; timestamps. Partial unique indexes: **`uq_intents_upload_idempotency (user_id, idempotency_key) WHERE kind='UPLOAD' AND user_id IS NOT NULL AND idempotency_key IS NOT NULL`**, **`uq_intents_one_creator_per_blob`**, **`uq_intents_one_purge_per_blob`**. |
 
-Field names above are **conceptual** (the proposal does not fix column names or types) → exact DDL is `PENDING ARCHITECTURE DECISION` (Phase 2A, after `OD-10`). Whether `document_id` carries a foreign key is **not specified** (relevant to `C-26`/`C-29`).
+*(Optional `storage_blob_readers` table excluded from default under recommended Option A / Protocol 2, `OD-17`. Optional `BEFORE DELETE` trigger on `documents` is `OD-19`. Retention deletes expired terminal `document_storage_intents` FIRST, then `PURGED` `storage_blobs` with no remaining referencing intents.)*
 
-**Invariant I1.** A blob key referenced by a `documents` row is never in a `CLEANUP_PENDING`/`DONE` intent of its own upload; a blob is only ever deleted when its intent is `CLEANUP_PENDING`. *(Phrasing of I1 is ambiguous when an UPLOAD intent is `COMMITTED` and a later PURGE intent for the same key is `CLEANUP_PENDING` — tracked in `C-29`.)*
-**Invariant I2.** Blob keys are globally unique and never reused (derived from a UUID assigned at reservation) → no ABA problem. The storage key must still satisfy the Phase 1 constraints on `documents.storage_key` (`String(255)`, unique) **[V]** — a dedicated Phase 1 path validator was not located in the model; confirm in Phase 2A.
+**Corrected Invariants (`C-29`):**
+- **I1 (Single Physical Authority):** Every object in `objects/` has exact cardinality 1 in `storage_blobs`. A `documents.storage_key` references a blob **if and only if** `storage_blobs.state = 'ACTIVE'`. *(Application-enforced for `documents.(id, user_id) == storage_blobs.(document_id, user_id)` because `document_id` intentionally has no FK.)*
+- **I2 (No Reuse / No ABA):** `blob_key` is globally unique (`PRIMARY KEY`) and immutable; `PURGED` is strictly terminal.
+- **I3 (Safe Deletion Gate):** `objects/<blob_key>` may be unlinked **only** when `storage_blobs.state = 'CLEANUP_PENDING'` AND `staging/<staging_dir_id>/` revocation fence returned `0` or `ENOENT` (abort on `ENOTEMPTY`!) AND `fsync` follows unlink before `PURGED`.
+- **I4 (History Separation):** Multiple `document_storage_intents` rows may share a `blob_key` across time (e.g., `UPLOAD`/`COMMITTED` followed by `PURGE`/`DONE`) without contradicting I1–I3.
+- **I5 (Orphan Preservation):** Neither table uses `ON DELETE CASCADE` on `user_id` (`C-26`).
 
 > [!CAUTION]
-> **CRITICAL BLOCKER — `C-25` (OPEN): Publication / Fencing Ordering Is `PENDING ARCHITECTURE DECISION`**
+> **CRITICAL GATE — `C-25` / `P-16` (`BLOCKED BY MISSING EVIDENCE` on Target Linux `ext4`/`xfs`)**
 >
-> The current transition model does **not** prevent the following race between an uploader and the reconciler:
-> 1. Uploader creates a `RESERVED` intent.
-> 2. Reconciler fences the intent from `RESERVED` to `CLEANUP_PENDING`.
-> 3. Reconciler checks the blob path, finds no published blob yet, and marks the intent `DONE`.
-> 4. Uploader publishes the final blob to `blob_key`.
-> 5. Uploader's finalization CAS fails because the intent is already `DONE` (leaving a published blob with no live intent to clean it up).
+> **Required invariant:** A cleanup operation must never reach `PURGED`/`DONE` while an uploader can still publish a blob associated with that intent.
 >
-> **Required invariant:** A cleanup operation must not reach `DONE` while an uploader can still publish a blob associated with that intent.
->
-> **Do not implement this state transition protocol as shown.** Publication/fencing ordering is **`PENDING ARCHITECTURE DECISION`** until a complete design satisfying the required invariant is approved.
+> Stage 2–7 recommended **Option 1**: `mkdirat(staging/<staging_dir_id>)` strictly once **before `Txn R`** (after admission, `P-08`), holding `intent_dir_fd` open; reconciler runs `unlinkat("blob.enc")` → `rmdir(staging/<sid>)` (abort on `ENOTEMPTY`!) **before** unlinking `objects/<blob_key>` and committing `PURGED`/`DONE`. On Linux `ext4`/`xfs`, `S_DEAD`/`IS_DEADDIR` is intended to fail any resumed `openat(O_CREAT)` with `ENOENT`, and `renameat2(RENAME_NOREPLACE)` (`OD-15`) atomically serializes source removal vs destination publication. **This MUST be empirically verified on the exact target Linux kernel and filesystem** (or replaced by a dedicated single-writer publisher daemon under `OD-15`).
 
-**Legal transitions (only these — *PROPOSED; `CLEANUP_PENDING → DONE` is unsafe for `UPLOAD` intents until `C-25` is resolved*):**
-| Transition | Performed by |
-| :--- | :--- |
-| `RESERVED → COMMITTED` | Owner, **inside the same transaction** that inserts (UPLOAD) / updates (ROTATION) the `documents` row |
-| `RESERVED → CLEANUP_PENDING` (the **fence**) | Owner on known failure, or reconciler on lease expiry |
-| `(creation) → CLEANUP_PENDING` | PURGE intents, created atomically with the event that stops referencing a blob (document deletion, rotation commit) |
-| `CLEANUP_PENDING → DONE` | After the blob is confirmed absent (unlink succeeded or `ENOENT`) and the directory is fsynced *(⚠ **`C-25` BLOCKER:** unsafe for `UPLOAD` intents while an uploader can still publish — `PENDING ARCHITECTURE DECISION`)* |
-| any `→ QUARANTINED` | Reconciler, when it cannot resolve safely |
-
-Both exits from `RESERVED` are `UPDATE … WHERE state = 'RESERVED'`, so at most one can succeed. **That mutual exclusion covers only the database state transition — it does NOT cover filesystem blob publication (`C-25` OPEN BLOCKER; `PENDING ARCHITECTURE DECISION`).**
-
-Exits from `QUARANTINED` (operator workflow) and `DONE` retention are **not specified** by the proposal → `PENDING CLAUDE PROPOSAL` (Section E state machines).
+**Legal transitions (`storage_blobs` / `document_storage_intents`):**
+- `storage_blobs`: `(none) → RESERVED → ACTIVE → CLEANUP_PENDING → PURGED`; `RESERVED → CLEANUP_PENDING → PURGED`; any non-`PURGED` → `QUARANTINED`.
+- `document_storage_intents`: `UPLOAD`/`ROTATION`: `(none) → RESERVED → COMMITTED` or `RESERVED → CLEANUP_PENDING → DONE` (non-terminal → `QUARANTINED`); `PURGE`: `(none) → CLEANUP_PENDING → DONE` (or `QUARANTINED`).
+- **Rotation ordering rule (`C-29`):** Because `uq_storage_blobs_active_doc` is non-deferrable, `Txn Rot-F` **must** update `old_blob` out of `ACTIVE` (`→ CLEANUP_PENDING`) **before** updating `new_blob` into `ACTIVE` (or use one `CASE` `UPDATE`).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> RESERVED : owner reserves (UPLOAD / ROTATION)
-    [*] --> CLEANUP_PENDING : PURGE created with delete / rotation commit
-    RESERVED --> COMMITTED : finalize CAS in same txn as documents write
-    RESERVED --> CLEANUP_PENDING : fence CAS (owner on failure, reconciler on lease expiry)
-    CLEANUP_PENDING --> DONE : blob confirmed absent + dir fsync [C-25 BLOCKER - UNSAFE if uploader can still publish]
-    RESERVED --> QUARANTINED : unresolved
-    COMMITTED --> QUARANTINED : anomaly
-    CLEANUP_PENDING --> QUARANTINED : unresolved
-    QUARANTINED --> [*] : operator decision (exits not specified)
-    DONE --> [*] : retention TTL (rules pending)
+    [*] --> RESERVED : Txn R (after admission + pre-created staging/<sid>/ dir_fd)
+    RESERVED --> ACTIVE : Txn F (renameat2 + dual fsync + quota/owner checks OK)
+    RESERVED --> CLEANUP_PENDING : fence CAS (owner err / expired lease / account del)
+    ACTIVE --> CLEANUP_PENDING : DELETE / user del / rotation (old blob FIRST)
+    CLEANUP_PENDING --> PURGED : staging rmdir 0/ENOENT (ENOTEMPTY aborts!) + unlink object + fsync
+    RESERVED --> QUARANTINED : anomaly / persistent lock_timeout
+    ACTIVE --> QUARANTINED : anomaly (no documents row)
+    CLEANUP_PENDING --> QUARANTINED : unresolved I/O / anomaly
+    PURGED --> [*]
     note right of CLEANUP_PENDING
-        C-25 OPEN BLOCKER (PENDING ARCHITECTURE DECISION):
-        Cleanup MUST NOT reach DONE while an uploader
-        can still publish a blob for this intent.
+        C-25 / P-16 EMPIRICAL GATE:
+        Requires verified Linux ext4/xfs S_DEAD +
+        renameat2(RENAME_NOREPLACE) test before implementation.
     end note
 ```
-*Editorial rendering of the transitions in §6.2; the proposal's own Section E diagram was not supplied. Do not treat `CLEANUP_PENDING → DONE` as safe for `UPLOAD` intents until `C-25` is resolved.*
 
-### 6.3 Upload protocol *(PROPOSED — NOT implementation-ready; blocked by `C-25`)*
+### 6.3 Reconciled Upload Protocol (`v4.0` — **Gated on `C-25`/`P-16` & `OD-10`/`OD-15`/`OD-20`**)
+1. **Admission (`P-08`, `P-19`, `C-28`):** JWT auth; Redis fail-closed rate limit; require `Idempotency-Key` (UUID); check `Content-Length` cap; acquire local `asyncio.Semaphore` (**released ONLY in event-loop `done_callback` on `exec_future`** — never inside a worker thread!); acquire global Redis Lua slot token (**before `mkdirat`**; fails closed `503` if Redis down when `RATE_LIMIT_BACKEND='redis'`). Start renewal task (`multipart_read_timeout < slot_ttl <= RESERVED lease_expires_at`); renewal failure sets cooperative `abort_event` (cannot interrupt a blocked syscall).
+2. **Pre-allocate staging capability (`P-16`):** Generate fresh `intent_id`, `document_id`, `staging_dir_id`, `blob_key`. Call `mkdirat(staging_root_fd, staging_dir_id, 0700)` **strictly once ever**; open `intent_dir_fd = openat(..., O_RDONLY|O_DIRECTORY|O_NOFOLLOW)`; `fsync(staging_root_fd)`. *(Must precede `Txn R`; post-`Txn R` `mkdirat` breaks `C-25`!)*
+3. **Reserve (`Txn R` — short, commits before body read):** `SELECT id FROM users WHERE id=:uid AND is_active=true FOR SHARE` (`P-21`; blocks against account deletion's `FOR UPDATE` and bare `UPDATE`!) → per-user advisory xact lock → `INSERT storage_blobs(RESERVED)` + `INSERT document_storage_intents(UPLOAD, RESERVED)` `ON CONFLICT (user_id, idempotency_key) DO NOTHING`. On conflict or inactive user: close `intent_dir_fd`, `rmdir(staging/<sid>)`, return replay/`409`/`422`/`410`/`401`.
+4. **Stream, validate, hash & encrypt (`to_thread`):** Bounded `MultipartParser` (`complaint_id` only, §9), magic-byte checks, `document_crypto.encrypt_document_bytes()` (**Unit 2A-1**, one-shot AES-256-GCM, Phase 1 AAD, ~31–32 MiB peak per active upload). Check `abort_event` cooperatively between steps.
+5. **Stage & publish (`§5.3`, `P-09`, `P-13`, `OD-15`):** `openat(intent_dir_fd, "blob.enc", O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW, 0600)` → write → `fsync(blob_fd)` (discard on `EIO`/`ENOSPC`; never retry) → `close(blob_fd)` → `fsync(intent_dir_fd)` → `renameat2(intent_dir_fd, "blob.enc", shard_dir_fd, leaf_name, RENAME_NOREPLACE)` → `fsync(shard_dir_fd)` + `fsync(intent_dir_fd)`. If `openat`/`renameat2` returns `ENOENT` (revoked by reconciler) → abort cleanly to self-cleanup.
+6. **Finalize (`Txn F` — short, strict §7.1 lock order):**
+   - Level 1: `SELECT id FROM users WHERE id=:uid AND is_active=true FOR SHARE` (`P-21`).
+   - Level 2: per-user quota advisory xact lock; recheck authoritative 50-doc / 100 MiB quota.
+   - Level 3 (if `complaint_id IS NOT NULL`, `P-24`): `SELECT id FROM complaints WHERE id=:cid AND user_id=:uid FOR SHARE` (0 rows → roll back, `404`, clean up `RESERVED` blob!).
+   - Level 5: `UPDATE storage_blobs SET state='ACTIVE' WHERE blob_key=:k AND state='RESERVED'` (rowcount must be 1).
+   - Level 6: `UPDATE document_storage_intents SET state='COMMITTED', request_fingerprint=:fp WHERE id=:id AND state='RESERVED'` (rowcount must be 1).
+   - `INSERT INTO documents (processing_status='uploaded', processing_attempts=0, ...)`; `COMMIT`.
+7. **Post-commit staging cleanup & enqueue:** *(if `linkat` fallback used, unlink `blob.enc`)*; close `intent_dir_fd`; `rmdir(staging/<sid>)` (ignore `ENOENT`); `fsync(staging_root_fd)`. Call Phase 1 `mark_document_queued` (missed enqueue healed by `U-11` periodic scan for stale `uploaded` rows). Thread `finally` closes `intent_dir_fd`; event-loop `done_callback` releases `local_sem` and schedules atomic Redis `ZREM token` (`P-19`). Return `201`.
 
-> [!CAUTION]
-> **DO NOT IMPLEMENT THIS PROTOCOL AS WRITTEN — `C-25` (OPEN, CRITICAL BLOCKER)**
->
-> Step 5 publishes the final blob **before** step 6's final database CAS transaction. This allows the race:
-> - Uploader creates `RESERVED` intent.
-> - Reconciler fences it to `CLEANUP_PENDING`.
-> - Reconciler finds no published blob and marks `DONE`.
-> - Uploader publishes the blob.
-> - Uploader's finalization fails because the intent is already `DONE`.
->
-> **Required invariant:** A cleanup operation must not reach `DONE` while an uploader can still publish a blob associated with that intent.
->
-> The publication/fencing ordering between steps 5 and 6 (and reconciler cleanup) is **`PENDING ARCHITECTURE DECISION`**. This section documents the submitted proposal only and is **not** a safe implementation-ready protocol.
-
-1. **Admission.** JWT auth; Redis rate limit (existing, fail-closed); require `Idempotency-Key` (UUID); reject early on `Content-Length` over the request cap; acquire an in-process upload-concurrency semaphore (bounds memory; value from benchmarks, **not guessed** — `C-28`).
-2. **Reserve (short txn R).** `INSERT` the UPLOAD intent with a fresh `document_id` and `blob_key`, `ON CONFLICT (user_id, idempotency_key) DO NOTHING`. Inserted → continue; otherwise the existing row decides the response (§6.7). R also does a fast, **non-authoritative** check of document count and in-flight uploads per user. Commit R **before** reading the body. No blob exists yet.
-3. **Stream & validate.** Incremental multipart parse into a bounded buffer; incremental SHA-256; byte/part/header/field limits (§9). Magic-byte checks only (`%PDF-`, PNG signature, JPEG SOI, ZIP signature for DOCX); no complex format parsing in the API process.
-4. **Encrypt.** One-shot AES-256-GCM, fresh random 96-bit nonce, AAD from the **Phase 1 builders** (§3.2). The proposal suggests also binding "purpose" and a format version into the AAD **[V-OK — verified repository fact]**: Phase 1's `build_document_file_aad` already carries purpose (`doc-blob`) and format (`v1`) in its prefix (`backend/app/models/document.py`), so **no AAD change is proposed** (compatibility check, nothing to change).
-5. **Write blob *(⚠ `C-25` BLOCKER — publication/fencing ordering `PENDING ARCHITECTURE DECISION`)*.** Create `tmp/<intent_id>` with `O_EXCL`, mode 0600; write; `fsync`. Publish with `link(tmp, final_key)` (fails `EEXIST`, never overwrites); unlink temp name; fsync directories. `os.replace()` is never used. *(Because this publishes before txn F, the reconciler can fence `RESERVED → CLEANUP_PENDING → DONE` before publication occurs.)*
-6. **Finalize (txn F), in this order *(⚠ `C-25` BLOCKER — fails if intent already transitioned to `DONE`)*:** acquire the per-user advisory **transaction** lock (quota); recheck authoritative count and byte quota; `UPDATE intent SET state='COMMITTED', request_fingerprint=… WHERE id=? AND state='RESERVED'` (rowcount must be 1, else roll back); `INSERT` the `Document` row (`processing_status='uploaded'`, `processing_attempts=0`); `COMMIT`. The intent CAS must be F's **first write** so its row lock covers the rest of the transaction.
-7. **Enqueue.** Call the existing `mark_document_queued` after commit. **[V-OK — verified repository fact, negative]:** `recover_stale_jobs` (`backend/app/services/document_worker.py`) only reconciles stale `queued` and `processing` rows; a document left `uploaded` after a crash between commit and enqueue is **not** recovered by Phase 1 code. A periodic scan for old `uploaded` documents is therefore **required** in Phase 2 (new service code; Phase 1 untouched) — tracked as `U-11` (§19).
-8. **Respond** `201` with metadata; a replay returns the same representation.
-
-**Known failure at steps 3–6** (validation error, disconnect, size exceeded, encryption error): owner attempts the fence CAS, removes `tmp/<intent_id>` and the final blob, marks `DONE`; if the CAS affects 0 rows, someone else decided — re-read and act on the actual state. **⚠ `C-25` BLOCKER (`PENDING ARCHITECTURE DECISION`):** this does not prevent a delayed uploader from publishing after another actor transitions the intent to `DONE` (§19.1).
+**Known failure at steps 3–6:** owner runs `RESERVED → CLEANUP_PENDING` CAS, executes the exact `unlink` → `rmdir` (`0`/`ENOENT`) → `unlink(objects/K)` → `fsync` sequence, marks `PURGED`/`DONE`.
 
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant A as FastAPI
+    participant A as FastAPI (Event Loop)
+    participant T as Upload Thread
     participant P as PostgreSQL
-    participant F as Blob store
-    participant S as Sweeper
+    participant F as Linux FS (staging/ + objects/)
+    participant S as Sweeper Leader
     C->>A: POST /documents/upload + Idempotency-Key
-    A->>P: R: INSERT intent RESERVED ON CONFLICT DO NOTHING
-    P-->>A: reserved (commit before body is read)
-    A->>A: stream, hash, validate, encrypt
-    Note over A,S: C-25 BLOCKER (OPEN) - PENDING ARCHITECTURE DECISION: Sweeper can fence RESERVED -> CLEANUP_PENDING -> DONE (seeing no blob) BEFORE FastAPI publishes below! Required invariant: cleanup must not reach DONE while uploader can still publish.
-    A->>F: [UNSAFE ORDER - C-25] write tmp, fsync, link to blob_key
-    A->>P: F: CAS RESERVED to COMMITTED + INSERT documents + COMMIT (fails if already DONE)
-    alt commit acknowledged
-        P-->>A: ok
-        A->>P: mark_document_queued
-        A-->>C: 201
-    else response lost or connection dropped
-        A-->>C: 503 + Retry-After
-        A->>P: fresh session: read intent, else fence CAS
-    end
-    S->>P: expired RESERVED to CLEANUP_PENDING (SKIP LOCKED)
-    S->>F: [C-25 UNSAFE] delete only CLEANUP_PENDING blobs, then DONE
+    A->>A: local_sem.acquire() + Redis Lua slot (token)
+    A->>T: run_in_executor (abort_event, token)
+    T->>F: mkdirat(staging/<sid>) ONCE + openat(dir_fd) + fsync
+    T->>P: Txn R: users FOR SHARE + adv.lock + RESERVED rows (ON CONFLICT)
+    T->>F: stream/encrypt -> blob.enc + fsync -> renameat2(RENAME_NOREPLACE) + dual fsync
+    Note over T,S: C-25 / P-16 Gate: Sweeper must get rmdir 0/ENOENT (ENOTEMPTY aborts!) BEFORE unlink(objects/K) & PURGED.
+    T->>P: Txn F: users FOR SHARE -> quota -> complaints FOR SHARE -> ACTIVE/COMMITTED -> INSERT documents
+    T->>F: rmdir(staging/<sid>) + fsync
+    T->>P: mark_document_queued
+    T-->>A: thread exits (dir_fd closed) -> done_callback releases local_sem & Redis ZREM
+    A-->>C: 201 DocumentOut
+    S->>P: SKIP LOCKED expired RESERVED -> CLEANUP_PENDING
+    S->>F: unlink("blob.enc") -> rmdir (0/ENOENT) -> unlink(objects/K) -> fsync
+    S->>P: PURGED / DONE
 ```
 
 ### 6.4 Multipart limits
 See §9 (proposal §C.3.1 values integrated there).
 
-### 6.5 Resolving ambiguous commits (`C-21`, `C-22`; **`C-25` OPEN BLOCKER**)
+### 6.5 Resolving ambiguous commits (`C-21`, `C-22`, `C-25`, `P-18`)
+When the response to `COMMIT` is lost or the connection drops during `Txn F`:
+1. **Do not touch the blob.** An unknown outcome is **never** a rollback.
+2. Fresh session; read `storage_blobs` by `blob_key`: `ACTIVE` → upload succeeded (return success/replay); `CLEANUP_PENDING`/`PURGED` → fenced, cannot commit (return failure); `RESERVED` → continue.
+3. Attempt fence CAS `UPDATE storage_blobs SET state='CLEANUP_PENDING' WHERE blob_key=:k AND state='RESERVED'` (plus intent) with short `lock_timeout`. A ghost txn holding the lock makes it wait: if ghost committed, `rowcount == 0` (re-read `ACTIVE`); if rolled back, `rowcount == 1` → proceed with the §7.2 `rmdir` revocation fence **before** unlinking `objects/K` and marking `PURGED`/`DONE` (`C-25`). `lock_timeout` → **unknown**: keep `RESERVED`, retain blob, return `503 + Retry-After`.
+4. Persistent unknown beyond operator threshold (hours, not seconds) → `QUARANTINED` + alert.
 
-> [!CAUTION]
-> **`C-25` BLOCKER (OPEN) — `PENDING ARCHITECTURE DECISION`:** The fence CAS below serializes only the **database** outcome (finalizing transaction vs reconciler). It does **not** prevent an uploader that was paused before §6.3 step 5 from publishing the final blob **after** the reconciler moves `RESERVED → CLEANUP_PENDING → DONE`.
->
-> **Required invariant:** A cleanup operation must not reach `DONE` while an uploader can still publish a blob associated with that intent.
->
-> Do **not** treat "rowcount 1 + commit" as proof that cleanup can safely reach `DONE` for an `UPLOAD` intent until publication/fencing ordering is resolved and approved.
+**Ghost-transaction bounds (`P-02`, still open):** configure `idle_in_transaction_session_timeout`, `statement_timeout`, `lock_timeout`, `tcp_user_timeout`, and pool bounds in `backend/app/db/session.py` (currently unconfigured — verified repo fact).
 
-When the response to `COMMIT` is lost or the connection drops during it:
-1. **Do not touch the blob.**
-2. New connection; read the intent row by id: `COMMITTED` → upload succeeded (return success/replay); `CLEANUP_PENDING`/`DONE` → fenced, it cannot commit (return failure); `RESERVED` → continue.
-3. Attempt the fence `UPDATE … SET state='CLEANUP_PENDING' WHERE id=? AND state='RESERVED'` with a short `lock_timeout`. A ghost transaction still holding the row lock makes this statement wait: if the ghost **committed**, the `WHERE` re-evaluates false (rowcount 0 → re-read shows `COMMITTED`); if it **rolled back**, the fence succeeds. Rowcount 1 + commit ⇒ the finalizing **DB transaction** can never commit; *however*, safe blob deletion and transition to `DONE` remain **blocked by `C-25` (`PENDING ARCHITECTURE DECISION`)** whenever an uploader might still publish a blob for that intent. `lock_timeout` fired ⇒ **unknown**: leave `RESERVED`, retain the blob, return an error; the reconciler retries.
-4. Persistent unknown (blocked beyond a configured window — proposed: **hours, not seconds**) ⇒ `QUARANTINED` + alert; an operator decides.
-
-**Ghost-transaction bounds (proposed):** `idle_in_transaction_session_timeout` (tens of seconds) for the application role/session; TCP keepalive and `tcp_user_timeout` on both sides; `SET LOCAL` for per-transaction settings (safe with transaction-mode PgBouncer). **Durability:** keep `synchronous_commit = on` for finalize; with asynchronous replication a failover can lose acknowledged commits — the design degrades safely (the blob becomes an orphan with an unresolved/missing intent → quarantined, never deleted).
+**Durability & HA reality (`P-18`, `OD-22`):**
+- `synchronous_commit = on` **with empty `synchronous_standby_names`** waits only for **local primary WAL flush** — it does **NOT** guarantee synchronous replication!
+- True sync HA requires non-empty `synchronous_standby_names` + `synchronous_commit = remote_apply` (never include non-applying receivers like `pg_receivewal`).
+- Local POSIX storage (`storage_backend='local'`) is strictly **single-host**; PostgreSQL replication does **not** replicate local disk. Initial release target (**PROPOSED, `OD-22`**): **Model 1 — Single-node production** with coordinated DB+FS backups (`P-10`). Async failover loss and object-storage HA are explicitly deferred.
 
 ```mermaid
 flowchart TD
     A["COMMIT response lost or connection dropped"] --> B["Do not touch blob"]
-    B --> C["Fresh connection: read intent by id"]
-    C -->|COMMITTED| D["Success / replay"]
-    C -->|"CLEANUP_PENDING or DONE"| E["Failure: already fenced"]
+    B --> C["Fresh session: read storage_blobs by blob_key"]
+    C -->|ACTIVE| D["Success / replay"]
+    C -->|"CLEANUP_PENDING or PURGED"| E["Failure: already fenced"]
     C -->|RESERVED| F["Fence CAS with short lock_timeout"]
-    F -->|"rowcount 1 and committed"| G["DB txn fenced; C-25 BLOCKER: safe delete/DONE is PENDING ARCHITECTURE DECISION while uploader can still publish"]
+    F -->|"rowcount 1 and committed"| G["Run staging rmdir fence (0/ENOENT; ENOTEMPTY aborts!) -> unlink objects/K -> fsync -> PURGED/DONE"]
     F -->|"rowcount 0"| C
-    F -->|"lock_timeout"| H["Unknown: keep RESERVED, keep blob, error"]
-    H -->|"blocked for hours"| I["QUARANTINED + alert"]
+    F -->|"lock_timeout"| H["Unknown: keep RESERVED, keep blob, 503"]
+    H -->|"blocked past threshold"| I["QUARANTINED + alert"]
 ```
 
-**Case table (proposal §C.4.3; full matrix is Section F — `PENDING CLAUDE PROPOSAL`):**
+**Case table (full external Section F matrix — `SOURCE NOT AVAILABLE`, §20):**
 | Case | Resolution |
 | :--- | :--- |
-| Commit succeeded, response lost | Intent read shows `COMMITTED`; retry with same key gets the original result |
-| Commit failed | DB fence succeeds; cleanup/DONE subject to **`C-25` BLOCKER (`PENDING ARCHITECTURE DECISION`)** if uploader can still publish |
+| Commit succeeded, response lost | `storage_blobs = ACTIVE`; retry with same key replays `200 OK` (`410` if deleted since) |
+| Commit failed | Fence succeeds; `staging/` `rmdir` fence then `unlink(objects/K)` + `fsync` → `PURGED`/`DONE` |
 | Connection lost during commit | Procedure above |
-| Transaction still in progress | Fence waits or times out: unknown, keep blob |
-| Status undeterminable | Quarantine; never delete |
-| Intent exists, document absent | `RESERVED`: fence-able (subject to `C-25`). `COMMITTED` with no document: anomaly → quarantine (should be impossible: they commit atomically) |
-| Document exists, intent missing | Normal after idempotency TTL (purged intents). Verify blob exists; otherwise alert (never auto-delete the row) |
-| Blob exists, no intent row at all | Cannot be produced by application logic; implies DB restore/operator error → quarantine, never delete |
-| Crash at any upload step | Only fence-confirmed automatic deletions — **and `C-25` must be resolved before upload cleanup can be considered safe (`PENDING ARCHITECTURE DECISION`)** |
+| Transaction still in progress | Fence waits or `lock_timeout`: unknown, keep blob |
+| Status undeterminable | `QUARANTINED`; never delete |
+| `storage_blobs = ACTIVE`, `documents` absent | Anomaly → `QUARANTINED`, never auto-delete |
+| `documents` exists, `UPLOAD` intent missing | Normal after idempotency TTL (`C-26`); physical blob tracked by `storage_blobs` |
+| Blob in `objects/`, no `storage_blobs` row | DB restore/skew/operator error (`P-10`) → `QUARANTINED`, never delete |
+| Empty `staging/<sid>/`, no `storage_blobs` row | Sweeper `rmdir` (`0` only if empty; non-empty → `QUARANTINED`; `C-25`/`P-16`) |
 
 ### 6.6 `C-21` — assessment of `txid_status` / `pg_xact_status`
 1. **Versions.** `txid_current()`/`txid_status(bigint)` exist from PostgreSQL 10 (legacy interface); `xid8`, `pg_current_xact_id()` and `pg_xact_status(xid8)` arrive in PostgreSQL 13. *Basis: Claude's recollection, corroborated by a web search summary of the PostgreSQL documentation during this integration — not a primary read of the release notes. **[V]** confirm against the official docs for the deployed major version; the project's PostgreSQL version/replication topology is **not recorded in the repository documents inspected** (`U-08`).*
@@ -436,8 +437,13 @@ flowchart TD
 - **Retention:** replay intent rows kept for a configured TTL (proposed 24 h–7 d), then deleted once `COMMITTED`/`DONE` (the unique-index entry disappears with them). Interaction with deletion and PURGE rows → `C-26` OPEN.
 - **Quota:** at most a small number of in-flight uploads per user (proposed: 2); authoritative count/byte quota rechecked in F under the advisory lock.
 
-### 6.8 Key rotation (copy-on-write) — summary only
-Proposal §A.6/§C.6: candidate blob + `ROTATION` intent; the commit is **one CAS transaction on the document row** that switches **both** payloads (`storage_key`/`file_encryption_nonce` and `extracted_text_encrypted`/`text_encryption_nonce`) **and** the shared `encryption_key_version` together; the database is the progress record; the old blob gets a PURGE intent at commit. The text envelope must be re-encrypted because the text AAD includes `key_version` (§4). Step-level detail (verification, behaviour when `processing_status='processing'`, retries) was **not supplied** → `PENDING CLAUDE PROPOSAL`; the v2.x guard `AND processing_status <> 'processing'` is kept as a **proposed** condition pending that text.
+### 6.8 Key rotation (copy-on-write — reconciled `v4.0`, `P-07`, `P-12`, `C-29`)
+1. Reserve `staging/<new_sid>/` + `storage_blobs(new_key, RESERVED)` + `document_storage_intents(ROTATION, RESERVED)`. Abort early if `documents.processing_status == 'processing'` or `encryption_key_version == target_version`.
+2. Decrypt `old_blob` and `extracted_text_encrypted` (if present) using `document_crypto` (Unit 2A-1) with `old_ver`; re-encrypt **both** with fresh 12-byte nonces under `target_ver` using Phase 1 AAD builders.
+3. Stage `blob.enc` → `fsync` → `renameat2(RENAME_NOREPLACE)` → dual `fsync` (§5.3).
+4. **Atomic switch (`Txn Rot-F`, strict §7.1 lock order):** `users (FOR SHARE)` → `documents (FOR UPDATE)` → `storage_blobs (old_key, new_key ORDER BY blob_key FOR UPDATE)` → intents. Assert `processing_status <> 'processing' AND encryption_key_version = :old_ver AND storage_key = :old_key`. Deactivate **`old_key → CLEANUP_PENDING` BEFORE activating `new_key → ACTIVE`** (`uq_storage_blobs_active_doc`!). Insert `PURGE` intent for `old_key`, mark `ROTATION → COMMITTED`, and switch all 5 `documents` columns atomically (`storage_key`, `file_encryption_nonce`, `extracted_text_encrypted`, `text_encryption_nonce`, `encryption_key_version`).
+5. **Worker race protection (`P-07`, `P-20`, `P-22`):** Phase 2 worker uses `UPDATE ... RETURNING` → frozen `ClaimedDocumentJob`, encrypts text strictly with `snap.encryption_key_version`, and passes `expected_attempt=snap.expected_attempt` to unchanged `complete_document_job()`. Optional Phase 1 `expected_key_version` DB backstop is **`OD-21`**.
+6. **Backup key archival (`P-12`):** never drop `old_ver` from `DOCUMENT_LEGACY_ENCRYPTION_KEYS` while live `documents` rows or `ACTIVE`/`RESERVED` blobs use it; archive old keys separately for encrypted backups.
 
 ### 6.S Superseded design (v2.x) — retained for traceability only; **do not implement**
 > Superseded by §6.1–§6.8. Defects: duplicated truth in a filesystem journal, reliance on `txid_status` (`C-21`), a durable write between `BEGIN` and `COMMIT`, per-document journal collisions under concurrent same-key attempts (`C-23`), deletion authorized by grace windows (`C-22`).
@@ -490,40 +496,44 @@ Resolution order, applied by the request handler (bounded retries) and later by 
 
 ---
 
-## 7. Concurrency Coordination & Orphan Reconciliation (`C-04`, `C-13`, `C-28`)
+## 7. Concurrency Coordination, Admission Control & Orphan Reconciliation (`C-04`, `C-13`, `C-25`, `C-28`, `C-30`, `P-06`, `P-14`, `P-16`–`P-24`)
 
-> **PROPOSED (Claude proposal §C.6).** The stripe-lock design is **removed**; nothing in the filesystem needs mutual exclusion once keys are unique (§6.2 I2) and publication is `link()`/`O_EXCL`. Because **no lock file exists, the lock-file unlink race of `C-13` cannot occur**; the old `C-13` requirement ("never unlink a potentially active lock file") becomes vacuous rather than satisfied by retention. The 3-process contention test is replaced by a PostgreSQL multi-session test (§15.2.4; blocked until `OD-10`/`C-25` are approved).
+> **PROPOSED `v4.0` (Stages 1–7 reconciled).** Stripe locks and filesystem JSON journals remain **removed** (§7.S).
 
-### 7.1 Coordination mechanism per operation
+### 7.1 Coordination mechanism, global lock order & two-layer admission
 | Operation | Mechanism |
 | :--- | :--- |
-| Upload | Unique index + intent CAS; per-user advisory **transaction** lock during F; `O_EXCL`/`link()` on the filesystem |
-| Download | Ownership-predicated row read; open blob; **no lock**. Linux unlink-while-open keeps an already-open read valid; a delete before open yields `ENOENT` → `404` (`C-30` OPEN) |
-| Processing | Existing `claim_document_job` (status + attempt fencing); result applied only via fenced `complete_document_job` |
-| Deletion | One transaction: `SELECT … FOR UPDATE` the document row, delete it, insert PURGE intent |
-| Orphan cleanup | `FOR UPDATE SKIP LOCKED` on intents; fence by CAS; delete only `CLEANUP_PENDING` blobs |
-| Rotation | Candidate blob + ROTATION intent; commit via CAS on the document row |
+| Upload (`Txn R` / `Txn F`) | Two-layer admission (local `asyncio.Semaphore` + Redis Lua slot token, `OD-20`) → `users FOR SHARE` (`P-21`) → per-user adv. lock → `complaints WHERE id=:cid AND user_id=:uid FOR SHARE` (`P-24`) → `storage_blobs`/`intents` CAS → `INSERT documents` |
+| Download (`C-30`, `P-17`, `OD-17`) | **Option A (Best-effort auth, recommended):** confirm `documents` + `storage_blobs.state='ACTIVE'` → `openat(O_RDONLY\|O_NOFOLLOW)` → `fstat` (`S_ISREG`, ≤ 15 MiB + 16 B) → read → `close` → decrypt. `ENOENT` → **`404`**. Already-open FD stays readable after `unlink` (POSIX — `unlink` does **not** revoke open FDs!). *No `storage_blob_readers` table in default.* |
+| Processing (`OD-18`, `P-20`, `P-22`, `P-23`) | Phase 2 `DocumentWorkerProtocol` worker: atomic `UPDATE ... RETURNING` → frozen `ClaimedDocumentJob`; zero intermediate `UPDATE documents`; single fenced `complete_document_job(expected_attempt)` / `mark_document_failed(expected_attempt)`; **per-document `SKIP LOCKED` recovery** (never calls multi-row `recover_stale_jobs()` in prod) |
+| Deletion (`C-19`) | Single txn: `documents FOR UPDATE` → `storage_blobs ACTIVE→CLEANUP_PENDING` → `DELETE documents` → `PURGE` intent |
+| Account Deletion (`C-26`, `P-21`, `P-23`) | 3-phase per-doc protocol (§8): `users FOR UPDATE` + `is_active=false, token_version+=1` → 1-doc txns → `users FOR UPDATE` + `NOT EXISTS` + `DELETE users` |
+| Key Rotation (`P-07`) | `users FOR SHARE` → `documents FOR UPDATE` → `storage_blobs (old, new ORDER BY blob_key)` → `old` deactivated before `new` activated |
+| Orphan / Purge Sweeper (`P-06`, `OD-18`) | Single leader via PG advisory session lock; `SKIP LOCKED` + `clock_timestamp()`; `C-25` `rmdir` fence before `unlink(objects/K)` |
 
-- **No lock is held between blob write and outcome resolution;** the `RESERVED` row is the durable record of the unresolved outcome; only the same key is blocked.
-- **Readers vs deletion:** a reader authorized at request start may finish streaming a blob deleted mid-read (documented behaviour). *Caveat (`C-30`):* Phase 1's whole-blob AES-GCM decrypt reads the entire ciphertext before releasing plaintext; whether the API streams from a file descriptor or from memory is not specified.
-- **Dead processes:** PostgreSQL releases row and advisory-transaction locks when the session ends; no lock files leak.
-- **Global lock order:** per-user quota advisory lock → document row → intent row. Upload finalize: quota lock then intent row (no document row yet); deletion: document row then new intent; rotation commit: document row then candidate intent; the sweeper touches intent rows only. PostgreSQL's deadlock detector remains a backstop.
-- **Scope limit:** `link()` no-clobber and unlink semantics are relied on for a **local POSIX filesystem on a single host**. NFS/network filesystems are unsupported without separate evaluation; multi-host storage is a future object-store `storage_backend` (Phase 1 CHECK currently allows only `local`).
-- **Concurrency / memory (`C-28` OPEN):** the upload semaphore and per-user in-flight cap bound memory, but no number is set (§13, §19).
+- **Corrected Global Lock Order (distinguishing existing-row locks from new-tuple `INSERT`s):**
+  1. `users` (`FOR UPDATE` on Del Phase 1/3; `FOR SHARE` on `Txn R`/`Txn F`/`Txn Rot-F` — conflicts with `FOR NO KEY UPDATE` from plain `UPDATE`s, `P-21`!)
+  2. per-user advisory xact lock (`Txn R`/`Txn F` only)
+  3. `complaints` (`WHERE id=:cid AND user_id=:uid FOR SHARE`, when non-null, `P-24`)
+  4. *existing* `documents` (**max 1 row `FOR UPDATE`** per Phase 2 txn)
+  5. `storage_blobs` (`ORDER BY blob_key ASC FOR UPDATE`)
+  6. `document_storage_intents` (`ORDER BY id ASC FOR UPDATE`)
+  *(Brand-new unique-tuple `INSERT INTO documents` at end of `Txn F` locks zero existing `documents` rows.)*
+- **Pre-existing Phase 1 `P-23` note:** `delete_complaint()` (`complaints.py:244-254`, lacking `passive_deletes=True`) updates multiple `documents` rows unordered; `recover_stale_jobs()` updates multiple rows `ORDER BY created_at ASC` (nondeterministic ties). Phase 2 avoids this structurally by **not** calling `recover_stale_jobs()` in production (`OD-18`), plus optional `40P01` retry on `delete_complaint()`.
+- **Two-layer admission control (`C-28`, `P-19`, `OD-20`):**
+  - *Layer 1 (per-worker RAM valve):* `asyncio.Semaphore` acquired by the coroutine and **released ONLY on the event loop via `exec_future.add_done_callback`** after the thread actually returns (**never** inside a `to_thread()` worker thread — `asyncio` primitives are not thread-safe!).
+  - *Layer 2 (cluster-wide):* atomic Redis Lua `ZSET` acquire (`ZREMRANGEBYSCORE`/`ZCARD`/`ZADD` with UUID token) + periodic renew + atomic `ZREM token` release (fails closed `503` when `RATE_LIMIT_BACKEND='redis'` is unavailable). `multipart_read_timeout < slot_ttl <= RESERVED lease_expires_at` (`[UNVERIFIED]` hypotheses until `OD-02` benchmark).
+  - **Cancellation rule:** cancelling `asyncio.to_thread()` does **not** stop the underlying OS thread, and `abort_event` cannot interrupt a blocked syscall (`write`/`fsync`/`renameat2`). Correctness rests on `C-25` — **never** on lease expiry or abort flags.
+- **Single-host scope limit (`P-18`, `OD-22`):** local POSIX storage only (no NFS/`9p`/`virtiofs`/multi-host failover).
 
-### 7.2 Orphan sweeper (proposal-defined behaviour only — **blocked by `C-25`**)
-
-> [!CAUTION]
-> **CRITICAL BLOCKER — `C-25` (OPEN): Publication / Fencing Ordering Is `PENDING ARCHITECTURE DECISION`**
->
-> Under the current proposal, the sweeper can fence an expired `RESERVED` intent to `CLEANUP_PENDING`, inspect `objects/`, find no published blob (because the uploader has not reached §6.3 step 5 yet), and transition the intent to `DONE` — after which the delayed uploader publishes the blob and fails finalization because the intent is already `DONE`.
->
-> **Required invariant:** A cleanup operation must not reach `DONE` while an uploader can still publish a blob associated with that intent.
->
-> Do **not** implement sweeper deletion / `DONE` transitions for `UPLOAD` intents until the publication/fencing ordering is decided and approved.
-
-- Intents with expired `lease_expires_at` and `RESERVED` → fence attempt (§6.5) → if won, delete blob → `DONE` *(⚠ **`C-25` BLOCKER** — unsafe for `UPLOAD` intents until resolved; **`PENDING ARCHITECTURE DECISION`**)*. Blobs **without any intent row are quarantined, never deleted**. Unresolved after the window → `QUARANTINED`.
-- **Not specified by the proposal (`PENDING ARCHITECTURE DECISION` / `PENDING CLAUDE PROPOSAL`, relevant to `C-25`):** cleanup of stale `tmp/` partial files; scanning `objects/` for blobs whose intent is already `DONE`; sweeper cadence (v2.x `OD-03` retained as a placeholder).
+### 7.2 Orphan & purge sweeper (`v4.0` — **single leader `OD-18`; gated on `C-25`/`P-16`**)
+1. Acquire single-leader PG advisory session lock (`P-06`); use `clock_timestamp()` (not stale txn `now()`).
+2. **`CLEANUP_PENDING` blobs (`FOR UPDATE SKIP LOCKED`):** open `staging/<staging_dir_id>/` (if exists: `unlinkat("blob.enc")` → `close` → `rmdir`; **`ENOTEMPTY` = abort & retry next cycle — do NOT unlink `objects/K` or mark `PURGED`!**) → `fsync(staging_root_fd)` → `unlinkat(shard_dir_fd, leaf_name)` (`0`/`ENOENT`) → `fsync(shard_dir_fd)` → commit `PURGED` (`purged_at=clock_timestamp()`) & `DONE` (delete immediately if `user_id IS NULL`).
+3. **Expired `RESERVED` blobs:** fence `RESERVED → CLEANUP_PENDING` CAS first, then execute step 2.
+4. **DB-less empty `staging/<sid>/` dirs (`P-16`):** after short efficiency floor (e.g. 60 s, *not* correctness), verify no `storage_blobs` row matches `sid`, run `rmdir` (`0` only if empty; non-empty → `QUARANTINED`). Relies on verified Linux `S_DEAD`/`IS_DEADDIR` (`C-25`).
+5. **DB-less `objects/` files (`P-10`):** **always `QUARANTINED`, never auto-deleted**.
+6. **Stale `uploaded` documents (`U-11`) & per-doc stale `processing`/`queued` recovery (`P-23`):** 1 txn/row using `SKIP LOCKED` (never calls Phase 1 multi-row `recover_stale_jobs()`).
+7. **Retention purge (`C-26`):** delete expired terminal `document_storage_intents` first, then `PURGED` `storage_blobs` with zero referencing intents (`ON DELETE RESTRICT`).
 
 ### 7.S Superseded design (v2.x) — retained for traceability only; **do not implement**
 > Superseded by §7.1–§7.2. Everything under 7.S.1–7.S.5 (stripe pool, `flock` modes, journal-first reconcile order) is obsolete. It is kept because its analysis of the lock-file unlink race (7.S.1) explains why the proposal removes lock files entirely.
@@ -563,24 +573,21 @@ POSIX: `fcntl.flock`. Windows (development): `msvcrt.locking(fd, LK_NBLCK/…, 1
 
 ---
 
-## 8. Deletion via Asynchronous Purge Intents (`C-19`, `C-26`, `C-30`)
+## 8. Deletion, Account Deletion & Privacy Retention (`C-19`, `C-26`, `C-29`, `C-30`, `P-04`, `P-21`, `P-23`, `OD-12`, `OD-17`, `OD-19`, `OD-23`)
 
-> **PROPOSED (Claude proposal §C.7).** Supersedes the journal + stripe-lock deletion preserved in §8.S. `C-26` and `C-30` are OPEN.
+> **PROPOSED `v4.0` (Stages 1–7 reconciled).** Supersedes §8.S. `storage_blobs.user_id` and `document_storage_intents.user_id` **MUST** use `ON DELETE SET NULL` — **never `ON DELETE CASCADE`**.
 
-1. `DELETE /api/v1/documents/{document_id}`: authorize by `user_id` predicate; no match → `404` (identical for not-found and not-owned).
-2. **One transaction:** `SELECT … FOR UPDATE`, `DELETE` the document row, `INSERT` a PURGE intent (`CLEANUP_PENDING`) holding its `blob_key`; commit. The document is now invisible and its processing results cannot be written (every fenced Phase 1 update matches 0 rows).
-3. Best-effort inline blob removal; the sweeper guarantees it; intent → `DONE` when the blob is confirmed absent.
-4. **Deletion while processing is allowed** (proposal `D-05` → `OD-12`): the active job is cancelled (§10.7); a late result is discarded because the completion CAS matches zero rows.
-5. Idempotent: repeating `DELETE` returns `404` once the row is gone; the PURGE intent proceeds regardless.
+### 8.1 Single-document deletion
+1. `DELETE /api/v1/documents/{document_id}`: authorize by `user_id` predicate; foreign/missing → identical `404`.
+2. **One transaction (strict §7.1 lock order):** `documents (1 row FOR UPDATE)` → `storage_blobs (ACTIVE→CLEANUP_PENDING)` → `DELETE documents` → insert `PURGE` intent (`CLEANUP_PENDING`). Creator `UPLOAD` intent stays until `idempotency_expires_at` so retries return **`410 Gone`** (`document_deleted`) instead of re-uploading (`C-26`).
+3. Asynchronous purge via sweeper (§7.2); deletion while `processing` allowed if `OD-12` approved (worker's fenced `complete_document_job` gets `rowcount == 0`).
+4. **Reader semantics (`C-30`, `P-17`, `OD-17` — Option A best-effort auth):** auth succeeds only at DB check; a concurrent purge before `openat` yields `ENOENT → 404` (download) or clean exit (worker); an already-open FD continues reading until `close(fd)` (unlinking does **not** revoke an open FD!).
 
-| Failure | Behaviour under the proposal |
-| :--- | :--- |
-| DB delete committed, blob unlink failed | PURGE intent stays `CLEANUP_PENDING`; sweeper retries |
-| Ambiguous commit of the delete transaction | **Safe by construction:** the row delete and PURGE insert are one transaction — either both exist or neither; the client retries `DELETE` (a still-existing row is simply deleted again). No separate resolution step |
-| Active worker | Fenced updates lose; job cancelled; blob removal independent of the worker (**blob read timing vs purge → `C-30`**) |
-| Active download | Reader opened before unlink keeps reading; reader after unlink gets `ENOENT`→`404` (**`C-30`: not yet specified to the required rigor**) |
-| Crash before orphan reconciliation | PURGE intent is durable in PostgreSQL |
-| User deleted via `ON DELETE CASCADE` | Documents vanish without PURGE intents → blobs with no intent → **quarantined, not deleted** per proposal rules; a user-deletion purge path is **not specified** (`C-26`/`C-29`) |
+### 8.2 Three-phase per-document account deletion *(future `DELETE /users/me`, `P-04` — does NOT exist in repo today)*
+1. **Phase 1 (auth revocation & upload fence, `P-21`):** `SELECT id FROM users WHERE id=:uid FOR UPDATE` → `UPDATE users SET is_active=false, token_version=token_version+1 WHERE id=:uid` → `COMMIT`. *(All JWTs invalidated; uploads using `FOR SHARE` + `is_active=true` are strictly fenced.)*
+2. **Phase 2 (per-document txns — max 1 `documents` row per txn, deadlock-free vs `recover_stale_jobs`, `P-23`):** for each doc owned by `:uid`, lock 1 `documents` row → flip `storage_blobs` `ACTIVE→CLEANUP_PENDING` → `DELETE documents` → insert `PURGE` (`user_id=NULL`) & scrub creator intent (`user_id=NULL, idempotency_key=NULL, request_fingerprint=NULL`). For each remaining `RESERVED` blob of `:uid`, single-row txn flips `RESERVED→CLEANUP_PENDING` and nulls all PII fields.
+3. **Phase 3 (user removal):** `SELECT id FROM users WHERE id=:uid FOR UPDATE` → assert `NOT EXISTS` (`documents` for `:uid` or `RESERVED`/`ACTIVE` `storage_blobs` for `:uid`; else loop back to Phase 2) → scrub any remaining terminal/quarantined rows (`user_id=NULL, idempotency_key=NULL, request_fingerprint=NULL`) → SQL `DELETE FROM users WHERE id=:uid` (**cascades 0 `documents` rows!**) → `COMMIT`.
+4. **Crash resumption (`OD-23`):** `is_active=false` alone cannot distinguish admin suspension from interrupted deletion — add an explicit deletion marker before shipping any `DELETE /users/me` route. Optional `BEFORE DELETE` trigger on `documents` (`OD-19`) guards against raw-SQL user/document deletes. Set backlog SLA alert on `user_id IS NULL AND state='CLEANUP_PENDING'`.
 
 ### 8.S Superseded design (v2.x) — retained for traceability only; **do not implement**
 > Superseded by §8. Relied on `.intents/delete-*.json`, `txid_status` and stripe locks.
@@ -639,7 +646,7 @@ Built from approved infrastructure (Docker + Compose). One document per containe
 | No application source/config access | Image contains only parser runner + tesseract + libs; no `backend/` source, no `.env`, no `DOCUMENT_STORAGE_DIR`, no keys, no docker socket, no `.git`; no secrets in container env |
 | No unrelated blobs | Storage volume is mounted only in the backend/worker service, never in the sandbox |
 | No network | `network_mode: none` (loopback only); IPC is a Unix-domain socket on a dedicated `parser-ipc` volume holding nothing else; no DNS, no outbound |
-| Restricted syscalls / capabilities | `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true, seccomp=<project profile>]`. Project seccomp profile derives from Docker's default and additionally denies `ptrace`, `process_vm_*`, `mount`/`umount2`, `unshare`/`setns`, `clone3`, `io_uring_*`, `bpf`, `keyctl`, `perf_event_open`, `userfaultfd`, `kexec_*`, `socket` for non-`AF_UNIX`; `execve` allowed (Tesseract). Profile is tested (§15), not assumed |
+| Restricted syscalls / capabilities | `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true, seccomp=<project profile>]`. Project seccomp profile derives from Docker's default and additionally denies `ptrace`, `process_vm_*`, `mount`/`umount2`, `unshare`/`setns`, `clone3`, `io_uring_*`, `bpf`, `keyctl`, `perf_event_open`, `userfaultfd`, `kexec_*`, `socket` for non-`AF_UNIX`; `execve` allowed (Tesseract). *Note: seccomp inspects syscall numbers and scalar arguments only — it **cannot** reliably inspect executable or file pathname strings; filesystem isolation comes from container mount/rootfs/user boundaries, never seccomp.* Profile is tested (§15), not assumed |
 | Explicit FD allowlist | Supervisor calls `close_range(3, ~0)` except the accepted IPC socket fd (and the stdio fds), sets `O_CLOEXEC` on all else; the Tesseract child is exec'd with only 0/1/2. A test enumerates `/proc/self/fd` |
 | Process / memory limits | `pids_limit` (empirical, §10.5), `mem_limit` = `memswap_limit` (§11), `cpus`, `ulimits: nofile, core=0, fsize, cpu` plus in-process `RLIMIT_CPU/FSIZE/NOFILE/CORE` as defence in depth |
 | Safe cleanup & termination | Supervisor owns the job in its own process group; on timeout/frame violation the **backend closes the socket and the supervisor `SIGKILL`s the group**, then **exits**; Compose `restart: always` yields a pristine container (fresh rootfs/tmpfs) for the next job. Backend also `docker`-independent: no docker socket is ever exposed to the backend; replicas are statically configured (`DOCUMENT_MAX_CONCURRENT_JOBS` replicas, one socket each) |
@@ -764,7 +771,7 @@ All routes under `/api/v1/documents`, `get_current_user`, ownership filters on e
 ### 12.3 Proposed API Amendments *(PROPOSED — pending owner approval)*
 - **Multipart upload fields (`OD-14`, §9):** `document_type` is removed from the allowlist; only `complaint_id` is accepted alongside `file` and the `Idempotency-Key` header.
 - **Idempotency errors (§6.7, `OD-13`):** in-flight `RESERVED` → `409` + `Retry-After`; `COMMITTED` with different fingerprint → `422 idempotency_key_reuse` *(supersedes v2.x `409 idempotency_key_reused`)*; fenced `CLEANUP_PENDING`/`DONE` → `409 idempotency_key_consumed`; `COMMITTED` replay whose document was deleted since → `410` (stable error code).
-- **Upload failure / unknown-outcome handling:** subject to **`C-25` (OPEN BLOCKER — `PENDING ARCHITECTURE DECISION`)** (§6.3, §6.5).
+- **Upload failure / unknown-outcome handling:** subject to **`C-25` / `P-16`** empirical Linux `ext4`/`xfs` proof (`OD-15`, §6.3, §6.5).
 
 ---
 
@@ -778,6 +785,10 @@ All routes under `/api/v1/documents`, `get_current_user`, ownership filters on e
 | `DOCUMENT_MAX_DB_TX_SECONDS` | Proposed PostgreSQL session timeout ceiling (`statement_timeout` / `idle_in_transaction_session_timeout`, §6.5); v2.x `≤ grace/2` coupling is superseded by the fence CAS design (exact defaults pending review) |
 | `DOCUMENT_PARSER_RLIMIT_AS_MB`, `DOCUMENT_PARSER_PIDS_MAX` | **No default** until Linux benchmark (§11.2, §10.5) |
 | `DOCUMENT_OCR_MAX_RASTER_PIXELS` (default `9_000_000`) | §11.3 |
+| `DOCUMENT_IDEMPOTENCY_TTL_SECONDS`, `DOCUMENT_INTENT_AUDIT_TTL_SECONDS` | Configurable retention policies (`OD-16`, `C-26`; **no default approved yet**) |
+| `DOCUMENT_LOCAL_MAX_CONCURRENT_UPLOADS`, `DOCUMENT_GLOBAL_MAX_CONCURRENT_UPLOADS`, `DOCUMENT_USER_MAX_INFLIGHT_UPLOADS`, `DOCUMENT_LOCAL_MAX_CONCURRENT_DOWNLOADS`, `DOCUMENT_GLOBAL_MAX_CONCURRENT_DOWNLOADS` | Two-layer admission control (`C-28`, `P-19`, `OD-20`; **[UNVERIFIED]** hypotheses pending Linux benchmark `OD-02`) |
+| `DOCUMENT_UPLOAD_BODY_TIMEOUT_SECONDS`, `DOCUMENT_UPLOAD_SLOT_TTL_SECONDS`, `DOCUMENT_UPLOAD_RESERVATION_LEASE_SECONDS` | Must satisfy `body_timeout < slot_ttl <= reservation_lease` (`P-19`) |
+| PostgreSQL session timeouts & pool sizing (`statement_timeout`, `idle_in_transaction_session_timeout`, `lock_timeout`, `tcp_user_timeout`, `pool_size`, `max_overflow`) | Still open (`P-02`; `backend/app/db/session.py` currently configures none) |
 
 All reuse existing settings otherwise: `DOCUMENT_STORAGE_DIR`, `DOCUMENT_ENCRYPTION_KEY`, `DOCUMENT_ENCRYPTION_KEY_VERSION`, `DOCUMENT_LEGACY_ENCRYPTION_KEYS`, `DOCUMENT_MAX_*`, `DOCUMENT_OCR_LANGUAGES`.
 
@@ -800,19 +811,19 @@ All reuse existing settings otherwise: `DOCUMENT_STORAGE_DIR`, `DOCUMENT_ENCRYPT
 
 | ID | Threat | Mitigation (Status) |
 | :--- | :--- | :--- |
-| T-01 | Data loss or orphan blob after ambiguous `COMMIT` / "no row ≠ rolled back" | PostgreSQL `document_storage_intents` + CAS state fencing (`RESERVED → COMMITTED` vs `RESERVED → CLEANUP_PENDING`) + never delete on uncertainty (`C-01`, `C-14`, `C-21`, `C-22`, **PROPOSED / `OD-10`**). **⚠ `C-25` OPEN BLOCKER:** does **not** yet prevent uploader publication after cleanup reaches `DONE` (`PENDING ARCHITECTURE DECISION`). |
-| T-02 | Blob clobber / publication TOCTOU / unsupported hard links | Linux startup probe + `os.link` / `O_EXCL` no-clobber, fail closed; unique, never-reused blob keys (`C-02`, `C-15`, I2 — **PROPOSED**, Linux-only; `[UNVERIFIED]` until probed on Linux). |
-| T-03 | Parser RCE reads secrets, source, other users' blobs, network | Container sandbox, no mounts/network/caps, two-stage supervisor (`C-11`, **PROPOSED / `OD-05`**; §10.7 `PENDING CLAUDE PROPOSAL`). |
-| T-04 | Orphan sweep deletes in-use blobs / concurrency races | PostgreSQL row locks + CAS state transitions + `FOR UPDATE SKIP LOCKED` — **no lock files exist** (`C-04`, `C-13`, **PROPOSED / `OD-10`**). **⚠ `C-25` OPEN BLOCKER** (upload publish vs cleanup `DONE`, `PENDING ARCHITECTURE DECISION`); **`C-28` OPEN** (concurrency/memory limits unset). |
+| T-01 | Data loss or orphan blob after ambiguous `COMMIT` / "no row ≠ rolled back" | 2-table `storage_blobs` + `document_storage_intents`, CAS fencing, `staging/<sid>/` capability fence (`C-01`, `C-14`, `C-21`, `C-22`, `C-25`, `P-16`, **PROPOSED / `OD-10`**; **empirical Linux `S_DEAD` + `renameat2` test required**). |
+| T-02 | Blob clobber / publication TOCTOU / unsupported hard links | Linux startup probe + `renameat2(RENAME_NOREPLACE)` preferred (`OD-15`, `P-11`; `linkat` fallback) + pre-created 256 shard dirs + dual `fsync` (`P-09`) + `EIO` discard (`P-13`) (`C-02`, `C-15`, **PROPOSED**, Linux-only; `[UNVERIFIED]`). |
+| T-03 | Parser RCE reads secrets, source, other users' blobs, network | Container sandbox, no mounts/network/caps, two-stage supervisor (`C-11`, `C-24`, **PROPOSED / `OD-05`**; §10.7 `PENDING CLAUDE PROPOSAL`). Seccomp does **not** inspect pathnames. |
+| T-04 | Orphan sweep deletes in-use blobs / concurrency races | PostgreSQL row locks + CAS + `SKIP LOCKED` + `C-25` `rmdir` fence — **no lock files exist** (`C-04`, `C-13`, `P-16`, **PROPOSED / `OD-10`**; **`C-25` empirical gate**, **`C-28` pending benchmark**). |
 | T-05 | `preexec_fn` deadlock; NPROC=0 breaking threads | No `preexec_fn`; `RLIMIT_NPROC=0` withdrawn; measured `pids_limit` (`C-05`, `C-16`, **PROPOSED**; `[UNVERIFIED]` until Linux benchmark). |
 | T-06 | Pipe deadlock / oversized frame / stderr flood | Concurrent drains, pre-allocation length checks, 9 MP `PAGE_PNG` cap (`C-06`, `C-18`, **PROPOSED**). |
 | T-07 | False OOM / unverified limits from Windows data | Linux-only benchmark gate (`C-07`, `C-17`, **PROPOSED / `OD-02`**). |
 | T-08 | Exact-2M-char truncation misflag | Accumulator flag in encrypted JSON envelope (`C-08`, **PROPOSED**; Phase 1 `limitations` contract **APPROVED**). |
 | T-09 | Multipart DoS / unexpected fields | Bounded `MultipartParser`; `complaint_id` only (`document_type` removed) (`C-09`, **PROPOSED / `OD-14`**). |
 | T-10 | Symlink/dir swap | Linux `dir_fd` / `O_NOFOLLOW` chain (`C-10`, **PROPOSED**; Windows native storage superseded). |
-| T-11 | IDOR on upload/download/retry/delete | JWT + `user_id` / `complaint.user_id` filters (**APPROVED** Phase 1 requirement). |
-| T-12 | Blob deleted under reader/worker | Atomic DB delete + `PURGE` intent in one transaction + asynchronous purge + fenced Phase 1 worker updates (`C-19`, **PROPOSED / `OD-10`, `OD-12`**). **⚠ `C-30` OPEN** (blob-read timing vs purge); **`C-26`/`C-29` OPEN** (retention & `ON DELETE CASCADE` user deletion). |
-| T-13 | Duplicate/ghost uploads on retry | Unique `(user_id, idempotency_key)` index + random stored `document_id` + `request_fingerprint` on `document_storage_intents` (`C-14`, `C-23`, **PROPOSED / `OD-10`, `OD-13`**). |
+| T-11 | IDOR on upload/download/retry/delete | JWT + `user_id` filters + atomic `complaints WHERE id=:cid AND user_id=:uid FOR SHARE` in `Txn F` (`P-24`, **PROPOSED**). |
+| T-12 | Blob deleted under reader/worker / account deletion / key rotation | Atomic `DELETE` + `PURGE` intent + Option A best-effort reader (`ENOENT→404`, `C-30`, `P-17`, `OD-17`) + 3-phase per-doc account deletion with `FOR UPDATE`/`FOR SHARE` & PII scrub (`C-26`, `P-21`, `P-23`) + `UPDATE ... RETURNING` frozen `ClaimedDocumentJob` (`P-20`, `P-22`) + rotation guard (`P-07`, `P-12`). |
+| T-13 | Duplicate/ghost uploads on retry | Unique `(user_id, idempotency_key)` index + random stored `document_id` + SHA-256 `request_fingerprint` (`C-14`, `C-23`, **PROPOSED / `OD-10`, `OD-13`**). |
 | T-14 | API drift between docs/router/frontend | Canonical `POST /api/v1/documents/upload` + router test (`C-20`, **PROPOSED / `OD-08`**). |
 
 ### 15.2 Required Tests (Categorized by Approval Status — **No test code written in this task**)
@@ -827,7 +838,7 @@ All reuse existing settings otherwise: `DOCUMENT_STORAGE_DIR`, `DOCUMENT_ENCRYPT
 | Area | Test specification |
 | :--- | :--- |
 | **Phase 1 schema & names (`C-12`)** | `test_phase2_uses_only_existing_document_columns` (introspect `Document` + scan new modules for banned names in §3.1); `test_phase1_documents_schema_and_migrations_unchanged` (no altered column/constraint on `documents`, existing migrations untouched); `test_worker_fence_unchanged_by_phase2` (reuse Phase 1 fence tests) |
-| **Existing encryption & AAD contracts** | Verify reuse of `build_document_file_aad`, `build_document_text_aad`, `AES_GCM_NONCE_BYTES = 12`, and `resolve_document_encryption_keyring()` (§3.2) |
+| **Existing encryption & AAD contracts (Unit 2A-1 — PASSING)** | `backend/tests/test_document_crypto.py` (`19` tests) + `backend/tests/test_document_models_and_config.py` (`11` tests) — `30 passed` verifying `DocumentKeyring`, `build_document_file_aad`, `build_document_text_aad`, `AES_GCM_NONCE_BYTES = 12`, SHA-256 checks, and deterministic `DocumentTextEnvelope` `v=1` |
 | **Format, quota & isolation policy** | `test_rejects_legacy_doc_webp_txt`; `test_pdf_over_50_pages_rejected`; `test_quota_100mib_and_50_docs`; `test_private_docs_never_indexed_in_chromadb`; `test_ownership_404_for_foreign_documents` |
 | **Offline baselines** | Full offline `pytest` (`338+` existing + approved new); `GET /api/v1/health`; frontend checks only when Phase 3 lands |
 
@@ -849,15 +860,16 @@ All reuse existing settings otherwise: `DOCUMENT_STORAGE_DIR`, `DOCUMENT_ENCRYPT
 #### 15.2.3 Tests for Unresolved Findings *(specification placeholders only — NOT runnable/finalizable until resolved)*
 | Finding | Status | Test objective once architecture is resolved |
 | :--- | :--- | :--- |
-| **`C-25` (BLOCKER)** | **OPEN** | Prove the required invariant: a cleanup operation cannot reach `DONE` while an uploader can still publish a blob associated with that intent (including delayed uploader paused before publication vs reconciler lease expiry) |
-| **`C-26`** | **OPEN** | Verify interaction between idempotency-row TTL deletion, `PURGE` intents, and user deletion (`ON DELETE CASCADE`) without losing cleanup obligations or violating replay semantics |
-| **`C-27`** | **OPEN** | `PENDING` — detailed finding entry was not present in the supplied document (§19.1) |
-| **`C-28`** | **OPEN** | Load/memory test proving chosen upload concurrency semaphore and per-user in-flight caps bound peak memory without starvation |
-| **`C-29`** | **OPEN** | Verify Invariant I1 consistency between `COMMITTED` `UPLOAD` intents and subsequent `CLEANUP_PENDING` `PURGE` intents for the same `blob_key`, plus `document_id` FK / user-deletion cascade purge behaviour |
-| **`C-30`** | **OPEN** | Verify download and worker blob-read timing against asynchronous `PURGE` deletion (including whole-blob AES-GCM read vs unlink) |
+| **`C-25` / `P-16` (BLOCKER)** | **Blocked (empirical)** | Linux `ext4`/`xfs` `S_DEAD`/`IS_DEADDIR` test + 10k-iteration `renameat2`/`unlinkat`/`rmdir` barrier test + DB-less empty `staging/` sweep — expect 0 blobs in `objects/` after `PURGED` |
+| **`C-26` / `P-21` / `P-23`** | **Conditional** | Real PG matrix: `FOR UPDATE` vs `FOR SHARE` vs `FOR NO KEY UPDATE` on `users`; 3-phase account deletion interleavings 1–6 incl. tied `created_at` vs `recover_stale_jobs()`; PII scrubbing across all states; `410` replay after doc delete |
+| **`C-27`** | **SOURCE NOT AVAILABLE** | Blocked until original finding text supplied or formally waived |
+| **`C-28` / `P-19`** | **Conditional** | Multi-worker Linux load test + Redis Lua atomic acquire/renew/release + cancellation mid-`to_thread` verifying `asyncio.Semaphore` held until thread exits (no cross-thread release) |
+| **`C-29`** | **Conditional** | Real PG DDL tests: legal `(kind, state)`, duplicate `PURGE`/creator rejection, rotation `old → CLEANUP_PENDING` before `new → ACTIVE` ordering, `ON DELETE RESTRICT` retention order |
+| **`C-30` / `P-17`** | **Conditional** | Option A best-effort auth: delete-before-`openat` returns `404` (never `500`), open FD finishes after `unlink`, worker discards result (`rowcount == 0`) |
+| **`P-05` / `P-07` / `P-09` / `P-20` / `P-22` / `P-24`** | **Conditional** | `BaseHTTPMiddleware` streaming disconnect test; `dm-flakey` `fsync` crash test; stall W1 post-claim → recover → rotate `v1→v2` → W2 claims `2` → W1 fails `expected_attempt=1`; `Txn F` foreign/deleted complaint returns `404` under `FOR SHARE` |
 
 #### 15.2.4 Tests That Must NOT Be Written Until the Architecture Decision Is Approved
-- **Upload publication / cleanup fence ordering tests** (`RESERVED → CLEANUP_PENDING → DONE` vs delayed publish, ambiguous-commit cleanup, sweeper `tmp/` and post-`DONE` blob handling) — **blocked by `C-25` (`PENDING ARCHITECTURE DECISION`)**.
+- **Upload publication / cleanup fence ordering tests** (`staging/<sid>/` `S_DEAD`/`IS_DEADDIR`, `renameat2(RENAME_NOREPLACE)` vs `unlinkat`/`rmdir`, ambiguous-commit cleanup, DB-less empty `staging/` sweep) — **blocked until `C-25` / `P-16` / `OD-15` approved and executed on target Linux `ext4`/`xfs`**.
 - **`document_storage_intents` DDL, migration, multi-session CAS concurrency, and idempotency tests** (replacing the retired 3-process stripe-lock test — e.g. concurrent same-key inserts, `lock_timeout` ghost-tx fencing, `422` vs `409` fingerprint mismatch, replay `410`) — **blocked by `OD-10`, `OD-13`, `C-25`, `C-26`, `C-29`**.
 - **Delete + `PURGE` intent and `ON DELETE CASCADE` purge tests** (including delete-while-processing cancellation) — **blocked by `OD-10`, `OD-12`, `C-26`, `C-29`, `C-30`, and §10.7 `PENDING CLAUDE PROPOSAL`**.
 - **Copy-on-write rotation failure/retry/concurrent-processing tests** — **blocked by `OD-10` and missing §6.8 detailed spec (`PENDING CLAUDE PROPOSAL`)**.
@@ -868,95 +880,133 @@ All reuse existing settings otherwise: `DOCUMENT_STORAGE_DIR`, `DOCUMENT_ENCRYPT
 
 ---
 
-## 16. Phased Execution Roadmap *(Proposed — gated on open decisions & `C-25`)*
+## 16. Dependency-Aware Implementation Roadmap (`v4.0`)
 
-0. **Phase 2.0 — Architecture Approval Gate (REQUIRED BEFORE CODING):** Resolve **`C-25` (CRITICAL BLOCKER)** through `C-30`; obtain owner sign-off on `OD-01`, `OD-05`, `OD-06`, `OD-08`–`OD-14`; supply missing Claude proposal sections D–M (§20). **Do not implement upload/cleanup/purge/rotation paths while `C-25` is open.**
-1. **Phase 2A — Core:** (after owner approval of `OD-01`, `OD-05`, `OD-10`, `OD-11`) dependency install in a dedicated clean step; `storage_service` (Linux capability probe, `os.link`/`O_EXCL` publication, `dir_fd` path safety — **no stripe locks, no filesystem journals**), `crypto_service` (Phase 1 helpers), proposed `document_storage_intents` additive migration & repository *(gated on `OD-10` and `C-25`)*, sandbox image + runner + seccomp profile, IPC; Linux benchmark.
-2. **Phase 2B — Services:** multipart parser (`complaint_id` only; no `document_type`, `OD-14`), upload/delete/rekey services *(gated on `C-25`, `C-26`, `C-29`, `C-30`)*, PostgreSQL intent reconciler/sweeper *(no filesystem journal or stripe-lock logic)*, idempotency (`OD-13`), periodic `uploaded`-document scan (`U-11`).
-3. **Phase 2C — Routes & worker wiring:** `/api/v1/documents/*` (thin handlers), rate limiting, `DocumentWorker` integration, API tests, backend docs sync (`API.md`, `DATABASE.md` reflecting `OD-10` `document_storage_intents` if approved — **not** "no schema change", `SETUP.md`, `FEATURE.md`, `PLAN.md`, `AUTHENTICATION_AND_SECURITY.md`).
-4. **Phase 2D — Linux verification:** full sandbox/memory/pids benchmark report; PostgreSQL multi-session CAS/concurrency tests and `ext4`/`xfs` publication probe tests (no lock files); lock benchmarked defaults.
-5. **Phase 3 — Frontend (deferred, separate approval):** `documentService.ts`, BFF proxy verification, `documents/page.tsx`, `DocumentUpload.tsx`, `ChatInput.tsx`; status mapping to the Phase 1 enum; `tsc`, `lint`, `build`.
+- **Unit 2A-1 — Document Cryptography (`DONE`, tested):** `backend/app/services/document_crypto.py`, `backend/tests/test_document_crypto.py`, `cryptography==51.0.1` pinned in `backend/requirements.txt` (`30 passed`).
+- **Unit 2A-2 — Architecture Plan Reconciliation (`v4.0`, THIS TASK):** Reconciled `docs/architecture/M2-04-PHASE-2-IMPLEMENTATION-PLAN.md` across Stages 1–7. **Stop here and wait for owner approval before starting Unit 2A-3.**
+- **Unit 2A-3 — Storage Models & Additive Migration *(gated on `OD-10`, `OD-16`, `OD-17`, `OD-19`)*:** `storage_blobs` + `document_storage_intents` models, single additive migration after `f2b5d7e8a9c1`, DB session timeout/pool config (`P-02`), model/DDL tests.
+- **Unit 2A-4 — Phase 2 `DocumentWorkerProtocol` Worker *(gated on `OD-18`, optional `OD-21`)*:** `UPDATE ... RETURNING` → frozen `ClaimedDocumentJob`, per-document `SKIP LOCKED` recovery (never calls multi-row `recover_stale_jobs()`), `U-11` stale `uploaded` scan, single-leader PG advisory lock, event-loop `done_callback` semaphore handling (`P-19`).
+- **Unit 2A-5 — Linux Storage Service *(gated on `C-25`/`P-16` empirical Linux `ext4`/`xfs` test, `OD-15`, `P-09`, `P-11`, `P-13`)*:** `dir_fd`/`O_NOFOLLOW`, 256 pre-created shard dirs, `staging/<sid>/` lifecycle, `renameat2(RENAME_NOREPLACE)` / fallback, capability probe.
+- **Unit 2A-6 — Parser Sandbox & IPC *(gated on `OD-01`, `OD-05`, `OD-11`, `OD-02` Linux benchmark)*:** deps install, Compose sidecar, seccomp, framed IPC, `document_parse_runner.py`.
+- **Phase 2B — Services *(gated on `C-25`–`C-30`, `OD-12`–`OD-14`, `OD-20`, `OD-23`)*:** streaming `MultipartParser` (`complaint_id` only), `Txn R`/`Txn F` (`P-21`, `P-24`), `DELETE` + 3-phase account-deletion helper (`P-04`), key rotation (`P-07`, `P-12`), sweeper.
+- **Phase 2C — Routes & wiring:** `/api/v1/documents/*`, wire **only** Phase 2 worker in `main.py` `_lifespan` (never `BoundedDocumentWorker`), `BaseHTTPMiddleware` disconnect test (`P-05`), backend docs sync (`API.md`, `DATABASE.md`, `SETUP.md`, `FEATURE.md`, `PLAN.md`).
+- **Phase 2D — Linux verification:** `S_DEAD`/`renameat2` proof, `dm-flakey` `fsync`, real PG deadlock/race suite, multi-worker Linux memory/pids benchmark report (`OD-02`).
+- **Phase 3 — Frontend (deferred, separate approval):** `documentService.ts`, BFF proxy, document pages/components, `tsc`/`lint`/`build`.
 
 ---
 
-## 17. Open Decisions Register
+## 17. Open Decisions Register (`OD-01`–`OD-23`)
+
+*(None of the entries below are converted to owner-approved without explicit owner sign-off.)*
 
 | ID | Topic | Proposal / Options | Status |
 | :--- | :--- | :--- | :--- |
-| OD-01 | PDF stack licence | `pypdf` + `pypdfium2`; no PyMuPDF | **PROPOSED — awaiting sign-off** |
-| OD-02 | `RLIMIT_AS` / `memory.max` / `pids_limit` defaults | **No numbers until Linux benchmark** | **OPEN — pending measurement** |
-| OD-03 | Orphan / sweeper cadence | Maintenance schedule / CLI; v2.x grace 3600 s retained only as placeholder (grace alone never authorizes deletion, `C-22`) | **PROPOSED — pending §7.2 completion** |
-| OD-04 | Ambiguous-commit HTTP behaviour | `503` + `Retry-After` + `Idempotency-Key` retry, blob retained (`C-14`, §6.5); blocked by `C-25` for cleanup ordering | **PROPOSED — revised; gated by `C-25`** |
-| **OD-05** | Sandbox mechanism | Compose sidecar (`network_mode: none`, read-only rootfs, seccomp, cap-drop) vs `bubblewrap`/`nsjail` | **PROPOSED — needs owner approval** |
-| **OD-06** | Label for `pypdf` text in `extraction_method` | Reuse `pymupdf_text` (no migration) vs new migration adding `pypdf_text` | **PROPOSED — needs owner decision** |
-| **OD-07** | OCR raster cap 9 MP accuracy for Hindi/Gujarati | Validate on fixtures before finalising | **Unverified — pending** |
-| **OD-08** | Canonical upload route | `POST /api/v1/documents/upload` (matches existing frontend stub + `API.md`) | **PROPOSED — confirm** (changes earlier `POST /api/v1/documents`) |
-| **OD-09** | New config settings (§13) | Add in Phase 2A | **PROPOSED — needs owner approval** |
-| **OD-10** | New table `document_storage_intents` | One additive Alembic migration; `documents` table unchanged (§3.5, §6.2) | **PROPOSED — needs owner approval** |
-| **OD-11** | Tesseract invocation | Direct `tesseract` CLI via stdin/stdout; drop `pytesseract` (§2, §10.7) | **PROPOSED — needs owner approval** |
-| **OD-12** | Delete while processing | Allow `DELETE` while `processing_status='processing'` + cancel job (proposal `D-05`, §8) | **PROPOSED — needs owner approval** |
-| **OD-13** | Idempotency fingerprint mismatch status | `422 idempotency_key_reuse` (proposed §6.7) vs v2.x `409 idempotency_key_reused` | **PROPOSED — needs owner approval** |
-| **OD-14** | Upload `document_type` field | Remove `document_type` from multipart scalar-field allowlist (§0.1 #18, §9) | **PROPOSED — needs owner approval** |
+| `OD-01` | PDF stack licence | `pypdf` + `pypdfium2`; no PyMuPDF | **OWNER DECISION REQUIRED** |
+| `OD-02` | `RLIMIT_AS` / `memory.max` / `pids_limit` / admission defaults | No numbers until Linux benchmark | **EMPIRICAL / PENDING** |
+| `OD-03` | Orphan / sweeper cadence | Maintenance loop (single leader); grace alone never authorizes deletion (`C-22`) | **OWNER DECISION REQUIRED** |
+| `OD-04` | Ambiguous-commit HTTP behaviour | `503` + `Retry-After` + `Idempotency-Key` retry, blob retained | **OWNER DECISION REQUIRED** |
+| `OD-05` | Sandbox mechanism | Compose sidecar vs `bubblewrap`/`nsjail` | **OWNER DECISION REQUIRED** |
+| `OD-06` | `extraction_method` label for `pypdf` | Reuse `pymupdf_text` vs migration | **OWNER DECISION REQUIRED** |
+| `OD-07` | 9 MP Hindi/Gujarati OCR downscale quality | Fixture evaluation before finalizing | **EMPIRICAL / PENDING** |
+| `OD-08` | Canonical upload route | `POST /api/v1/documents/upload` | **OWNER DECISION REQUIRED** |
+| `OD-09` | New config settings (§13) | Add in Phase 2A | **OWNER DECISION REQUIRED** |
+| `OD-10` | **2-table additive migration** (`storage_blobs`, `document_storage_intents`) | Chained after `f2b5d7e8a9c1`; Phase 1 tables untouched | **OWNER DECISION REQUIRED** |
+| `OD-11` | Tesseract invocation | Direct `tesseract` CLI; drop `pytesseract` | **OWNER DECISION REQUIRED** |
+| `OD-12` | Delete while `processing` | Allow + cancel (proposal `D-05`) | **OWNER DECISION REQUIRED** |
+| `OD-13` | Fingerprint mismatch status | `422 idempotency_key_reuse` vs `409` | **OWNER DECISION REQUIRED** |
+| `OD-14` | Upload `document_type` field | Remove from multipart scalar allowlist | **OWNER DECISION REQUIRED** |
+| `OD-15` | Publication syscall (`C-25`, `P-11`) | `libc.renameat2(RENAME_NOREPLACE)` vs `linkat` fallback vs dedicated single-writer publisher | **OWNER DECISION REQUIRED** |
+| `OD-16` | Idempotency & audit TTLs (`C-26`) | `DOCUMENT_IDEMPOTENCY_TTL_SECONDS`, `DOCUMENT_INTENT_AUDIT_TTL_SECONDS` | **OWNER DECISION REQUIRED** |
+| `OD-17` | Reader semantics (`C-30`, `P-17`) | Option A best-effort auth (`ENOENT → 404`, no reader table) vs `storage_blob_readers` | **OWNER DECISION REQUIRED** |
+| `OD-18` | Phase 2 worker (`P-06`, `P-20`, `P-22`, `P-23`) | Custom `DocumentWorkerProtocol` worker (`UPDATE ... RETURNING`, per-doc `SKIP LOCKED` recovery, single-leader lock); never wire `BoundedDocumentWorker` | **OWNER DECISION REQUIRED** |
+| `OD-19` | Raw-SQL delete safety net (`C-26`) | Optional `BEFORE DELETE` trigger on `documents` vs app-only 3-phase protocol | **OWNER DECISION REQUIRED** |
+| `OD-20` | Hybrid admission control (`C-28`, `P-19`) | Local `asyncio.Semaphore` (event-loop release) + Redis Lua `ZSET` global + per-user PG lock | **OWNER DECISION REQUIRED** |
+| `OD-21` | Optional Phase 1 hardening (`P-07`) | Optional `expected_key_version` kwarg on `complete_document_job()` | **OWNER DECISION REQUIRED** |
+| `OD-22` | Production deployment tier (`P-18`) | Confirm **Model 1 — single-node production** (defer PG HA & object store) | **OWNER DECISION REQUIRED** |
+| `OD-23` | Account-deletion resumption marker (`P-04`, `C-26`) | Explicit marker distinguishing interrupted deletion from admin `is_active=false` | **OWNER DECISION REQUIRED** |
 
 ---
 
 ## 18. Phase 2 Exit Criteria
 
 > [!WARNING]
-> **As of v3.0-draft, `C-25` through `C-30` are all OPEN and unresolved, and NO Phase 2 code exists.** None of the criteria below are met today.
+> **Status at `v4.0`:** Only Phase 1 foundation and **Unit 2A-1** (`document_crypto.py`) are implemented. Storage, migrations, workers, routes, and sandbox are **NOT started**; `C-25`/`P-16` require empirical Linux proof; `C-27` is `SOURCE NOT AVAILABLE`.
 
-1. `C-01`–`C-20` requirements satisfied using **owner-approved** mechanisms (retired v2.x journal, stripe-lock, and `txid_status`-authoritative mechanisms must **not** be implemented) and covered by the applicable §15.2 tests, all passing.
-2. `C-21`–`C-24` proposed resolutions reviewed, approved, and verified.
-3. **`C-25` (CRITICAL BLOCKER) through `C-30` resolved in an approved architecture, implemented, and verified.** *(Status in v3.0-draft: **OPEN / NOT RESOLVED / NOT IMPLEMENTED**.)*
-4. All required open decisions (`OD-01`–`OD-14`) signed off by the owner, and missing external proposal items (§20) supplied or explicitly superseded.
-5. A **Linux** benchmark report (not Windows) verifies the `RLIMIT_AS` / `memory.max` / `pids_limit` values on the real sandbox image.
-6. Container sandbox self-tests pass; production refuses `subprocess` mode and non-Linux/network storage mounts.
-7. Zero unencrypted documents/text on disk; zero private documents in ChromaDB.
-8. Zero `preexec_fn`, `os.replace` publication, `UploadFile`/`SpooledTemporaryFile` ingestion, `RLIMIT_NPROC=0`, filesystem `.intents/*.json` journals, stripe-lock pools, per-key lock-file unlinking, `txid_status`-authoritative logic, `document_type` multipart upload field, or `len(text) >= 2_000_000` truncation inference in `backend/`.
-9. No Phase 1 file, `documents` column, or existing Phase 1 migration modified; any new table (`document_storage_intents`, `OD-10`) added solely via an owner-approved additive migration.
+1. `C-01`–`C-20` requirements satisfied using owner-approved mechanisms (zero JSON journals, stripe locks, or `txid_status` authority).
+2. `C-21`–`C-24` approved and verified.
+3. **`C-25`–`C-30`** resolved/waived (`C-27`), implemented, and verified — including empirical Linux `ext4`/`xfs` `S_DEAD` + `renameat2` proof (`C-25`/`P-16`).
+4. All **`P-01`–`P-24`** items closed by approved design, implementation, and tests (including `P-02` DB timeouts, `P-05` `BaseHTTPMiddleware` test, `P-07`/`P-20`/`P-22` claim/rotation races, `P-21` lock matrix, `P-23` per-doc recovery, `P-24` complaint ownership fence).
+5. All `OD-01`–`OD-23` decided by owner; missing external items (§20) supplied or superseded.
+6. Linux benchmark report verifies `RLIMIT_AS` / `memory.max` / `pids_limit` / `C-28` admission values on the real sandbox image.
+7. Container sandbox self-tests pass; production refuses `subprocess` mode and non-Linux/network storage mounts.
+8. Zero unencrypted documents/text on disk; zero private documents in ChromaDB; zero `preexec_fn`, `os.replace` publication, `UploadFile`/`SpooledTemporaryFile`, `RLIMIT_NPROC=0`, JSON journals, stripe locks, `txid_status` authority, `document_type` field, cross-thread `asyncio.Semaphore.release()`, or `len(text) >= 2_000_000` inference.
+9. No Phase 1 file, `documents` column, or existing migration modified (except any explicitly owner-approved item like `OD-21`). Model 1 single-node limits accurately documented (no false HA claim).
 10. Backend `pytest` passes; `GET /api/v1/health` verified; docs synced. Frontend checks belong to Phase 3.
 
 ---
 
-## 19. Open Findings, Pending Review & Classification Matrix
+## 19. Consolidated Traceability Register (`C-21`–`C-30`, `P-01`–`P-24` & Classification Matrix)
 
-### 19.1 Open Findings (`C-25`–`C-30` — ALL OPEN; NOT RESOLVED)
-| ID | Severity / Status | Summary (from this document only — no unapproved solution proposed) | Affected sections |
-| :--- | :--- | :--- | :--- |
-| **`C-25`** | **OPEN — CRITICAL BLOCKER** | Upload protocol publishes the final blob **before** the final DB CAS transaction. Race: uploader creates `RESERVED` intent → reconciler fences to `CLEANUP_PENDING`, sees no published blob, marks `DONE` → uploader publishes blob → uploader finalization fails because intent is `DONE`. **Required invariant:** *A cleanup operation must not reach `DONE` while an uploader can still publish a blob associated with that intent.* Publication/fencing ordering is **`PENDING ARCHITECTURE DECISION`**. | §6.2, §6.3, §6.5, §7.2, §15.1, §15.2, §16, §18 |
-| **`C-26`** | **OPEN** | Interaction between idempotency-row retention/TTL deletion, `PURGE` intents, and user deletion (`ON DELETE CASCADE`). | §6.2, §6.7, §8, §15.1, §15.2 |
-| **`C-27`** | **OPEN** | Included in the v3.0-draft open range (`C-25`–`C-30`). The detailed finding text was **not present** in the supplied file (`§19` did not exist at v3.0-draft baseline) → **requires owner/reviewer input; do not fabricate.** | §0.2, §15.2, §18 |
-| **`C-28`** | **OPEN** | Upload-concurrency semaphore and per-user in-flight cap bound memory, but no numeric values are benchmarked or set. | §6.3, §7.1, §15.1, §15.2 |
-| **`C-29`** | **OPEN** | Invariant I1 phrasing ambiguity (`UPLOAD` intent `COMMITTED` vs subsequent `PURGE` intent `CLEANUP_PENDING` for the same `blob_key`); whether `document_storage_intents.document_id` carries a foreign key; user-deletion `ON DELETE CASCADE` purge path not specified. | §6.2, §8, §15.1, §15.2 |
-| **`C-30`** | **OPEN** | Reader/worker blob-read timing vs asynchronous `PURGE` deletion (Phase 1 whole-blob AES-GCM decrypt vs streaming fd not specified to the required rigor). | §7.1, §8, §15.1, §15.2 |
+### 19.1 `C-21`–`C-30` Traceability
+| ID | Severity | Status at `v4.0` | Sections | Summary / Closure Condition |
+| :--- | :--- | :--- | :--- | :--- |
+| `C-21` | High | Proposed (pending review) | §6.5, §6.6 | `txid_status` retired as authoritative; replaced by PG CAS fencing |
+| `C-22` | High | Proposed (pending review) | §6.1, §6.5 | Grace period alone never authorizes deletion |
+| `C-23` | High | Proposed (pending review) | §6.7 | Unique `(user_id, idempotency_key)` + random `document_id` |
+| `C-24` | High | Proposed (pending review) | §10.3 | Container sandbox hardening refinement |
+| **`C-25`** | **Critical** | **Blocked (empirical)** | §5.3, §6.2–§6.5, §7.2 | Option 1 `staging/<sid>/` `dir_fd` + `S_DEAD` + `renameat2`; **requires Linux `ext4`/`xfs` test** (or dedicated publisher, `OD-15`) |
+| `C-26` | High | Resolved conditionally | §6.2, §6.7, §8.2 | `ON DELETE SET NULL` + 3-phase per-doc deletion + PII scrub + TTLs (`OD-16`, `OD-19`, `OD-23`) |
+| **`C-27`** | **Unknown** | **`SOURCE NOT AVAILABLE`** | §0.2, §18, §19.1 | Original finding text unavailable — **requires owner input or formal waiver; never fabricated** |
+| `C-28` | High | Resolved conditionally | §7.1, §13, §15.2 | Hybrid admission control (`OD-20`) + Linux load benchmark (`OD-02`) |
+| `C-29` | High | Resolved conditionally | §3.5, §6.2, §6.8 | 2-table model (`storage_blobs` + `document_storage_intents`, `OD-10`) + rotation update order |
+| `C-30` | Medium | Resolved conditionally | §7.1, §8.1 | Option A best-effort auth (`ENOENT → 404`, no reader table, `OD-17`) |
 
-### 19.2 Pending Review (`C-21`–`C-24` — addressed in PROPOSED design, not yet approved)
-| ID | Summary | Where |
-| :--- | :--- | :--- |
-| `C-21` | `txid_status` / `pg_xact_status` rejected as authoritative; replaced by PostgreSQL intent CAS fencing | §6.5, §6.6 |
-| `C-22` | Grace-period-only deletion rejected; deletion requires a fence (and remains subject to `C-25` for upload publication) | §6.1, §6.5 |
-| `C-23` | Per-document journal collision resolved by unique `(user_id, idempotency_key)` + random `document_id` | §6.7 |
-| `C-24` | Container sandbox hardening refinement | §10.3 |
+### 19.2 `P-01`–`P-24` Traceability (Stages 1–7)
+| ID | Severity | Status | Evidence | Section | Summary / Closure |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `P-01` | High | Resolved conditionally | Design proof | §5.3 | `renameat2(RENAME_NOREPLACE)` removes `linkat` duplicate staging hardlink (`OD-15`) |
+| `P-02` | High | **Still open** | Repo (`session.py`) | §6.5, §13 | Configure DB timeouts & pool sizing |
+| `P-03` | Medium | Resolved conditionally | Repo (`document.py`) | §6.2 | DB regex CHECK + strict storage path parser |
+| `P-04` | Medium | Still open (deferred) | Repo (`users.py`) | §8.2 | No `DELETE /users/me` route yet; enforce 3-phase helper when added |
+| `P-05` | Medium | Blocked (empirical) | Repo (`main.py`) | §15.2 | Test `BaseHTTPMiddleware` streaming/disconnect on upload |
+| `P-06` | High | Owner approval (`OD-18`) | Repo (`document_worker.py`) | §3.4, §7.2 | Single-leader PG advisory lock + `U-11` stale `uploaded` scan |
+| `P-07` | Critical | Resolved conditionally | Repo (`document_worker.py`) | §6.8 | Rotation guard (`status <> 'processing'`, `old_ver`) + `OD-21` optional backstop |
+| `P-08` | High | Resolved conditionally | Logic | §5.3, §6.3 | Acquire admission slot **before** `mkdirat(staging/<sid>)` |
+| `P-09` | High | Resolved conditionally | Linux `fsync(2)` | §5.3 | Pre-create/fsync 256 shard dirs + dual `fsync` around `renameat2` |
+| `P-10` | High | Owner approval | Logic | §6.5, §7.2 | Coordinated DB+FS backup; quarantine DB-less blobs |
+| `P-11` | High | Owner approval (`OD-15`) | Linux API | §5.3 | Safe `libc.renameat2` (`use_errno=True`) wrapper + startup probe |
+| `P-12` | Medium | Owner approval | Logic | §6.8 | Separate backup-key archival from live keyring retirement |
+| `P-13` | Medium | Resolved conditionally | Linux `fsync` | §5.3 | Discard candidate on `EIO`/`ENOSPC`; never retry `fsync` |
+| `P-14` | Medium | Resolved conditionally | Python docs | §7.1 | Thread owns `intent_dir_fd`; `to_thread` cancel does not stop thread |
+| `P-15` | Medium | Resolved conditionally | Logic | §6.3 | Recheck `Complaint.user_id` inside `Txn F` (subsumed by `P-24`) |
+| **`P-16`** | **Critical** | **Blocked (empirical)** | VFS + logic | §5.3, §6.2–§6.3, §7.2 | `mkdirat` strictly before `Txn R` + Linux `S_DEAD` empirical test |
+| `P-17` | Medium | Owner approval (`OD-17`) | Logic | §7.1, §8.1 | Option A best-effort reader contract (`ENOENT → 404`) |
+| `P-18` | High | Owner approval (`OD-22`) | PG WAL docs | §6.5 | Model 1 single-node prod; `synchronous_commit=on` ≠ sync replication |
+| `P-19` | High | Resolved conditionally | Python `asyncio` docs | §6.3, §7.1 | Event-loop `done_callback` releases `Semaphore` + Redis Lua token lifecycle |
+| `P-20` | Critical | Resolved conditionally | Repo (`document_worker.py`) | §3.4 | Phase 2 `DocumentWorkerProtocol` worker passes attempt & key snapshot (`OD-18`) |
+| `P-21` | High | Resolved conditionally | PG §13.3 Table 13.3 | §6.3, §7.1, §8.2 | Del Phase 1 `FOR UPDATE`; uploads/rotation `FOR SHARE` (blocks `FOR NO KEY UPDATE`) |
+| `P-22` | High | Resolved conditionally | Repo + SQLAlchemy | §3.4 | Atomic `UPDATE ... RETURNING` → frozen `ClaimedDocumentJob` |
+| `P-23` | Medium | **Still open (`OD-18`)** | Repo (`complaints.py`, `complaint.py`, `document_worker.py`) | §3.4, §7.1 | `delete_complaint()` unordered `SET NULL` vs `recover_stale_jobs()`; fixed by Phase 2 per-doc `SKIP LOCKED` recovery (+ optional `40P01` retry) |
+| `P-24` | Medium | Resolved conditionally | PG §13.3 + logic | §6.3, §7.1 | `complaints WHERE id=:cid AND user_id=:uid FOR SHARE` at Level 3 in `Txn F` |
 
 ### 19.3 Knowledge Classification Matrix
-| Category | Items in this document |
+| Category | Items |
 | :--- | :--- |
-| **Owner-approved decision** | Phase 1 foundation (`Document` model, migrations, schemas, `document_worker.py`); §1 preserved requirements (OCR languages `eng+hin+guj`, PDF/PNG/JPEG/DOCX, 50 pages, 15 MiB, 100 MiB / 50 docs, 25 MP input, AES-256-GCM local backend, no automatic ChromaDB indexing); `C-01`–`C-20` *requirements* |
-| **Verified repository fact** *(inspected directly in this audit)* | `Document` columns/CHECKs/indexes & no `storage_key` path validator (`backend/app/models/document.py`); `build_document_file_aad` (`nyayaai:doc-blob:v1:{document_id}:{user_id}:{sha256}:{key_version}`) and `build_document_text_aad` (`nyayaai:doc-text:v1:{document_id}:{user_id}:{key_version}`); `DocumentOut`/`DocumentDetailOut`/`DocumentTextOut`/`DocumentProcessRequest`/`DocumentListOut` (`backend/app/schemas/documents.py`); `recover_stale_jobs` reconciles only `'queued'` and `'processing'`, **not** `'uploaded'` (`backend/app/services/document_worker.py` → `U-11`) |
-| **Proposed design** *(requires owner approval)* | Claude proposal §A–§C.7 items in §0.1 (`document_storage_intents`, CAS fencing, unique idempotency key, Linux-only storage, removal of stripe locks & journals, direct `tesseract` CLI, two-stage supervisor, copy-on-write rotation, `PURGE` intent deletion, `document_type` removal); `OD-01`, `OD-05`, `OD-06`, `OD-08`–`OD-14`; §13 new config settings |
-| **Unverified assumption** | Linux `ext4`/`xfs` `os.link` runtime probe result (§5.1); Linux `VmPeak`/`memory.peak`/`pids.peak` measurements (`OD-02`, §11.2); deployed PostgreSQL major version & replication topology (`U-08`, §6.6); global single migration head via `alembic heads` (§3.5); 9 MP Hindi/Gujarati OCR quality (`OD-07`, §11.3); package target pins (§2); Windows NTFS/ReFS/FAT table rows (documentation only, historical) |
-| **Unresolved architectural issue** | **`C-25` (OPEN — CRITICAL BLOCKER, `PENDING ARCHITECTURE DECISION`)**, `C-26`, `C-27`, `C-28`, `C-29`, `C-30` (§19.1) |
+| **Owner-approved decisions** | Phase 1 foundation & schema; §1 requirements (OCR `eng+hin+guj`, PDF/PNG/JPEG/DOCX, 50 pages, 15 MiB, 100 MiB/50 docs, 25 MP, AES-256-GCM local backend, no auto ChromaDB indexing); `C-01`–`C-20` requirements; **Unit 2A-1** implemented scope |
+| **Verified repository facts** | `feature/redis-rate-limiter` (`9e72a02`), `alembic heads` = **`f2b5d7e8a9c1` (single head, 7 migrations)**, Python `3.12.6`, SQLite `3.45.3`; **Unit 2A-1** (`document_crypto.py`, `test_document_crypto.py`, `cryptography==51.0.1` pinned, `30 passed`); `Document`/`User`/`Complaint` models & FKs (`users.id CASCADE`, `complaints.id SET NULL`, `Complaint.documents` omits `passive_deletes=True`, `ComplaintUpdate` omits `user_id`); `BoundedDocumentWorker`/`recover_stale_jobs` unwired in `main.py`; `claim_document_job` post-commit `db.get`; `complete_document_job` overwrites `encryption_key_version` without predicate; `session.py` has default `expire_on_commit=True` and zero DB timeouts; `RateLimitMiddleware(BaseHTTPMiddleware)` intercepts only `/api/v1/auth/login`; no `DELETE /users/me` route |
+| **Proposed design** | All `v4.0` Phase 2A–2D mechanisms pending `OD-01`–`OD-23` sign-off (2-table model, `Option 1`, `Protocol 2`, hybrid admission, 3-phase account deletion, Phase 2 `DocumentWorkerProtocol` worker, Compose sidecar sandbox, direct `tesseract` CLI, `document_type` removal, Model 1 single-node prod) |
+| **Unverified assumptions / Empirical** | Target Linux `ext4`/`xfs` `S_DEAD`/`IS_DEADDIR` & `renameat2` race behavior (`C-25`/`P-16`); Linux memory/pids/admission benchmarks (`OD-02`, `C-28`); 9 MP Hindi/Gujarati OCR accuracy (`OD-07`); `BaseHTTPMiddleware` streaming disconnect (`P-05`); `dm-flakey` `fsync` crash behavior (`P-09`); deployed PG version/topology (`U-08`); unpinned package index versions (§2) |
+| **Unavailable sources** | Claude proposal Sections **D–M**; original **`C-27`** finding text; literal `Pasted text(...)` files (Stages 1–7 reviewed in-thread, not stored on disk) |
 
 ---
 
-## 20. Items `PENDING CLAUDE PROPOSAL` / `PENDING ARCHITECTURE DECISION`
-1. **Claude proposal Sections D–M** — not supplied with this baseline (§0, metadata).
-2. **`OD-10` rejection fallback (proposal `D-03`)** — not supplied (§3.5).
-3. **`document_storage_intents` exact DDL, column types, and `document_id` FK decision** — `PENDING ARCHITECTURE DECISION` (§6.2, `C-26`, `C-29`).
-4. **Upload publication/fencing ordering (`C-25`)** — **`PENDING ARCHITECTURE DECISION`** (§6.2, §6.3, §6.5, §7.2).
-5. **State-machine exits for `QUARANTINED` and retention TTL for `DONE` (Section E)** — `PENDING CLAUDE PROPOSAL` (§6.2).
-6. **Full ambiguous-commit matrix (Section F)** — `PENDING CLAUDE PROPOSAL` (§6.5).
-7. **Sweeper cleanup of stale `tmp/` partial files, post-`DONE` blobs, and cadence** — `PENDING ARCHITECTURE DECISION` / `PENDING CLAUDE PROPOSAL` (§7.2, `OD-03`).
-8. **Detailed copy-on-write key rotation steps** (verification, `processing_status='processing'` guard, retries) — `PENDING CLAUDE PROPOSAL` (§6.8).
-9. **Full two-stage supervisor, direct `tesseract` CLI, and `CANCEL` frame protocol** — `PENDING CLAUDE PROPOSAL` (§10.7).
-10. **Linux production storage platform & WSL2 volume verification** — not yet executed on Linux (§5).
+## 20. Items `PENDING CLAUDE PROPOSAL` / `OWNER DECISION REQUIRED` / `SOURCE NOT AVAILABLE`
+1. **Claude proposal Sections D–M** — `SOURCE NOT AVAILABLE` (never supplied).
+2. **Original `C-27` finding text** — `SOURCE NOT AVAILABLE` (owner input or formal waiver required).
+3. **`OD-10` rejection fallback (proposal `D-03`)** — `SOURCE NOT AVAILABLE`.
+4. **`C-25` / `P-16` empirical Linux `ext4`/`xfs` `S_DEAD` + `renameat2` proof** — `EMPIRICAL REQUIRED` (or select dedicated publisher, `OD-15`).
+5. **Exact `storage_blobs` / `document_storage_intents` DDL approval & TTLs** — `OWNER DECISION REQUIRED` (`OD-10`, `OD-16`, `OD-19`).
+6. **`QUARANTINED` operator exit workflow (Section E) & full ambiguous-commit matrix (Section F)** — `SOURCE NOT AVAILABLE` / `OWNER DECISION REQUIRED`.
+7. **Full two-stage supervisor, direct `tesseract` CLI, and `CANCEL` frame protocol (§10.7)** — `SOURCE NOT AVAILABLE` / `OWNER DECISION REQUIRED` (`OD-11`).
+8. **PostgreSQL timeout/pool configuration (`P-02`) & admission/benchmark thresholds (`OD-02`, `OD-20`)** — `OWNER DECISION REQUIRED` / `EMPIRICAL REQUIRED`.
+9. **Optional `OD-21` (`expected_key_version` on Phase 1 `complete_document_job`) & `OD-23` (account-deletion resumption marker)** — `OWNER DECISION REQUIRED`.

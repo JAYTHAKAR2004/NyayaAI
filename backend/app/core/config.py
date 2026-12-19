@@ -110,6 +110,18 @@ class Settings(BaseSettings):
     DOCUMENT_ENCRYPTION_KEY_VERSION: str = "v1"
     DOCUMENT_ENCRYPTION_KEY: SecretStr | None = Field(default=None, repr=False)
     DOCUMENT_LEGACY_ENCRYPTION_KEYS: SecretStr | None = Field(default=None, repr=False)
+    # Retention policies (OD-16 approved; policy only — never authorizes deleting active/PURGE/QUARANTINED data)
+    DOCUMENT_IDEMPOTENCY_TTL_SECONDS: int = 604800
+    DOCUMENT_INTENT_AUDIT_TTL_SECONDS: int = 7776000
+
+    # PostgreSQL session timeout & pool settings (P-02; None = unset / pending deployment validation)
+    # tcp_user_timeout is a client-side libpq TCP option, NOT a PostgreSQL server-side timeout.
+    DB_POOL_SIZE: int | None = None
+    DB_MAX_OVERFLOW: int | None = None
+    DB_STATEMENT_TIMEOUT_MS: int | None = None
+    DB_IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS: int | None = None
+    DB_LOCK_TIMEOUT_MS: int | None = None
+    DB_TCP_USER_TIMEOUT_MS: int | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -474,6 +486,8 @@ class Settings(BaseSettings):
         "DOCUMENT_MAX_QUEUED_JOBS",
         "DOCUMENT_STALE_JOB_SECONDS",
         "DOCUMENT_MAX_PROCESSING_ATTEMPTS",
+        "DOCUMENT_IDEMPOTENCY_TTL_SECONDS",
+        "DOCUMENT_INTENT_AUDIT_TTL_SECONDS",
         mode="before",
     )
     @classmethod
@@ -486,6 +500,43 @@ class Settings(BaseSettings):
             raise ValueError(f"{info.field_name} must be a positive integer.") from exc
         if parsed <= 0:
             raise ValueError(f"{info.field_name} must be a positive integer.")
+        return parsed
+
+    @field_validator(
+        "DB_POOL_SIZE",
+        "DB_STATEMENT_TIMEOUT_MS",
+        "DB_IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS",
+        "DB_LOCK_TIMEOUT_MS",
+        "DB_TCP_USER_TIMEOUT_MS",
+        mode="before",
+    )
+    @classmethod
+    def _validate_optional_positive_db_ints(cls, value: object, info) -> int | None:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        if isinstance(value, bool):
+            raise ValueError(f"{info.field_name} must be a positive integer when set.")
+        try:
+            parsed = int(value) if isinstance(value, (int, str)) else -1
+        except ValueError as exc:
+            raise ValueError(f"{info.field_name} must be a positive integer when set.") from exc
+        if parsed <= 0:
+            raise ValueError(f"{info.field_name} must be a positive integer when set.")
+        return parsed
+
+    @field_validator("DB_MAX_OVERFLOW", mode="before")
+    @classmethod
+    def _validate_optional_non_negative_overflow(cls, value: object) -> int | None:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        if isinstance(value, bool):
+            raise ValueError("DB_MAX_OVERFLOW must be a non-negative integer when set.")
+        try:
+            parsed = int(value) if isinstance(value, (int, str)) else -1
+        except ValueError as exc:
+            raise ValueError("DB_MAX_OVERFLOW must be a non-negative integer when set.") from exc
+        if parsed < 0:
+            raise ValueError("DB_MAX_OVERFLOW must be a non-negative integer when set.")
         return parsed
 
     @field_validator("DOCUMENT_ENCRYPTION_KEY_VERSION", mode="before")
