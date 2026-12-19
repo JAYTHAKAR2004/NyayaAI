@@ -8,6 +8,7 @@ from app.models.conversation import (
     MessageCitation,
 )
 from app.models.document import Document
+from app.models.document_storage import DocumentStorageIntent, StorageBlob
 from app.models.legal_provision import LegalProvision
 from app.models.user import User
 
@@ -15,10 +16,12 @@ __all__ = [
     "Complaint",
     "Conversation",
     "Document",
+    "DocumentStorageIntent",
     "LegalAssessmentRecord",
     "LegalProvision",
     "Message",
     "MessageCitation",
+    "StorageBlob",
     "User",
 ]
 
