@@ -190,13 +190,29 @@ def complete_document_job(
     extracted_text_encrypted: str | None = None,
     text_encryption_nonce: str | None = None,
     encryption_key_version: str | None = None,
+    expected_key_version: str | None = None,
     now: datetime | None = None,
 ) -> bool:
-    """Fenced completion update: succeeds only if document is still 'processing' at expected_attempt."""
+    """Fenced completion update: succeeds only if document is still 'processing' at expected_attempt.
+
+    When ``expected_key_version`` is provided (OD-21 / P-07), the UPDATE also requires
+    ``documents.encryption_key_version == expected_key_version`` atomically in SQL so a
+    stale worker can never overwrite or attach stale-key text after a key rotation.
+    """
     if expected_attempt <= 0:
         raise ValueError("expected_attempt must be positive.")
     if extraction_method is not None and extraction_method not in DOCUMENT_EXTRACTION_METHODS:
         raise ValueError(f"Unsupported extraction_method: {extraction_method!r}")
+    if expected_key_version is not None:
+        if not isinstance(expected_key_version, str) or not expected_key_version:
+            raise ValueError("expected_key_version must be a non-empty string.")
+        if (
+            encryption_key_version is not None
+            and encryption_key_version != expected_key_version
+        ):
+            raise ValueError(
+                "encryption_key_version must match expected_key_version when both are supplied."
+            )
 
     ts = _as_utc(now) if now is not None else _utc_now()
     values: dict[str, object] = {
@@ -219,13 +235,17 @@ def complete_document_job(
     if encryption_key_version is not None:
         values["encryption_key_version"] = encryption_key_version
 
+    conditions = [
+        Document.id == document_id,
+        Document.processing_status == "processing",
+        Document.processing_attempts == expected_attempt,
+    ]
+    if expected_key_version is not None:
+        conditions.append(Document.encryption_key_version == expected_key_version)
+
     result = db.execute(
         update(Document)
-        .where(
-            Document.id == document_id,
-            Document.processing_status == "processing",
-            Document.processing_attempts == expected_attempt,
-        )
+        .where(*conditions)
         .values(**values)
     )
     if result.rowcount != 1:
