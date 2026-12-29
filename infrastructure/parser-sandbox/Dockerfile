@@ -26,14 +26,15 @@ RUN apt-get -o Acquire::http::Pipeline-Depth=0 -o Acquire::Retries=5 update \
     ) \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir pypdf==7.2.0
+RUN pip install --no-cache-dir pypdf==7.2.0 Pillow==11.1.0
 
 RUN groupadd --gid 10001 parser \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin parser
 
 WORKDIR /app
 COPY --chown=root:root backend/app/services/document_parser.py /app/document_parser.py
-RUN chmod 0444 /app/document_parser.py
+COPY --chown=root:root infrastructure/parser-sandbox/sidecar_server.py /app/sidecar_server.py
+RUN chmod 0444 /app/document_parser.py /app/sidecar_server.py
 
 USER 10001:10001
 

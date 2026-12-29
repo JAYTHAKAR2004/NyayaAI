@@ -189,14 +189,46 @@ Set-Location backend
   - `DOCUMENT_MAX_CONCURRENT_JOBS` (`2`), `DOCUMENT_MAX_QUEUED_JOBS` (`32`), `DOCUMENT_STALE_JOB_SECONDS` (`300`), `DOCUMENT_MAX_PROCESSING_ATTEMPTS` (`3`), `DOCUMENT_OCR_TIMEOUT_SECONDS` (`30.0`).
   - `DOCUMENT_IDEMPOTENCY_TTL_SECONDS` (`604800`, 7 days), `DOCUMENT_INTENT_AUDIT_TTL_SECONDS` (`7776000`, 90 days) (`OD-16`).
   - Optional PostgreSQL controls (`P-02`, unset by default): `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_STATEMENT_TIMEOUT_MS`, `DB_IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_TCP_USER_TIMEOUT_MS`.
+- **Parser Sidecar Backend Environment Variables (`backend/app/core/config.py`):**
+  - `PARSER_BACKEND` (`auto` non-production default | `sidecar` | `docker_cli` | `subprocess`).
+  - **Mandatory production policy (fail-closed, zero fallback):** `ENVIRONMENT=production` **must explicitly set `PARSER_BACKEND=sidecar`** along with valid `PARSER_SIDECAR_URL` and strong `PARSER_SIDECAR_TOKEN` (`>= 32` chars). Leaving `PARSER_BACKEND` unset (`auto`), setting `auto`, `docker_cli`, or `subprocess` fails Pydantic `Settings` validation and `create_app()` startup immediately — never falling back to Docker CLI or local unrestricted parsing.
+  - **Development / test compatibility:** Non-production environments (`development`, `test`, `staging`) allow `auto`, `sidecar`, `docker_cli` (explicit CLI sandbox), or `subprocess`. Unit tests may inject `document_parser=...` directly into `create_app()` without requiring production credentials.
+  - `PARSER_SIDECAR_URL` — validated `http://` or `https://` URL (no embedded credentials, query, or fragment; e.g. `http://parser-sandbox:8090`).
+  - `PARSER_SIDECAR_TOKEN` — secret bearer token (`SecretStr`, never logged; min `16` chars dev/test, min `32` chars with weak-pattern rejection in `production`). Generate with:
+    ```bash
+    python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+    ```
+  - `PARSER_SIDECAR_TIMEOUT_SECONDS` (default `30.0`, `(0, 300]`), `PARSER_MAX_REQUEST_BYTES` (default `16777216`, `>= DOCUMENT_MAX_FILE_SIZE_BYTES`, `<= 64 MiB`), `PARSER_MAX_RESPONSE_BYTES` (default `4194304`, `[64 KiB, 16 MiB]`).
+  - **Token rotation procedure:** generate a new 32+ char token, update secret manager for both `parser-sandbox` (`NYAYA_PARSER_SIDECAR_TOKEN`) and backend (`PARSER_SIDECAR_TOKEN`), restart sidecar then rolling-restart backend workers (brief `401` fails closed without insecure fallback).
 - **Hardened Linux Parser Sandbox (`infrastructure/parser-sandbox/`):**
-  - `Dockerfile` (non-root `10001:10001`, `python -I`, `pypdf==7.2.0`, `tesseract-ocr 5.5.0-1+b1`, `tesseract-ocr-eng`/`hin`/`guj 1:4.1.0-2`, `poppler-utils 25.03.0-5+deb13u4`), `seccomp-parser.json` (`SCMP_ACT_ERRNO` allowlist blocking network, `mount`, `ptrace`, `bpf`, `setns`, `unshare`; allowing minimal `fork`/`clone` strictly for `pdftoppm`/`tesseract` under `pids_limit: 32`), and `docker-compose.parser.yml` (`read_only: true`, `network_mode: none`, `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 32`, `mem_limit: 512m`).
+  - `Dockerfile` (non-root `10001:10001`, `python -I`, `pypdf==7.2.0`, `Pillow==11.1.0`, `tesseract-ocr 5.5.0-1+b1`, `tesseract-ocr-eng`/`hin`/`guj 1:4.1.0-2`, `poppler-utils 25.03.0-5+deb13u4`, copies `document_parser.py` and `sidecar_server.py`).
+  - **Two deployment modes (zero `/var/run/docker.sock` required in production):**
+    - *Single-shot CLI container (`DockerContainerSandboxParser`)*: uses `seccomp-parser.json` (`SCMP_ACT_ERRNO` allowlist with **zero** network syscalls, blocking `socket`/`connect`/`bind`/`listen`/`accept`/`mount`/`ptrace`/`bpf`/`setns`/`unshare`; minimal `fork`/`clone` strictly for `pdftoppm`/`tesseract` under `pids_limit: 32`).
+    - *Hardened HTTP sidecar (`docker-compose.parser.yml` + `sidecar_server.py` + `SidecarParserClient`)*: recommended production topology avoiding `docker.sock` completely. Uses `seccomp-sidecar.json` (adds minimal HTTP/event-loop syscalls while keeping all container-escape syscalls blocked), `internal: true` network `parser_internal` (zero egress, zero published ports), `user: "10001:10001"`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 32`, `mem_limit: 512m`, `cpus: "1.0"`, ephemeral `tmpfs /tmp`, bounded concurrency (`NYAYA_PARSER_MAX_CONCURRENCY=4`), socket timeout (`NYAYA_PARSER_REQUEST_TIMEOUT_SEC=60`), UTF-8 bytes `hmac.compare_digest` bearer auth, strict `Content-Type: application/octet-stream`, `Transfer-Encoding` rejection, language allowlist, and zero DB/Redis credentials or encryption keys.
   - Build locally using a clean context (avoiding `.venv-wsl/`):
     ```powershell
     docker build -t nyayaai-parser-sandbox:local -f infrastructure/parser-sandbox/Dockerfile <clean_context>
     ```
-  - `DockerContainerSandboxParser` invokes this image ephemerally (`--rm -i`, stdin/stdout bounded JSON, explicit `docker rm -f` on timeout, zero secrets/DB creds/Docker socket). `backend/app/main.py` auto-selects it in production or whenever Docker + `seccomp-parser.json` are available.
-- **Measured OCR Note:** On clean synthetic fixtures inside `nyayaai-parser-sandbox:local`, `guj` and `eng+hin+guj` achieved `CER=0.0`, `eng` `CER=0.0185`, `hin` `CER=0.0179`, while 90°-rotated English without OSD pre-rotation scored `CER=0.9815` (auto-rotation/deskew not yet implemented).
-- **Linux Filesystem Verification (Target Production Host):**
-  - Run `storage_service` capability & publication tests on the actual production `ext4`/`xfs` mount (and `dm-flakey` `fsync` crash tests where available) before production sign-off (`C-25`/`P-16`/`OD-15`). Docker Linux `overlayfs` and `tmpfs` checks pass locally; `xfs`/`ext4` `S_DEAD` and `dm-flakey` remain unverified on Windows Docker Desktop.
+  - Run sidecar topology (inject token from secret manager, never commit):
+    ```powershell
+    $env:NYAYA_PARSER_SIDECAR_TOKEN = "<strong-random-token-at-least-32-chars>"
+    docker compose -f infrastructure/parser-sandbox/docker-compose.parser.yml up -d --wait
+    ```
+- **Measured OCR Orientation & Deskew Note (`auto_orient=True` default, `DEFAULT_MIN_OSD_CONFIDENCE = 1.0`):**
+  - Uses EXIF transpose, Tesseract `--psm 0 -l osd` (90°/180°/270° correction when `confidence >= 1.0`), and horizontal projection-profile variance micro-deskew (±6°, >10% improvement threshold), with safe low-confidence fallback leaving image untouched.
+  - Measured on clean synthetic fixtures inside hardened `nyayaai-parser-sandbox:local` (non-root, read-only, seccomp): `eng_rot90.png` improved from `CER=0.9815 / WER=1.0000` to **`CER=0.0185 / WER=0.1250`**; `eng_rot180.png` from `CER=0.9630 / WER=1.0000` to **`CER=0.0185 / WER=0.1250`**; `eng_rot270.png` remained `CER=0.0185 / WER=0.1250` (OSD confirmed `270°`, `conf=1.46`); `eng_skew3.png` detected exact `-3.0°` micro-deskew (`CER=0.0185 / WER=0.1250`); `guj.png` and `mixed.png` stayed **`CER=0.0000 / WER=0.0000`** (wrong Gujarati OSD guess `180°` at `conf=0.23` cleanly rejected); `hin.png` stayed `CER=0.0179 / WER=0.1111`. Real scanned government-document evaluation remains pending user-supplied fixtures.
+- **Linux Filesystem Verification (Target Production Host Procedure):**
+  - Docker Desktop VM runs kernel `7.0.14-linuxkit` without `mkfs.ext4`, `mkfs.xfs`, `dmsetup`, or `/dev/mapper` (`losetup` is present); `overlayfs` and `tmpfs` checks pass locally, while raw `ext4`/`xfs` `S_DEAD` and `dm-flakey` crash tests **must** be executed on a dedicated Linux production-target host (`C-25`/`P-16`/`OD-15`):
+    ```bash
+    # On target Linux host with disposable loopback ext4/xfs image (NEVER touch production data):
+    # 1. Create and format a disposable 256 MiB loopback image:
+    truncate -s 256M /tmp/nyaya_fs_test.img
+    mkfs.ext4 -F /tmp/nyaya_fs_test.img   # or mkfs.xfs -f /tmp/nyaya_fs_test.img
+    sudo mkdir -p /mnt/nyaya_fs_test
+    sudo mount -o loop /tmp/nyaya_fs_test.img /mnt/nyaya_fs_test
+    # 2. Run storage publication/O_NOFOLLOW/renameat2/fsync race verification against /mnt/nyaya_fs_test.
+    # 3. For power-loss durability, wrap loop device with dmsetup flakey (root required) and replay recovery.
+    # 4. Unmount and remove disposable image:
+    sudo umount /mnt/nyaya_fs_test && rm -f /tmp/nyaya_fs_test.img
+    ```
 

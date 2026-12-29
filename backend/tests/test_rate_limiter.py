@@ -1745,11 +1745,16 @@ def test_user03_lifespan_warms_dummy_hash_only_outside_test_env(monkeypatch) -> 
             assert client.get("/api/v1/health").status_code == 200
         assert warm_calls == 0
 
+        from pydantic import SecretStr
+
         prod_settings = settings.model_copy(
             update={
                 "ENVIRONMENT": "production",
                 "JWT_SECRET_KEY": "prod-secret-key-with-sufficient-entropy-32+",
                 "BACKEND_CORS_ORIGINS": ["https://nyayaai.example.com"],
+                "PARSER_BACKEND": "sidecar",
+                "PARSER_SIDECAR_URL": "http://parser-sandbox.internal:8090",
+                "PARSER_SIDECAR_TOKEN": SecretStr("ProdSidecar_TestTok_9f4b8a7c2e1d6034!"),
             }
         )
         prod_app = create_app(prod_settings)

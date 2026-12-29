@@ -1,0 +1,75 @@
+# Hardened Linux parser sidecar topology (M2-04 OD-05 / C-24).
+# Eliminates mounting /var/run/docker.sock into the FastAPI backend container.
+#
+# Production backend integration (add to your backend service in unified Compose):
+#   networks:
+#     - parser_internal
+#   environment:
+#     PARSER_BACKEND: "sidecar"
+#     PARSER_SIDECAR_URL: "http://parser-sandbox:8090"
+#     PARSER_SIDECAR_TOKEN: "${NYAYA_PARSER_SIDECAR_TOKEN:?NYAYA_PARSER_SIDECAR_TOKEN is required}"
+#     PARSER_SIDECAR_TIMEOUT_SECONDS: "30"
+#     PARSER_MAX_REQUEST_BYTES: "16777216"
+#     PARSER_MAX_RESPONSE_BYTES: "4194304"
+#
+# Security guarantees:
+# - Non-root UID/GID 10001:10001, read-only rootfs, zero host mounts, zero published ports.
+# - Internal-only Docker network (zero internet egress).
+# - cap_drop: ALL, no-new-privileges: true, strict seccomp-sidecar.json allowlist.
+# - Bounded CPU, memory, PIDs, ephemeral tmpfs, concurrency semaphore, request/response caps.
+# - Zero DB credentials, zero Redis credentials, zero encryption keys.
+# - Secret generation: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+services:
+  parser-sandbox:
+    build:
+      context: ../..
+      dockerfile: infrastructure/parser-sandbox/Dockerfile
+    image: nyayaai-parser-sandbox:local
+    entrypoint: ["python", "-I", "/app/sidecar_server.py"]
+    user: "10001:10001"
+    read_only: true
+    networks:
+      - parser_internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp-sidecar.json
+    pids_limit: 32
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: "1.0"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      TMPDIR: /tmp
+      OMP_THREAD_LIMIT: "1"
+      NYAYA_PARSE_CPU_SEC: "20"
+      NYAYA_PARSE_MEM_BYTES: "536870912"
+      NYAYA_PARSER_SIDECAR_HOST: "0.0.0.0"
+      NYAYA_PARSER_SIDECAR_PORT: "8090"
+      NYAYA_PARSER_MAX_REQUEST_BYTES: "16777216"
+      NYAYA_PARSER_MAX_RESPONSE_BYTES: "4194304"
+      NYAYA_PARSER_MAX_CONCURRENCY: "4"
+      NYAYA_PARSER_REQUEST_TIMEOUT_SEC: "60"
+      # Inject via deployment secret manager (min 32 chars in production; server enforces >= 16).
+      NYAYA_PARSER_SIDECAR_TOKEN: "${NYAYA_PARSER_SIDECAR_TOKEN:?NYAYA_PARSER_SIDECAR_TOKEN is required}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-I",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+networks:
+  parser_internal:
+    internal: true

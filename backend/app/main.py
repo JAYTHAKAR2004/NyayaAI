@@ -35,6 +35,8 @@ from app.db.session import SessionLocal
 from app.services.document_crypto import DocumentCryptoError, DocumentKeyring
 from app.services.document_parser import (
     DockerContainerSandboxParser,
+    DocumentParserSandboxProtocol,
+    SidecarParserClient,
     SubprocessIsolatedParser,
     TesseractCliOcrService,
 )
@@ -421,6 +423,46 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+def build_document_parser(app_settings: Settings) -> DocumentParserSandboxProtocol:
+    """Resolve and validate the configured isolated document parser backend (zero globals).
+
+    Backend selection rules:
+    - Production (``ENVIRONMENT='production'``): MUST explicitly set ``PARSER_BACKEND='sidecar'``
+      with valid ``PARSER_SIDECAR_URL`` and ``PARSER_SIDECAR_TOKEN``; never falls back to
+      ``docker_cli`` or ``subprocess``.
+    - Non-production ``sidecar``: requires valid ``PARSER_SIDECAR_URL`` & ``PARSER_SIDECAR_TOKEN``.
+    - Non-production ``docker_cli``: uses single-shot hardened ``DockerContainerSandboxParser``.
+    - Non-production ``subprocess``: uses isolated child Python subprocess.
+    - Non-production ``auto``: uses ``sidecar`` when ``PARSER_SIDECAR_URL`` is set, else
+      ``docker_cli`` when ready, else ``subprocess``.
+    """
+    is_production = app_settings.ENVIRONMENT == "production"
+    backend = app_settings.PARSER_BACKEND
+
+    if is_production and backend != "sidecar":
+        raise ValueError(
+            "Production requires explicit PARSER_BACKEND='sidecar'; "
+            "fallback to docker_cli or subprocess is prohibited."
+        )
+
+    if backend == "sidecar":
+        return SidecarParserClient.from_settings(app_settings)
+
+    if backend == "docker_cli":
+        return DockerContainerSandboxParser()
+
+    if backend == "subprocess":
+        return SubprocessIsolatedParser()
+
+    # Non-production backend == "auto"
+    if app_settings.PARSER_SIDECAR_URL:
+        return SidecarParserClient.from_settings(app_settings)
+    container_sandbox = DockerContainerSandboxParser()
+    if container_sandbox.capabilities().sandbox_production_ready:
+        return container_sandbox
+    return SubprocessIsolatedParser()
+
+
 def create_app(
     app_settings: Settings = settings,
     *,
@@ -428,6 +470,7 @@ def create_app(
     document_processor: ClaimedDocumentJobProcessor | None = None,
     document_worker_leadership: WorkerLeadershipProtocol | None = None,
     document_session_factory: Callable[[], Session] | None = None,
+    document_parser: DocumentParserSandboxProtocol | None = None,
 ) -> FastAPI:
     """Create configured FastAPI application with environment-appropriate security controls."""
     if document_worker is not None and document_processor is not None:
@@ -465,7 +508,15 @@ def create_app(
 
     document_storage: LocalPrivateStorageService | None = None
     document_keyring: DocumentKeyring | None = None
+    owned_parser_client: DocumentParserSandboxProtocol | None = None
+    active_parser: DocumentParserSandboxProtocol | None = document_parser
     document_worker_instance: DocumentWorkerProtocol | None = document_worker
+
+    # Fail closed immediately in production or when explicit sidecar backend config is invalid.
+    if document_parser is None and (is_production or app_settings.PARSER_BACKEND == "sidecar"):
+        owned_parser_client = build_document_parser(app_settings)
+        active_parser = owned_parser_client
+
     if (
         document_worker_instance is None
         and document_processor is None
@@ -479,16 +530,13 @@ def create_app(
                 app_settings.DOCUMENT_STORAGE_DIR,
                 require_production_safe=is_production,
             )
-            container_sandbox = DockerContainerSandboxParser()
-            parser_impl = (
-                container_sandbox
-                if is_production or container_sandbox.capabilities().sandbox_production_ready
-                else SubprocessIsolatedParser()
-            )
+            if active_parser is None:
+                owned_parser_client = build_document_parser(app_settings)
+                active_parser = owned_parser_client
             document_processor = NyayaDocumentJobProcessor(
                 storage=document_storage,
                 keyring=document_keyring,
-                parser=parser_impl,
+                parser=active_parser,
                 ocr_service=TesseractCliOcrService(tesseract_cmd=app_settings.TESSERACT_CMD),
                 enable_ocr=app_settings.DOCUMENT_ENABLE_OCR,
                 ocr_languages=app_settings.DOCUMENT_OCR_LANGUAGES,
@@ -499,6 +547,9 @@ def create_app(
                 metrics=document_metrics,
             )
         except DocumentCryptoError as exc:
+            if owned_parser_client is not None and hasattr(owned_parser_client, "close"):
+                owned_parser_client.close()
+                owned_parser_client = None
             logger.warning(
                 "Document worker auto-wiring skipped: encryption keyring invalid",
                 extra={"error_type": type(exc).__name__},
@@ -573,8 +624,17 @@ def create_app(
                     extra={"error_type": type(shutdown_exc).__name__},
                 )
             finally:
-                if rate_limit_store is not None:
-                    await rate_limit_store.close()
+                try:
+                    if owned_parser_client is not None and hasattr(owned_parser_client, "close"):
+                        await asyncio.to_thread(owned_parser_client.close)
+                except Exception as close_exc:
+                    logger.warning(
+                        "Parser client shutdown raised an error",
+                        extra={"error_type": type(close_exc).__name__},
+                    )
+                finally:
+                    if rate_limit_store is not None:
+                        await rate_limit_store.close()
 
     application = FastAPI(
         title=app_settings.APP_NAME,
@@ -596,6 +656,7 @@ def create_app(
     application.state.document_keyring = document_keyring
     application.state.document_admission = document_admission
     application.state.document_metrics = document_metrics
+    application.state.parser_client = active_parser
 
     # Configure CORS
     application.add_middleware(

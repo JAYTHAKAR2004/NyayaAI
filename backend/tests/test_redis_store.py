@@ -798,6 +798,9 @@ def test_failures_timeouts_oom_crossslot_malformed_responses_and_lifecycle(caplo
         RATE_LIMIT_BACKEND="redis",
         REDIS_URL=secret_url,
         REDIS_TIMEOUT_SECONDS=0.05,
+        PARSER_BACKEND="sidecar",
+        PARSER_SIDECAR_URL="http://parser-sandbox.internal:8090",
+        PARSER_SIDECAR_TOKEN="ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
     )
 
     async def _run() -> None:
