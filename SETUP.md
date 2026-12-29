@@ -178,3 +178,25 @@ Set-Location backend
 - **CORS blocked between `:3000` and `:8000`:** Ensure `BACKEND_CORS_ORIGINS` in `backend/.env` is valid JSON (e.g. `["http://localhost:3000"]`).
 - **Frontend shows "FastAPI Backend Not Connected":** Start Uvicorn on port `8000` and click **Retry Connection** on `/dashboard`.
 
+---
+
+## 8. M2-04 Document Storage, Sandbox & OCR Configuration
+
+- **Environment variables (`backend/app/core/config.py`):**
+  - `DOCUMENT_STORAGE_DIR` (default `private_storage/documents`) — private encrypted object root (`objects/` + `staging/`). Production (`ENVIRONMENT=production`) enforces Linux `O_NOFOLLOW` and `libc.renameat2(RENAME_NOREPLACE)`.
+  - `DOCUMENT_ENCRYPTION_KEY` / `DOCUMENT_ENCRYPTION_KEY_VERSION` (`v1`) / `DOCUMENT_LEGACY_ENCRYPTION_KEYS` — AES-256-GCM 32-byte keys (never committed or logged).
+  - `DOCUMENT_MAX_FILE_SIZE_BYTES` (`15728640`), `DOCUMENT_MAX_USER_QUOTA_BYTES` (`104857600`), `DOCUMENT_MAX_USER_COUNT` (`50`), `DOCUMENT_MAX_PDF_PAGES` (`50`), `DOCUMENT_MAX_IMAGE_PIXELS` (`25000000`).
+  - `DOCUMENT_MAX_CONCURRENT_JOBS` (`2`), `DOCUMENT_MAX_QUEUED_JOBS` (`32`), `DOCUMENT_STALE_JOB_SECONDS` (`300`), `DOCUMENT_MAX_PROCESSING_ATTEMPTS` (`3`), `DOCUMENT_OCR_TIMEOUT_SECONDS` (`30.0`).
+  - `DOCUMENT_IDEMPOTENCY_TTL_SECONDS` (`604800`, 7 days), `DOCUMENT_INTENT_AUDIT_TTL_SECONDS` (`7776000`, 90 days) (`OD-16`).
+  - Optional PostgreSQL controls (`P-02`, unset by default): `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_STATEMENT_TIMEOUT_MS`, `DB_IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_TCP_USER_TIMEOUT_MS`.
+- **Hardened Linux Parser Sandbox (`infrastructure/parser-sandbox/`):**
+  - `Dockerfile` (non-root `10001:10001`, `python -I`, `pypdf==7.2.0`, `tesseract-ocr 5.5.0-1+b1`, `tesseract-ocr-eng`/`hin`/`guj 1:4.1.0-2`, `poppler-utils 25.03.0-5+deb13u4`), `seccomp-parser.json` (`SCMP_ACT_ERRNO` allowlist blocking network, `mount`, `ptrace`, `bpf`, `setns`, `unshare`; allowing minimal `fork`/`clone` strictly for `pdftoppm`/`tesseract` under `pids_limit: 32`), and `docker-compose.parser.yml` (`read_only: true`, `network_mode: none`, `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 32`, `mem_limit: 512m`).
+  - Build locally using a clean context (avoiding `.venv-wsl/`):
+    ```powershell
+    docker build -t nyayaai-parser-sandbox:local -f infrastructure/parser-sandbox/Dockerfile <clean_context>
+    ```
+  - `DockerContainerSandboxParser` invokes this image ephemerally (`--rm -i`, stdin/stdout bounded JSON, explicit `docker rm -f` on timeout, zero secrets/DB creds/Docker socket). `backend/app/main.py` auto-selects it in production or whenever Docker + `seccomp-parser.json` are available.
+- **Measured OCR Note:** On clean synthetic fixtures inside `nyayaai-parser-sandbox:local`, `guj` and `eng+hin+guj` achieved `CER=0.0`, `eng` `CER=0.0185`, `hin` `CER=0.0179`, while 90°-rotated English without OSD pre-rotation scored `CER=0.9815` (auto-rotation/deskew not yet implemented).
+- **Linux Filesystem Verification (Target Production Host):**
+  - Run `storage_service` capability & publication tests on the actual production `ext4`/`xfs` mount (and `dm-flakey` `fsync` crash tests where available) before production sign-off (`C-25`/`P-16`/`OD-15`). Docker Linux `overlayfs` and `tmpfs` checks pass locally; `xfs`/`ext4` `S_DEAD` and `dm-flakey` remain unverified on Windows Docker Desktop.
+

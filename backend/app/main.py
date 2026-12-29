@@ -1,5 +1,6 @@
 import asyncio
 from collections import deque
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 import hashlib
 import ipaddress
@@ -12,12 +13,15 @@ import jwt
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import ClientDisconnect
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, settings
 from app.core.jwt import decode_access_token
+from app.core.document_admission import DocumentAdmissionController
+from app.core.document_metrics import DocumentObservability
 from app.core.rate_limit import InMemoryRateLimitStore, RateLimitDecision, RateLimitStore
 from app.core.redis_client import (
     RedisClientManager,
@@ -27,6 +31,22 @@ from app.core.redis_client import (
 )
 from app.core.redis_store import RedisRateLimitStore
 from app.core.security import get_dummy_password_hash
+from app.db.session import SessionLocal
+from app.services.document_crypto import DocumentCryptoError, DocumentKeyring
+from app.services.document_parser import (
+    DockerContainerSandboxParser,
+    SubprocessIsolatedParser,
+    TesseractCliOcrService,
+)
+from app.services.document_processor import NyayaDocumentJobProcessor
+from app.services.document_storage_service import LocalPrivateStorageService
+from app.services.document_worker import DocumentWorkerProtocol
+from app.services.document_worker_v2 import (
+    ClaimedDocumentJobProcessor,
+    DocumentWorkerV2,
+    PostgresAdvisoryLeaderLock,
+    WorkerLeadershipProtocol,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -401,8 +421,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
-def create_app(app_settings: Settings = settings) -> FastAPI:
+def create_app(
+    app_settings: Settings = settings,
+    *,
+    document_worker: DocumentWorkerProtocol | None = None,
+    document_processor: ClaimedDocumentJobProcessor | None = None,
+    document_worker_leadership: WorkerLeadershipProtocol | None = None,
+    document_session_factory: Callable[[], Session] | None = None,
+) -> FastAPI:
     """Create configured FastAPI application with environment-appropriate security controls."""
+    if document_worker is not None and document_processor is not None:
+        raise ValueError("Pass at most one of document_worker or document_processor.")
+
     is_production = app_settings.ENVIRONMENT == "production"
     cors_origins = list(app_settings.BACKEND_CORS_ORIGINS)
     if is_production and any(
@@ -421,6 +451,78 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
             client_manager=redis_manager,
             key_prefix=app_settings.REDIS_KEY_PREFIX,
             timeout_seconds=app_settings.REDIS_TIMEOUT_SECONDS,
+        )
+
+    document_metrics = DocumentObservability()
+    document_admission: DocumentAdmissionController | None = None
+    if redis_manager is not None:
+        document_admission = DocumentAdmissionController(
+            client_manager=redis_manager,
+            global_limit=max(1, app_settings.DOCUMENT_MAX_CONCURRENT_JOBS * 4),
+            per_user_limit=max(1, app_settings.DOCUMENT_MAX_CONCURRENT_JOBS),
+            timeout_seconds=app_settings.REDIS_TIMEOUT_SECONDS,
+        )
+
+    document_storage: LocalPrivateStorageService | None = None
+    document_keyring: DocumentKeyring | None = None
+    document_worker_instance: DocumentWorkerProtocol | None = document_worker
+    if (
+        document_worker_instance is None
+        and document_processor is None
+        and app_settings.ENVIRONMENT != "test"
+        and app_settings.DOCUMENT_ENCRYPTION_KEY is not None
+        and app_settings.DATABASE_URL.startswith("postgresql")
+    ):
+        try:
+            document_keyring = DocumentKeyring.from_settings(app_settings)
+            document_storage = LocalPrivateStorageService(
+                app_settings.DOCUMENT_STORAGE_DIR,
+                require_production_safe=is_production,
+            )
+            container_sandbox = DockerContainerSandboxParser()
+            parser_impl = (
+                container_sandbox
+                if is_production or container_sandbox.capabilities().sandbox_production_ready
+                else SubprocessIsolatedParser()
+            )
+            document_processor = NyayaDocumentJobProcessor(
+                storage=document_storage,
+                keyring=document_keyring,
+                parser=parser_impl,
+                ocr_service=TesseractCliOcrService(tesseract_cmd=app_settings.TESSERACT_CMD),
+                enable_ocr=app_settings.DOCUMENT_ENABLE_OCR,
+                ocr_languages=app_settings.DOCUMENT_OCR_LANGUAGES,
+                ocr_timeout_seconds=app_settings.DOCUMENT_OCR_TIMEOUT_SECONDS,
+                max_file_size_bytes=app_settings.DOCUMENT_MAX_FILE_SIZE_BYTES,
+                max_pdf_pages=app_settings.DOCUMENT_MAX_PDF_PAGES,
+                max_image_pixels=app_settings.DOCUMENT_MAX_IMAGE_PIXELS,
+                metrics=document_metrics,
+            )
+        except DocumentCryptoError as exc:
+            logger.warning(
+                "Document worker auto-wiring skipped: encryption keyring invalid",
+                extra={"error_type": type(exc).__name__},
+            )
+
+    if document_worker_instance is None and document_processor is not None:
+        leadership = (
+            document_worker_leadership
+            if document_worker_leadership is not None
+            else PostgresAdvisoryLeaderLock(app_settings.DATABASE_URL)
+        )
+        document_worker_instance = DocumentWorkerV2(
+            session_factory=document_session_factory or SessionLocal,
+            processor=document_processor,
+            leadership=leadership,
+            max_concurrent_jobs=app_settings.DOCUMENT_MAX_CONCURRENT_JOBS,
+            max_queued_jobs=app_settings.DOCUMENT_MAX_QUEUED_JOBS,
+            stale_after_seconds=app_settings.DOCUMENT_STALE_JOB_SECONDS,
+            max_attempts=app_settings.DOCUMENT_MAX_PROCESSING_ATTEMPTS,
+            job_timeout_seconds=app_settings.DOCUMENT_OCR_TIMEOUT_SECONDS,
+        )
+    elif document_worker_instance is None and app_settings.ENVIRONMENT != "test":
+        logger.info(
+            "DocumentWorkerV2 not started: no ClaimedDocumentJobProcessor configured"
         )
 
     @asynccontextmanager
@@ -445,14 +547,34 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
                 raise
 
         application.state.redis_lifespan_active = True
+        worker_startup_attempted = False
         try:
             if app_settings.ENVIRONMENT != "test":
                 get_dummy_password_hash()
+            if document_worker_instance is not None:
+                if application.state.document_worker_lifespan_active:
+                    logger.warning(
+                        "DocumentWorkerV2 already active; skipping duplicate startup"
+                    )
+                else:
+                    worker_startup_attempted = True
+                    await document_worker_instance.startup()
+                    application.state.document_worker_lifespan_active = True
             yield
         finally:
+            application.state.document_worker_lifespan_active = False
             application.state.redis_lifespan_active = False
-            if rate_limit_store is not None:
-                await rate_limit_store.close()
+            try:
+                if document_worker_instance is not None and worker_startup_attempted:
+                    await document_worker_instance.shutdown()
+            except Exception as shutdown_exc:
+                logger.warning(
+                    "DocumentWorkerV2 shutdown raised an error",
+                    extra={"error_type": type(shutdown_exc).__name__},
+                )
+            finally:
+                if rate_limit_store is not None:
+                    await rate_limit_store.close()
 
     application = FastAPI(
         title=app_settings.APP_NAME,
@@ -468,6 +590,12 @@ def create_app(app_settings: Settings = settings) -> FastAPI:
     application.state.redis_client_manager = redis_manager
     application.state.rate_limit_store = rate_limit_store
     application.state.redis_lifespan_active = False
+    application.state.document_worker = document_worker_instance
+    application.state.document_worker_lifespan_active = False
+    application.state.document_storage = document_storage
+    application.state.document_keyring = document_keyring
+    application.state.document_admission = document_admission
+    application.state.document_metrics = document_metrics
 
     # Configure CORS
     application.add_middleware(
