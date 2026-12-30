@@ -15,9 +15,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VALID_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
 VALID_RATE_LIMIT_BACKENDS = frozenset({"memory", "redis"})
+VALID_PARSER_BACKENDS = frozenset({"auto", "sidecar", "docker_cli", "subprocess"})
 VALID_OCR_LANGUAGES = frozenset({"eng", "hin", "guj"})
 ALLOWED_JWT_ALGORITHMS = frozenset({"HS256", "HS384", "HS512", "RS256", "ES256"})
 MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
+MIN_SIDECAR_TOKEN_LENGTH = 16
+MIN_PRODUCTION_SIDECAR_TOKEN_LENGTH = 32
 AES_GCM_KEY_BYTES = 32
 _KEY_VERSION_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 _OCR_LANG_TOKEN_RE = re.compile(r"^[a-z]{3}$")
@@ -82,6 +85,14 @@ class Settings(BaseSettings):
     CONSTITUTION_V2_CHUNKS_PATH: str = "reports/constitution_chunks_v2/chunks.jsonl"
     RAG_ENABLE_V2_VECTOR_RETRIEVAL: bool = False
     RAG_RRF_CONSTANT: int = 60
+    RAG_BM25_TIMEOUT_SECONDS: float = 2.0
+    RAG_VECTOR_TIMEOUT_SECONDS: float = 3.0
+    RAG_MAX_QUERY_LENGTH: int = 1000
+    RAG_DEFAULT_TOP_K: int = 10
+    RAG_MAX_TOP_K: int = 25
+    RAG_CANDIDATE_K: int = 20
+    BNS_CHUNKS_PATH: str = "data/legal_corpus/bns/bns_chunks.jsonl"
+    BNS_SOURCE_MANIFEST_PATH: str = "data/legal_sources/bns/bns_source_manifest.json"
     TRUSTED_PROXIES: list[str] = []
 
     # Distributed rate limiting (WEB_CONCURRENCY must match actual process manager workers)
@@ -113,6 +124,16 @@ class Settings(BaseSettings):
     # Retention policies (OD-16 approved; policy only — never authorizes deleting active/PURGE/QUARANTINED data)
     DOCUMENT_IDEMPOTENCY_TTL_SECONDS: int = 604800
     DOCUMENT_INTENT_AUDIT_TTL_SECONDS: int = 7776000
+
+    # Isolated document parser backend selection (M2-04 OD-05 / C-24)
+    # Supported: "auto" | "sidecar" | "docker_cli" | "subprocess"
+    # Production MUST explicitly set PARSER_BACKEND="sidecar" with valid URL and >= 32-char token.
+    PARSER_BACKEND: Literal["auto", "sidecar", "docker_cli", "subprocess"] = "auto"
+    PARSER_SIDECAR_URL: str | None = None
+    PARSER_SIDECAR_TOKEN: SecretStr | None = Field(default=None, repr=False)
+    PARSER_SIDECAR_TIMEOUT_SECONDS: float = 30.0
+    PARSER_MAX_REQUEST_BYTES: int = 16 * 1024 * 1024
+    PARSER_MAX_RESPONSE_BYTES: int = 4 * 1024 * 1024
 
     # PostgreSQL session timeout & pool settings (P-02; None = unset / pending deployment validation)
     # tcp_user_timeout is a client-side libpq TCP option, NOT a PostgreSQL server-side timeout.
@@ -580,6 +601,149 @@ class Settings(BaseSettings):
             raise ValueError("DOCUMENT_LEGACY_ENCRYPTION_KEYS must not be blank.")
         _parse_legacy_encryption_keys_json(cleaned)
         return cleaned
+
+    @field_validator("PARSER_BACKEND", mode="before")
+    @classmethod
+    def _validate_parser_backend(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("PARSER_BACKEND must be a string.")
+        normalized = value.strip().lower()
+        if normalized not in VALID_PARSER_BACKENDS:
+            raise ValueError(
+                f"Invalid PARSER_BACKEND; expected one of: {sorted(VALID_PARSER_BACKENDS)}."
+            )
+        return normalized
+
+    @field_validator("PARSER_SIDECAR_URL", mode="before")
+    @classmethod
+    def _normalize_parser_sidecar_url(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("PARSER_SIDECAR_URL must be a string.")
+        cleaned = value.strip()
+        return cleaned.rstrip("/") if cleaned else None
+
+    @field_validator("PARSER_SIDECAR_TOKEN", mode="before")
+    @classmethod
+    def _normalize_parser_sidecar_token(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if not isinstance(value, str):
+            raise ValueError("PARSER_SIDECAR_TOKEN must be a string.")
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("PARSER_SIDECAR_TIMEOUT_SECONDS", mode="before")
+    @classmethod
+    def _validate_parser_sidecar_timeout(cls, value: object) -> float:
+        if isinstance(value, bool):
+            raise ValueError("PARSER_SIDECAR_TIMEOUT_SECONDS must be a positive finite number.")
+        try:
+            timeout = float(value) if isinstance(value, (int, float, str)) else -1.0
+        except ValueError as exc:
+            raise ValueError("PARSER_SIDECAR_TIMEOUT_SECONDS must be a positive finite number.") from exc
+        if not math.isfinite(timeout) or timeout <= 0.0 or timeout > 300.0:
+            raise ValueError("PARSER_SIDECAR_TIMEOUT_SECONDS must be between 0 (exclusive) and 300 seconds.")
+        return timeout
+
+    @field_validator("PARSER_MAX_REQUEST_BYTES", "PARSER_MAX_RESPONSE_BYTES", mode="before")
+    @classmethod
+    def _validate_parser_size_limits(cls, value: object, info) -> int:
+        if isinstance(value, bool):
+            raise ValueError(f"{info.field_name} must be a positive integer.")
+        try:
+            parsed = int(value) if isinstance(value, (int, str)) else -1
+        except ValueError as exc:
+            raise ValueError(f"{info.field_name} must be a positive integer.") from exc
+        if parsed <= 0:
+            raise ValueError(f"{info.field_name} must be a positive integer.")
+        return parsed
+
+    @model_validator(mode="after")
+    def _validate_parser_configuration(self) -> "Settings":
+        if self.PARSER_MAX_REQUEST_BYTES < self.DOCUMENT_MAX_FILE_SIZE_BYTES:
+            raise ValueError(
+                "PARSER_MAX_REQUEST_BYTES must be >= DOCUMENT_MAX_FILE_SIZE_BYTES."
+            )
+        if self.PARSER_MAX_REQUEST_BYTES > 67_108_864:
+            raise ValueError("PARSER_MAX_REQUEST_BYTES cannot exceed 64 MiB (67108864 bytes).")
+        if self.PARSER_MAX_RESPONSE_BYTES < 65_536 or self.PARSER_MAX_RESPONSE_BYTES > 16_777_216:
+            raise ValueError(
+                "PARSER_MAX_RESPONSE_BYTES must be between 65536 and 16777216 bytes."
+            )
+
+        if self.ENVIRONMENT == "production" and self.PARSER_BACKEND != "sidecar":
+            if self.PARSER_BACKEND == "subprocess":
+                raise ValueError(
+                    "Unisolated PARSER_BACKEND='subprocess' is prohibited in production."
+                )
+            raise ValueError(
+                f"Production requires explicit PARSER_BACKEND='sidecar'; "
+                f"{self.PARSER_BACKEND!r} is prohibited in production."
+            )
+
+        has_url = bool(self.PARSER_SIDECAR_URL)
+        has_token = self.PARSER_SIDECAR_TOKEN is not None and bool(
+            self.PARSER_SIDECAR_TOKEN.get_secret_value().strip()
+        )
+        sidecar_active = self.PARSER_BACKEND == "sidecar" or has_url or has_token
+        if not sidecar_active:
+            return self
+
+        if not has_url:
+            raise ValueError("PARSER_SIDECAR_URL is required when using the parser sidecar backend.")
+        if not has_token:
+            raise ValueError("PARSER_SIDECAR_TOKEN is required when using the parser sidecar backend.")
+
+        assert self.PARSER_SIDECAR_URL is not None and self.PARSER_SIDECAR_TOKEN is not None
+        try:
+            parsed = urlparse(self.PARSER_SIDECAR_URL)
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("PARSER_SIDECAR_URL is malformed or contains an invalid port.") from exc
+
+        scheme = (parsed.scheme or "").lower()
+        if (
+            scheme not in ("http", "https")
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.params
+            or any(ch.isspace() for ch in self.PARSER_SIDECAR_URL)
+        ):
+            raise ValueError(
+                "PARSER_SIDECAR_URL must be a valid http:// or https:// URL without credentials, query, or fragment."
+            )
+        if port is not None and (port < 1 or port > 65535):
+            raise ValueError("PARSER_SIDECAR_URL port must be between 1 and 65535.")
+
+        token = self.PARSER_SIDECAR_TOKEN.get_secret_value().strip()
+        min_len = (
+            MIN_PRODUCTION_SIDECAR_TOKEN_LENGTH
+            if self.ENVIRONMENT == "production"
+            else MIN_SIDECAR_TOKEN_LENGTH
+        )
+        if len(token) < min_len:
+            raise ValueError(
+                f"PARSER_SIDECAR_TOKEN must be at least {min_len} characters in {self.ENVIRONMENT}."
+            )
+        if self.ENVIRONMENT == "production":
+            lowered = token.lower()
+            if (
+                lowered in _WEAK_SECRET_EXACT
+                or any(marker in lowered for marker in _WEAK_SECRET_MARKERS)
+                or len(set(lowered)) < 6
+            ):
+                raise ValueError(
+                    "PARSER_SIDECAR_TOKEN uses a weak or placeholder value and is rejected in production."
+                )
+
+        return self
 
     @model_validator(mode="after")
     def _validate_document_configuration(self) -> "Settings":

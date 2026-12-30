@@ -100,6 +100,13 @@ def test_config_rejects_invalid_environment_algorithm_and_blank_secret():
             )
 
 
+_VALID_PROD_SIDECAR = {
+    "PARSER_BACKEND": "sidecar",
+    "PARSER_SIDECAR_URL": "http://parser-sandbox.internal:8090",
+    "PARSER_SIDECAR_TOKEN": "ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
+}
+
+
 def test_config_production_secret_and_cors_validation():
     """CONFIG-01: Production enforces strong JWT secret >= 32 chars and disallows wildcard CORS."""
     # Short secret rejected in production
@@ -109,6 +116,7 @@ def test_config_production_secret_and_cors_validation():
             JWT_SECRET_KEY="too-short-secret",
             DATABASE_URL="sqlite:///:memory:",
             BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+            **_VALID_PROD_SIDECAR,
         )
 
     # Weak placeholder secrets rejected even when >= 32 characters
@@ -123,6 +131,7 @@ def test_config_production_secret_and_cors_validation():
                 JWT_SECRET_KEY=placeholder,
                 DATABASE_URL="sqlite:///:memory:",
                 BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+                **_VALID_PROD_SIDECAR,
             )
 
     # Wildcard CORS rejected in production (credentials=True)
@@ -132,6 +141,7 @@ def test_config_production_secret_and_cors_validation():
             JWT_SECRET_KEY=_VALID_PROD_SECRET,
             DATABASE_URL="sqlite:///:memory:",
             BACKEND_CORS_ORIGINS=["*"],
+            **_VALID_PROD_SIDECAR,
         )
 
     # Empty CORS list rejected in production
@@ -141,6 +151,7 @@ def test_config_production_secret_and_cors_validation():
             JWT_SECRET_KEY=_VALID_PROD_SECRET,
             DATABASE_URL="sqlite:///:memory:",
             BACKEND_CORS_ORIGINS=[],
+            **_VALID_PROD_SIDECAR,
         )
 
     # Non-HTTPS CORS origins rejected in production
@@ -151,6 +162,7 @@ def test_config_production_secret_and_cors_validation():
                 JWT_SECRET_KEY=_VALID_PROD_SECRET,
                 DATABASE_URL="sqlite:///:memory:",
                 BACKEND_CORS_ORIGINS=[non_https],
+                **_VALID_PROD_SIDECAR,
             )
 
     # Localhost and loopback IP origins rejected in production (even over HTTPS)
@@ -170,6 +182,7 @@ def test_config_production_secret_and_cors_validation():
                 JWT_SECRET_KEY=_VALID_PROD_SECRET,
                 DATABASE_URL="sqlite:///:memory:",
                 BACKEND_CORS_ORIGINS=[loopback_origin],
+                **_VALID_PROD_SIDECAR,
             )
 
     # Valid HTTPS production settings accepted cleanly
@@ -178,6 +191,7 @@ def test_config_production_secret_and_cors_validation():
         JWT_SECRET_KEY=_VALID_PROD_SECRET,
         DATABASE_URL="sqlite:///:memory:",
         BACKEND_CORS_ORIGINS=["https://nyayaai.example", "https://app.nyayaai.example:8443"],
+        **_VALID_PROD_SIDECAR,
     )
     assert prod.ENVIRONMENT == "production"
     assert prod.JWT_ALGORITHM == "HS256"
@@ -211,6 +225,7 @@ def test_production_app_disables_docs_and_preserves_root_and_health():
         JWT_SECRET_KEY=_VALID_PROD_SECRET,
         DATABASE_URL="sqlite:///:memory:",
         BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+        **_VALID_PROD_SIDECAR,
     )
     prod_app = create_app(prod_settings)
 
@@ -314,6 +329,7 @@ def test_config_redis_rate_limit_validation_and_secret_redaction(monkeypatch):
             BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
             RATE_LIMIT_BACKEND="redis",
             REDIS_URL="redis://:TokXYZ@badhost:6379/0",
+            **_VALID_PROD_SIDECAR,
         )
     prod_err = prod_tls_exc.value
     for secret in ("TokXYZ", jwt_probe, "DbSecretLeak77"):
@@ -330,6 +346,7 @@ def test_config_redis_rate_limit_validation_and_secret_redaction(monkeypatch):
             BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
             WEB_CONCURRENCY=4,
             RATE_LIMIT_BACKEND="memory",
+            **_VALID_PROD_SIDECAR,
         )
 
     monkeypatch.setenv("WEB_CONCURRENCY", "4")
@@ -340,6 +357,7 @@ def test_config_redis_rate_limit_validation_and_secret_redaction(monkeypatch):
             JWT_SECRET_KEY=f"{_VALID_PROD_SECRET}_{jwt_probe}",
             DATABASE_URL=db_probe,
             BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
+            **_VALID_PROD_SIDECAR,
         )
     for secret in (jwt_probe, "DbSecretLeak77"):
         assert secret not in str(env_exc.value)
@@ -359,6 +377,7 @@ def test_config_redis_rate_limit_validation_and_secret_redaction(monkeypatch):
         REDIS_URL="rediss://:ProdSecret!@redis.nyayaai.internal:6380/0",
         REDIS_TIMEOUT_SECONDS=0.75,
         REDIS_KEY_PREFIX="nyayaai:{custom_rl}:v2",
+        **_VALID_PROD_SIDECAR,
     )
     assert prod_redis.WEB_CONCURRENCY == 4
     assert prod_redis.RATE_LIMIT_BACKEND == "redis"

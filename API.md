@@ -198,13 +198,29 @@ Readiness check (currently returns static ready status; will verify PostgreSQL a
 }
 ```
 
-### 4.4 Documents (Planned)
+### 4.4 Documents (Implemented — M2-04 Backend API)
 
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/documents/upload` | Bearer | Upload PDF/image (`multipart/form-data`) to encrypted private storage |
-| `GET` | `/api/v1/documents` | Bearer | List user's uploaded documents and OCR processing statuses |
-| `GET` | `/api/v1/documents/{document_id}` | Bearer | Retrieve document metadata and extracted text (if confirmed processed) |
-| `POST` | `/api/v1/documents/{document_id}/analyze` | Bearer | Trigger PyMuPDF / OCR extraction and return facts for user confirmation |
-| `DELETE` | `/api/v1/documents/{document_id}` | Bearer | Permanently delete document metadata and encrypted file |
+All endpoints live under `/api/v1/documents` in `backend/app/api/v1/endpoints/documents.py` and require `Authorization: Bearer <JWT_ACCESS_TOKEN>` with strict server-side `Document.user_id == current_user.id` ownership checks (returning `404` for missing or foreign IDs to avoid enumeration).
+
+| Method | Endpoint | Auth | Status Codes | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/documents/upload` | Bearer + `Idempotency-Key` (UUID) | `201`, `200` (replay), `409`, `410`, `413`, `415`, `422`, `503` | Bounded pure-Python streaming `multipart/form-data` upload (allowlist: `file` and optional `complaint_id`; `document_type` rejected per `OD-14`). Validates PDF/PNG/JPEG/DOCX content signatures, size (`<= 15 MiB`), image pixels (`<= 25 MP`), and ZIP-bomb rules; encrypts with AES-256-GCM; stores under private root; enforces per-user quota (`100 MiB` / `50` docs) and complaint ownership (`P-24`). |
+| `GET` | `/api/v1/documents` | Bearer | `200`, `401` | Paginated owner-scoped list (`limit` 1–50, `offset >= 0`) plus `quota_used_bytes` and `quota_limit_bytes`. |
+| `GET` | `/api/v1/documents/{document_id}` | Bearer | `200`, `401`, `404` | Owner-scoped metadata and processing status (never exposes `storage_key`, nonces, or encryption keys). |
+| `GET` | `/api/v1/documents/{document_id}/text` | Bearer | `200`, `401`, `404`, `503` | Returns decrypted versioned `DocumentTextEnvelope` and extraction limitations. |
+| `GET` | `/api/v1/documents/{document_id}/download` | Bearer | `200`, `401`, `404`, `503` | Option A best-effort decrypted download (`ENOENT -> 404`, `application/octet-stream`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`). |
+| `POST` | `/api/v1/documents/{document_id}/process` | Bearer | `202`, `401`, `404`, `409`, `429`, `503` | Acquires distributed Redis Lua admission slot (when configured; fail-closed `503`) and enqueues onto `DocumentWorkerV2`. |
+| `DELETE` | `/api/v1/documents/{document_id}` | Bearer | `200`, `401`, `404` | Atomically deletes owned document row, transitions active blob to `CLEANUP_PENDING`, inserts `PURGE` intent, and attempts best-effort physical unlink. |
+
+*(Legacy `/analyze` naming in earlier drafts is superseded by `POST /api/v1/documents/{document_id}/process` and `GET /api/v1/documents/{document_id}/text`.)*
+
+### 4.5 Hybrid RAG Retrieval (Implemented — M2-05 API)
+
+All endpoints live under `/api/v1/retrieval` in `backend/app/api/v1/endpoints/retrieval.py`. Public corpus ingestion endpoints are intentionally **not** exposed.
+
+| Method | Endpoint | Auth | Status Codes | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/retrieval/search` | Bearer | `200`, `400`, `401`, `422`, `429`, `503` | Rate-limited hybrid search over public legal corpora only (Constitution v2 + BNS 2023; IPC 1860 explicitly `source_missing` and never auto-substituted with BNS). Accepts `query` (1–1000 chars), `language` (`en\|hi\|gu\|auto`), `top_k` (1–25), allowlisted `filters`, `include_related_frameworks`. Echoes `X-Correlation-ID` and returns ranked candidates, traceable citations, RRF/lexical/vector/reranker scores, and honest degraded-mode diagnostics. |
+| `GET` | `/api/v1/retrieval/sources` | Bearer | `200`, `401` | Read-only provenance & lifecycle metadata for registered legal sources (explicitly reports `ipc_1860` as `source_missing`). |
+| `GET` | `/api/v1/retrieval/health` | Public (read-only) | `200` | Reports loaded BM25 corpora, optional vector status/collection, RRF constant, reranker, index versions, and anonymous metrics (no secrets or paths). |
 

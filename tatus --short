@@ -1,0 +1,98 @@
+[1mdiff --git a/backend/app/schemas/bns.py b/backend/app/schemas/bns.py[m
+[1mindex 0521b7d..18166fd 100644[m
+[1m--- a/backend/app/schemas/bns.py[m
+[1m+++ b/backend/app/schemas/bns.py[m
+[36m@@ -51,6 +51,7 @@[m [mclass BNSCitation(BaseModel):[m
+     commencement_note: str | None = None[m
+     excluded_subsections: list[str] = Field(default_factory=list)[m
+     excerpt: str[m
+[32m+[m[32m    statutory_text: str | None = None[m
+     score: float[m
+     rank: int[m
+ [m
+[36m@@ -58,59 +59,6 @@[m [mclass BNSCitation(BaseModel):[m
+         return self.model_dump()[m
+ [m
+ [m
+[31m-class BNSSearchResponse(BaseModel):[m
+[31m-    """Response payload for GET /api/v1/bns/search."""[m
+[31m-[m
+[31m-    model_config = ConfigDict(frozen=True)[m
+[31m-[m
+[31m-    query: str[m
+[31m-    total_results: int[m
+[31m-    has_sufficient_context: bool[m
+[31m-    primary_section: str | None = None[m
+[31m-    related_sections: list[str] = Field(default_factory=list)[m
+[31m-    commencement_status: CommencementStatusType[m
+[31m-    retrieval_method: str[m
+[31m-    relevance_score: float[m
+[31m-    results: list[BNSCitation] = Field(default_factory=list)[m
+[31m-    warnings: list[str] = Field(default_factory=list)[m
+[31m-    abstention_reason: str | None = None[m
+[31m-[m
+[31m-[m
+[31m-class BNSSubsectionCommencementInfo(BaseModel):[m
+[31m-    """Subsection-level commencement status derived strictly from verified Phase 9.1 audit."""[m
+[31m-[m
+[31m-    model_config = ConfigDict(frozen=True)[m
+[31m-[m
+[31m-    subsection: str[m
+[31m-    commencement_status: CommencementStatusType[m
+[31m-    effective_date: str | None = None[m
+[31m-    notification: str | None = None[m
+[31m-    note: str[m
+[31m-[m
+[31m-[m
+[31m-class BNSSectionDetailResponse(BaseModel):[m
+[31m-    """Exact statutory section text and provenance for GET /api/v1/bns/sections/{section_number}."""[m
+[31m-[m
+[31m-    model_config = ConfigDict(frozen=True)[m
+[31m-[m
+[31m-    act_name: str[m
+[31m-    act_number: str[m
+[31m-    chapter_number: str[m
+[31m-    chapter_title: str[m
+[31m-    section_number: str[m
+[31m-    section_title: str | None = None[m
+[31m-    source_file: str[m
+[31m-    source_page_start: int[m
+[31m-    source_page_end: int[m
+[31m-    gazette_identifier: str[m
+[31m-    source_sha256: str[m
+[31m-    commencement_status: CommencementStatusType[m
+[31m-    subsection_commencement: list[BNSSubsectionCommencementInfo] = Field(default_factory=list)[m
+[31m-    content: str[m
+[31m-    chunks: list[BNSCitation] = Field(default_factory=list)[m
+[31m-    warnings: list[str] = Field(default_factory=list)[m
+[31m-[m
+[31m-[m
+ class BNSRetrievalMetadata(BaseModel):[m
+     """Structured provenance and execution telemetry for offline BNS retrieval and generation."""[m
+ [m
+[36m@@ -182,13 +130,25 @@[m [mclass BNSSectionDetailResponse(BaseModel):[m
+     warnings: list[str] = Field(default_factory=list)[m
+ [m
+ [m
+[32m+[m[32mclass BNSSubsectionExplanation(BaseModel):[m
+[32m+[m[32m    """Structured explanation for an individual statutory subsection."""[m
+[32m+[m
+[32m+[m[32m    model_config = ConfigDict(frozen=True)[m
+[32m+[m
+[32m+[m[32m    label: str[m
+[32m+[m[32m    summary: str[m
+[32m+[m[32m    ingredients: list[str] = Field(default_factory=list)[m
+[32m+[m
+[32m+[m
+ class BNSStructuredExplanation(BaseModel):[m
+     """Validated structured breakdown when LLM emits JSON matching BNS schema."""[m
+ [m
+     model_config = ConfigDict(frozen=True)[m
+ [m
+[32m+[m[32m    quick_answer: str | None = None[m
+     statutory_text_summary: str[m
+     plain_explanation: str[m
+[32m+[m[32m    subsection_breakdown: list[BNSSubsectionExplanation] = Field(default_factory=list)[m
+     commencement_notice: str | None = None[m
+     key_points: list[str] = Field(default_factory=list)[m
+     limitations: str | None = None[m

@@ -12,6 +12,7 @@ import asyncio
 from collections.abc import Iterator
 import hashlib
 import logging
+import os
 import socket
 import threading
 import uuid
@@ -36,7 +37,7 @@ from app.db.session import get_db
 from app.main import RateLimitMiddleware, create_app
 from app.models.user import User
 
-LIVE_REDIS_URL = "redis://127.0.0.1:6379/0"
+LIVE_REDIS_URL = os.environ.get("NYAYA_TEST_REDIS_URL", "redis://127.0.0.1:6379/0")
 
 
 def _make_live_prefix() -> str:

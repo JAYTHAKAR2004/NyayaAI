@@ -172,6 +172,9 @@ def test_secretstr_extraction_and_redis_client_factory_configuration(monkeypatch
         RATE_LIMIT_BACKEND="redis",
         REDIS_URL=raw_url,
         REDIS_TIMEOUT_SECONDS=1.25,
+        PARSER_BACKEND="sidecar",
+        PARSER_SIDECAR_URL="http://parser-sandbox.internal:8090",
+        PARSER_SIDECAR_TOKEN="ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
     )
 
     assert extract_redis_url(prod_settings) == raw_url
@@ -243,6 +246,9 @@ def test_successful_and_failed_ping_with_timeout_and_credential_redaction(caplog
         RATE_LIMIT_BACKEND="redis",
         REDIS_URL=raw_url,
         REDIS_TIMEOUT_SECONDS=0.05,
+        PARSER_BACKEND="sidecar",
+        PARSER_SIDECAR_URL="http://parser-sandbox.internal:8090",
+        PARSER_SIDECAR_TOKEN="ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
     )
     fake_aioredis = _FakeRedisAsyncioModule()
 
@@ -574,6 +580,9 @@ def test_comprehensive_credential_redaction_ipv6_and_malformed_inputs(caplog):
         RATE_LIMIT_BACKEND="redis",
         REDIS_URL=ipv6_url,
         REDIS_TIMEOUT_SECONDS=0.5,
+        PARSER_BACKEND="sidecar",
+        PARSER_SIDECAR_URL="http://parser-sandbox.internal:8090",
+        PARSER_SIDECAR_TOKEN="ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
     )
     assert format_safe_redis_target(extract_redis_url(ipv6_cfg)) == "rediss://[2001:db8::1]:6380/2"
 

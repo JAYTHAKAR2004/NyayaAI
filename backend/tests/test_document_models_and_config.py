@@ -414,6 +414,9 @@ def test_document_config_validation_and_secret_redaction():
             DATABASE_URL="sqlite:///:memory:",
             BACKEND_CORS_ORIGINS=["https://nyayaai.example"],
             DOCUMENT_ENCRYPTION_ENABLED=False,
+            PARSER_BACKEND="sidecar",
+            PARSER_SIDECAR_URL="http://parser-sandbox.internal:8090",
+            PARSER_SIDECAR_TOKEN="ProdSidecar_TestTok_9f4b8a7c2e1d6034!",
         )
 
     # Malformed keys never leak secret inputs in ValidationError
@@ -737,13 +740,14 @@ def test_worker_sync_sqlalchemy_rollback_async_exceptions_and_loop_survival(
             )
 
         bad_id, noop_id, escape_id, good_id, async_err_id, async_ok_id = ids
-        sync_session_ids: list[int] = []
+        # Retain strong references so CPython cannot reuse id() across closed Sessions.
+        sync_sessions: list[Session] = []
         sync_thread_ids: list[int] = []
         sync_done = threading.Event()
 
         class _SyncEdgeProcessor:
             def process_document(self, proc_db: Session, doc_id: uuid.UUID) -> None:
-                sync_session_ids.append(id(proc_db))
+                sync_sessions.append(proc_db)
                 sync_thread_ids.append(threading.get_ident())
                 if doc_id == bad_id:
                     # Trigger SQLAlchemy IntegrityError without rolling back proc_db
@@ -793,7 +797,8 @@ def test_worker_sync_sqlalchemy_rollback_async_exceptions_and_loop_survival(
             await worker.shutdown(timeout_seconds=2.0)
 
             assert main_thread_id not in sync_thread_ids
-            assert len(set(sync_session_ids)) == 4
+            assert len(sync_sessions) == 4
+            assert len({id(s) for s in sync_sessions}) == 4
 
         asyncio.run(_run_sync_suite())
 

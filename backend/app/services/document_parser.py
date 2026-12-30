@@ -35,6 +35,9 @@ DEFAULT_MAX_EXTRACTED_TEXT_CHARS = 500_000
 DEFAULT_PARSER_TIMEOUT_SECONDS = 20.0
 DEFAULT_OCR_TIMEOUT_SECONDS = 30.0
 DEFAULT_OCR_LANGUAGES = "eng+hin+guj"
+# Empirically calibrated on synthetic single-line & Indic fixtures:
+# rotated English OSD scored 1.34-1.53 while mispredicted Gujarati scored 0.23.
+DEFAULT_MIN_OSD_CONFIDENCE = 1.0
 
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -291,6 +294,7 @@ def _extract_pdf_in_container_with_ocr(
     languages: str,
     ocr_timeout_seconds: float,
     min_chars_per_page: int = 20,
+    auto_orient: bool = True,
 ) -> tuple[ParsedDocumentContent, bool]:
     """Container-local PDF text + sparse-page ``pdftoppm`` rasterization + ``tesseract`` OCR."""
     from pypdf import PdfReader
@@ -341,6 +345,8 @@ def _extract_pdf_in_container_with_ocr(
                 file_extension=".png",
                 languages=languages,
                 timeout_seconds=ocr_timeout_seconds,
+                auto_orient=auto_orient,
+                max_image_pixels=max_image_pixels,
             )
             ocr_pages += 1
 
@@ -487,6 +493,153 @@ class OcrServiceProtocol(Protocol):
         ...
 
 
+def parse_tesseract_osd(osd_output: str) -> tuple[int, float]:
+    """Parse ``Rotate`` angle (0/90/180/270) and ``Orientation confidence`` from Tesseract OSD."""
+    import re as _re
+
+    rot_match = _re.search(r"Rotate:\s*(0|90|180|270)\b", osd_output)
+    conf_match = _re.search(r"Orientation confidence:\s*([0-9]+(?:\.[0-9]+)?)", osd_output)
+    if not rot_match or not conf_match:
+        return 0, 0.0
+    try:
+        angle = int(rot_match.group(1))
+        confidence = float(conf_match.group(1))
+    except ValueError:
+        return 0, 0.0
+    if angle not in (0, 90, 180, 270) or confidence < 0.0:
+        return 0, 0.0
+    return angle, confidence
+
+
+def _estimate_micro_skew_angle(gray_im) -> float:
+    """Estimate small skew in [-6, +6] degrees via horizontal row-projection variance."""
+    thumb = gray_im.copy()
+    thumb.thumbnail((512, 512))
+    best_angle = 0.0
+    best_score = -1.0
+    baseline_score = -1.0
+    for angle in (-6.0, -4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 6.0):
+        rotated = thumb if angle == 0.0 else thumb.rotate(angle, resample=0, expand=False, fillcolor=255)
+        w, h = rotated.size
+        pixels = rotated.tobytes()
+        # Sum dark pixel density per row; sharp horizontal text lines maximize row-sum variance.
+        row_sums = [0] * h
+        step = max(1, w // 128)
+        for y in range(h):
+            off = y * w
+            dark = 0
+            for x in range(0, w, step):
+                if pixels[off + x] < 180:
+                    dark += 1
+            row_sums[y] = dark
+        mean = sum(row_sums) / max(1, h)
+        score = sum((v - mean) ** 2 for v in row_sums) / max(1, h)
+        if angle == 0.0:
+            baseline_score = score
+        if score > best_score:
+            best_score = score
+            best_angle = angle
+    # Only apply micro-deskew when variance improves meaningfully (>10%).
+    if best_angle != 0.0 and baseline_score > 0.0 and best_score >= baseline_score * 1.10:
+        return best_angle
+    return 0.0
+
+
+def _correct_image_orientation_if_supported(
+    *,
+    image_bytes: bytes,
+    osd_detect_fn,
+    min_confidence: float = DEFAULT_MIN_OSD_CONFIDENCE,
+    max_image_pixels: int = 25_000_000,
+) -> tuple[bytes, int, float, float]:
+    """Apply EXIF transpose, OSD 90/180/270 correction, and micro-deskew when Pillow exists.
+
+    Returns ``(image_bytes, applied_osd_angle, osd_confidence, applied_skew_angle)``.
+    If Pillow is absent or OSD fails/is low-confidence, returns the original bytes safely.
+    """
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return image_bytes, 0, 0.0, 0.0
+
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as opened:
+            if opened.width * opened.height > max_image_pixels:
+                raise DocumentParseError("Image exceeds maximum allowed pixel count.")
+            im = ImageOps.exif_transpose(opened).convert("RGB")
+    except DocumentParseError:
+        raise
+    except Exception:
+        return image_bytes, 0, 0.0, 0.0
+
+    applied_angle = 0
+    osd_conf = 0.0
+    try:
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        png_for_osd = buf.getvalue()
+        osd_out = osd_detect_fn(png_for_osd)
+        angle, conf = parse_tesseract_osd(osd_out)
+        osd_conf = conf
+        if angle in (90, 180, 270) and conf >= min_confidence:
+            # Tesseract reports clockwise degrees needed to make text upright; Pillow rotates CCW.
+            im = im.rotate(-angle, expand=True, fillcolor="white")
+            applied_angle = angle
+    except Exception:
+        pass
+
+    applied_skew = 0.0
+    try:
+        gray = im.convert("L")
+        # Skip skew search on mostly blank pages.
+        if gray.getextrema()[0] < 200:
+            skew = _estimate_micro_skew_angle(gray)
+            if skew != 0.0:
+                im = im.rotate(skew, expand=True, fillcolor="white")
+                applied_skew = skew
+    except Exception:
+        pass
+
+    if applied_angle == 0 and applied_skew == 0.0:
+        return image_bytes, 0, osd_conf, 0.0
+
+    out_buf = io.BytesIO()
+    im.save(out_buf, format="PNG")
+    return out_buf.getvalue(), applied_angle, osd_conf, applied_skew
+
+
+def _detect_osd_with_tesseract(
+    *,
+    binary: str,
+    image_bytes: bytes,
+    timeout_seconds: float,
+) -> str:
+    """Run ``tesseract stdin stdout --psm 0 -l osd`` safely with bounded timeout."""
+    with tempfile.TemporaryDirectory(prefix="nyaya_osd_") as tmp_dir:
+        minimal_env = {
+            "PATH": os.environ.get("PATH", ""),
+            "TMPDIR": tmp_dir,
+            "TEMP": tmp_dir,
+            "TMP": tmp_dir,
+            "OMP_THREAD_LIMIT": "1",
+        }
+        if "SYSTEMROOT" in os.environ:
+            minimal_env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        proc = subprocess.run(
+            [binary, "stdin", "stdout", "--psm", "0", "-l", "osd"],
+            input=image_bytes,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=minimal_env,
+            cwd=tmp_dir,
+            timeout=min(timeout_seconds, 10.0),
+            check=False,
+        )
+        if proc.returncode != 0:
+            return ""
+        return proc.stdout.decode("utf-8", errors="replace")
+
+
 class TesseractCliOcrService:
     """Real ``tesseract`` CLI adapter (OD-11) — zero shell interpolation, zero fake output."""
 
@@ -510,6 +663,9 @@ class TesseractCliOcrService:
         file_extension: str,
         languages: str = DEFAULT_OCR_LANGUAGES,
         timeout_seconds: float = DEFAULT_OCR_TIMEOUT_SECONDS,
+        auto_orient: bool = True,
+        min_orientation_confidence: float = DEFAULT_MIN_OSD_CONFIDENCE,
+        max_image_pixels: int = 25_000_000,
     ) -> str:
         binary = self._resolve_binary()
         if binary is None:
@@ -519,19 +675,33 @@ class TesseractCliOcrService:
         if file_extension not in (".png", ".jpg"):
             raise OcrError(f"Unsupported OCR input extension: {file_extension!r}")
 
+        working_bytes = image_bytes
+        if auto_orient:
+            working_bytes, _angle, _conf, _skew = _correct_image_orientation_if_supported(
+                image_bytes=image_bytes,
+                osd_detect_fn=lambda b: _detect_osd_with_tesseract(
+                    binary=binary,
+                    image_bytes=b,
+                    timeout_seconds=timeout_seconds,
+                ),
+                min_confidence=min_orientation_confidence,
+                max_image_pixels=max_image_pixels,
+            )
+
         with tempfile.TemporaryDirectory(prefix="nyaya_ocr_") as tmp_dir:
             minimal_env = {
                 "PATH": os.environ.get("PATH", ""),
                 "TMPDIR": tmp_dir,
                 "TEMP": tmp_dir,
                 "TMP": tmp_dir,
+                "OMP_THREAD_LIMIT": "1",
             }
             if "SYSTEMROOT" in os.environ:
                 minimal_env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
             try:
                 proc = subprocess.run(
                     [binary, "stdin", "stdout", "-l", languages, "--oem", "1"],
-                    input=image_bytes,
+                    input=working_bytes,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     env=minimal_env,
@@ -962,6 +1132,311 @@ class DockerContainerSandboxParser:
                 truncated=bool(payload.get("truncated", False)),
             ),
             bool(payload.get("ocr_applied", False)),
+        )
+
+
+class SidecarParserClient:
+    """Authenticated HTTP client for the dedicated hardened parser sidecar service.
+
+    Production Docker-outside-of-Docker alternative: avoids mounting ``/var/run/docker.sock``
+    into the FastAPI container. Never silently falls back to unisolated host parsing.
+    """
+
+    DEFAULT_MAX_REQUEST_BYTES = 16 * 1024 * 1024
+    DEFAULT_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        auth_token: str,
+        default_timeout_seconds: float = DEFAULT_OCR_TIMEOUT_SECONDS,
+        max_request_bytes: int = DEFAULT_MAX_REQUEST_BYTES,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
+        min_token_length: int = 16,
+    ) -> None:
+        from urllib.parse import urlparse as _urlparse
+        import math as _math
+        import threading as _threading
+
+        cleaned_url = (base_url or "").strip().rstrip("/")
+        try:
+            parsed_url = _urlparse(cleaned_url)
+            port = parsed_url.port
+        except ValueError as exc:
+            raise ValueError("Sidecar base_url is malformed or contains an invalid port.") from exc
+        if (
+            (parsed_url.scheme or "").lower() not in ("http", "https")
+            or not parsed_url.hostname
+            or parsed_url.username
+            or parsed_url.password
+            or parsed_url.query
+            or parsed_url.fragment
+            or parsed_url.params
+            or any(ch.isspace() for ch in cleaned_url)
+        ):
+            raise ValueError(
+                "Sidecar base_url must be a valid http:// or https:// URL without credentials, query, or fragment."
+            )
+        if port is not None and (port < 1 or port > 65535):
+            raise ValueError("Sidecar base_url port must be between 1 and 65535.")
+        if not isinstance(auth_token, str) or len(auth_token.strip()) < int(min_token_length):
+            raise ValueError(f"Sidecar auth_token must be at least {int(min_token_length)} characters.")
+        if (
+            isinstance(default_timeout_seconds, bool)
+            or not _math.isfinite(float(default_timeout_seconds))
+            or float(default_timeout_seconds) <= 0.0
+            or float(default_timeout_seconds) > 300.0
+        ):
+            raise ValueError("Sidecar default_timeout_seconds must be between 0 (exclusive) and 300.")
+        if type(max_request_bytes) is not int or max_request_bytes <= 0 or max_request_bytes > 67_108_864:
+            raise ValueError("Sidecar max_request_bytes must be between 1 and 67108864.")
+        if type(max_response_bytes) is not int or max_response_bytes < 1024 or max_response_bytes > 16_777_216:
+            raise ValueError("Sidecar max_response_bytes must be between 1024 and 16777216.")
+
+        self._base_url = cleaned_url
+        self._auth_token = auth_token.strip()
+        self._default_timeout_seconds = float(default_timeout_seconds)
+        self._max_request_bytes = int(max_request_bytes)
+        self._max_response_bytes = int(max_response_bytes)
+        self._client_lock = _threading.Lock()
+        self._client = None
+        self._closed = False
+
+    @classmethod
+    def from_settings(cls, app_settings) -> "SidecarParserClient":
+        """Construct a validated instance strictly from application ``Settings``."""
+        url = getattr(app_settings, "PARSER_SIDECAR_URL", None) or ""
+        secret = getattr(app_settings, "PARSER_SIDECAR_TOKEN", None)
+        token = secret.get_secret_value() if hasattr(secret, "get_secret_value") else (secret or "")
+        min_len = 32 if getattr(app_settings, "ENVIRONMENT", "") == "production" else 16
+        return cls(
+            base_url=url,
+            auth_token=token,
+            default_timeout_seconds=float(app_settings.PARSER_SIDECAR_TIMEOUT_SECONDS),
+            max_request_bytes=int(app_settings.PARSER_MAX_REQUEST_BYTES),
+            max_response_bytes=int(app_settings.PARSER_MAX_RESPONSE_BYTES),
+            min_token_length=min_len,
+        )
+
+    def _get_client(self):
+        import httpx
+
+        with self._client_lock:
+            if self._closed:
+                raise ParserSandboxUnavailableError("Parser sidecar client has been closed.")
+            if self._client is None:
+                self._client = httpx.Client(
+                    timeout=self._default_timeout_seconds,
+                    follow_redirects=False,
+                )
+            return self._client
+
+    def close(self) -> None:
+        """Close the instance-owned HTTP connection pool idempotently."""
+        with self._client_lock:
+            self._closed = True
+            client = self._client
+            self._client = None
+        if client is not None:
+            client.close()
+
+    def capabilities(self) -> ParserSandboxCapabilities:
+        return ParserSandboxCapabilities(
+            platform_system=platform.system(),
+            has_posix_rlimits=True,
+            has_container_seccomp=True,
+            sandbox_production_ready=True,
+            notes="Authenticated isolated parser sidecar service (no docker.sock required).",
+        )
+
+    @staticmethod
+    def _sanitize_error_message(message: object, fallback: str) -> str:
+        import re as _re
+
+        text = str(message or "").strip()
+        if not text:
+            return fallback
+        # Never expose Unix/Windows filesystem paths, stack traces, or oversized payloads.
+        text = _re.sub(r"(/[A-Za-z0-9._-]+){2,}", "[path]", text)
+        text = _re.sub(r"[A-Za-z]:\\[A-Za-z0-9._\\-]+", "[path]", text)
+        text = " ".join(text.split())
+        if "Traceback" in text or "File \"" in text:
+            return fallback
+        return text[:200] or fallback
+
+    def parse(
+        self,
+        *,
+        data: bytes,
+        file_extension: str,
+        max_pages: int = DEFAULT_MAX_PDF_PAGES,
+        max_chars: int = DEFAULT_MAX_EXTRACTED_TEXT_CHARS,
+        timeout_seconds: float | None = None,
+    ) -> ParsedDocumentContent:
+        parsed, _ocr = self.parse_or_ocr(
+            data=data,
+            file_extension=file_extension,
+            max_pages=max_pages,
+            max_chars=max_chars,
+            max_image_pixels=25_000_000,
+            enable_ocr=False,
+            languages=DEFAULT_OCR_LANGUAGES,
+            timeout_seconds=timeout_seconds,
+            ocr_timeout_seconds=self._default_timeout_seconds,
+        )
+        return parsed
+
+    def parse_or_ocr(
+        self,
+        *,
+        data: bytes,
+        file_extension: str,
+        max_pages: int = DEFAULT_MAX_PDF_PAGES,
+        max_chars: int = DEFAULT_MAX_EXTRACTED_TEXT_CHARS,
+        max_image_pixels: int = 25_000_000,
+        enable_ocr: bool = True,
+        languages: str = DEFAULT_OCR_LANGUAGES,
+        timeout_seconds: float | None = None,
+        ocr_timeout_seconds: float | None = None,
+        auto_orient: bool = True,
+    ) -> tuple[ParsedDocumentContent, bool]:
+        import httpx
+
+        if not isinstance(data, (bytes, bytearray, memoryview)) or len(data) == 0:
+            raise DocumentParseError("Document payload must be non-empty bytes.")
+        if len(data) > self._max_request_bytes:
+            raise DocumentParseError("Document payload exceeds maximum parser request size.")
+        if file_extension not in (".pdf", ".docx", ".png", ".jpg"):
+            raise DocumentParseError(f"Unsupported extension for parser sidecar: {file_extension!r}")
+
+        effective_timeout = (
+            self._default_timeout_seconds
+            if timeout_seconds is None
+            else min(max(0.1, float(timeout_seconds)), 300.0)
+        )
+        effective_ocr_timeout = (
+            self._default_timeout_seconds
+            if ocr_timeout_seconds is None
+            else min(max(1.0, float(ocr_timeout_seconds)), 120.0)
+        )
+
+        headers = {
+            "Authorization": f"Bearer {self._auth_token}",
+            "Content-Type": "application/octet-stream",
+            "X-Nyaya-Ext": file_extension,
+            "X-Nyaya-Max-Pages": str(int(max_pages)),
+            "X-Nyaya-Max-Chars": str(int(max_chars)),
+            "X-Nyaya-Max-Pixels": str(int(max_image_pixels)),
+            "X-Nyaya-Enable-Ocr": "1" if enable_ocr else "0",
+            "X-Nyaya-Languages": languages,
+            "X-Nyaya-Ocr-Timeout": str(effective_ocr_timeout),
+            "X-Nyaya-Auto-Orient": "1" if auto_orient else "0",
+        }
+
+        client = self._get_client()
+        raw_chunks: list[bytes] = []
+        total_read = 0
+        try:
+            with client.stream(
+                "POST",
+                f"{self._base_url}/parse",
+                content=bytes(data),
+                headers=headers,
+                timeout=effective_timeout,
+            ) as resp:
+                status_code = resp.status_code
+                content_type = (resp.headers.get("content-type") or "").lower()
+                cl_header = resp.headers.get("content-length")
+                if cl_header:
+                    try:
+                        if int(cl_header) > self._max_response_bytes:
+                            raise DocumentParseError(
+                                "Parser sidecar response exceeded maximum allowed size."
+                            )
+                    except ValueError:
+                        pass
+                for chunk in resp.iter_bytes():
+                    total_read += len(chunk)
+                    if total_read > self._max_response_bytes:
+                        raise DocumentParseError(
+                            "Parser sidecar response exceeded maximum allowed size."
+                        )
+                    raw_chunks.append(chunk)
+        except DocumentParseError:
+            raise
+        except httpx.TimeoutException as exc:
+            raise DocumentParseTimeoutError(
+                f"Parser sidecar timed out after {effective_timeout}s."
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise ParserSandboxUnavailableError("Parser sidecar service unavailable.") from exc
+
+        if status_code in (401, 403):
+            raise ParserSandboxUnavailableError("Parser sidecar rejected authentication token.")
+        if status_code in (408, 504):
+            raise DocumentParseTimeoutError("Parser sidecar timed out.")
+        if status_code == 413:
+            raise DocumentParseError("Document payload exceeds maximum parser request size.")
+        if status_code >= 500:
+            raise ParserSandboxUnavailableError(f"Parser sidecar returned HTTP {status_code}.")
+        if "application/json" not in content_type:
+            raise DocumentParseError("Parser sidecar returned unexpected content type.")
+
+        try:
+            payload = json.loads(b"".join(raw_chunks).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise DocumentParseError("Malformed JSON response from parser sidecar.") from exc
+
+        if not isinstance(payload, dict):
+            raise DocumentParseError("Malformed JSON object from parser sidecar.")
+
+        ok_flag = payload.get("ok")
+        if ok_flag is not True:
+            err_type = payload.get("error_type", "")
+            err_msg = self._sanitize_error_message(
+                payload.get("error"),
+                "Document parsing failed in sidecar.",
+            )
+            if err_type == "OcrUnavailableError":
+                raise OcrUnavailableError(err_msg)
+            if err_type == "OcrTimeoutError":
+                raise OcrTimeoutError(err_msg)
+            if err_type == "RasterizerUnavailableError":
+                raise RasterizerUnavailableError(err_msg)
+            if err_type == "DocumentParseTimeoutError":
+                raise DocumentParseTimeoutError(err_msg)
+            raise DocumentParseError(err_msg)
+
+        text_val = payload.get("text")
+        method_val = payload.get("extraction_method")
+        page_count_val = payload.get("page_count")
+        truncated_val = payload.get("truncated", False)
+        ocr_applied_val = payload.get("ocr_applied", False)
+
+        if not isinstance(text_val, str):
+            raise DocumentParseError("Malformed parser sidecar response: invalid text field.")
+        if not isinstance(method_val, str) or not method_val.strip():
+            raise DocumentParseError(
+                "Malformed parser sidecar response: invalid extraction_method field."
+            )
+        if page_count_val is not None and (type(page_count_val) is not int or page_count_val < 0):
+            raise DocumentParseError(
+                "Malformed parser sidecar response: invalid page_count field."
+            )
+        if type(truncated_val) is not bool or type(ocr_applied_val) is not bool:
+            raise DocumentParseError(
+                "Malformed parser sidecar response: invalid boolean metadata field."
+            )
+
+        return (
+            ParsedDocumentContent(
+                text=text_val,
+                page_count=page_count_val,
+                extraction_method=method_val.strip(),
+                truncated=truncated_val,
+            ),
+            ocr_applied_val,
         )
 
 

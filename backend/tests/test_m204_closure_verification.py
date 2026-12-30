@@ -144,9 +144,12 @@ def _make_png(width: int = 8, height: int = 8) -> bytes:
 
 def test_parser_sandbox_artifacts_enforce_strict_linux_hardening():
     seccomp_path = REPO_ROOT / "infrastructure" / "parser-sandbox" / "seccomp-parser.json"
+    seccomp_sidecar_path = REPO_ROOT / "infrastructure" / "parser-sandbox" / "seccomp-sidecar.json"
+    sidecar_server_path = REPO_ROOT / "infrastructure" / "parser-sandbox" / "sidecar_server.py"
     dockerfile_path = REPO_ROOT / "infrastructure" / "parser-sandbox" / "Dockerfile"
     compose_path = REPO_ROOT / "infrastructure" / "parser-sandbox" / "docker-compose.parser.yml"
 
+    # Single-shot CLI profile: strictly ZERO network syscalls.
     seccomp = json.loads(seccomp_path.read_text(encoding="utf-8"))
     assert seccomp["defaultAction"] == "SCMP_ACT_ERRNO"
     allowed = {s for grp in seccomp["syscalls"] if grp["action"] == "SCMP_ACT_ALLOW" for s in grp["names"]}
@@ -159,24 +162,137 @@ def test_parser_sandbox_artifacts_enforce_strict_linux_hardening():
     # Minimal process-spawn syscalls permitted strictly for pdftoppm + tesseract inside pids_limit=32.
     assert "clone" in allowed or "fork" in allowed or "vfork" in allowed
 
+    # Dedicated HTTP sidecar profile: allows loopback/internal HTTP syscalls, still blocks all container-escape syscalls.
+    seccomp_sc = json.loads(seccomp_sidecar_path.read_text(encoding="utf-8"))
+    assert seccomp_sc["defaultAction"] == "SCMP_ACT_ERRNO"
+    allowed_sc = {s for grp in seccomp_sc["syscalls"] if grp["action"] == "SCMP_ACT_ALLOW" for s in grp["names"]}
+    forbidden_escape = {
+        "ptrace", "mount", "umount2", "bpf", "reboot", "kexec_load",
+        "chroot", "pivot_root", "setns", "unshare", "init_module", "finit_module",
+        "delete_module", "perf_event_open", "userfaultfd", "keyctl",
+    }
+    assert allowed_sc.isdisjoint(forbidden_escape), f"Forbidden escape syscalls allowed: {allowed_sc & forbidden_escape}"
+    assert {"socket", "bind", "listen", "accept"}.issubset(allowed_sc)
+
+    sidecar_src = sidecar_server_path.read_text(encoding="utf-8")
+    assert "hmac.compare_digest" in sidecar_src
+    assert "NYAYA_PARSER_SIDECAR_TOKEN" in sidecar_src
+    assert "len(token) < 16" in sidecar_src
+
     dockerfile = dockerfile_path.read_text(encoding="utf-8")
     assert "USER 10001:10001" in dockerfile
     assert "ENTRYPOINT [\"python\", \"-I\", \"/app/document_parser.py\"]" in dockerfile
+    assert "sidecar_server.py" in dockerfile
+    assert "Pillow==11.1.0" in dockerfile
     assert ".env" not in dockerfile.replace("# Contains NO database drivers, NO Redis client, NO FastAPI, NO crypto keys, and NO .env.", "")
 
     compose = compose_path.read_text(encoding="utf-8")
     for required in (
         'user: "10001:10001"',
         "read_only: true",
-        "network_mode: none",
+        "internal: true",
+        "seccomp=./seccomp-sidecar.json",
         "no-new-privileges:true",
         "pids_limit: 32",
         "mem_limit: 512m",
         "- ALL",
+        "NYAYA_PARSER_SIDECAR_TOKEN",
     ):
         assert required in compose
-    assert "docker.sock" not in compose
-    assert "privileged:" not in compose
+    compose_active = "\n".join(
+        line for line in compose.splitlines() if not line.lstrip().startswith("#")
+    )
+    assert "docker.sock" not in compose_active
+    assert "privileged:" not in compose_active
+
+
+def test_osd_parser_and_sidecar_client_validation(monkeypatch):
+    import httpx
+    from app.services.document_parser import (
+        ParserSandboxUnavailableError,
+        SidecarParserClient,
+        parse_tesseract_osd,
+    )
+
+    assert parse_tesseract_osd("Page number: 0\nOrientation in degrees: 90\nRotate: 270\nOrientation confidence: 8.42\n") == (270, 8.42)
+    assert parse_tesseract_osd("Rotate: 45\nOrientation confidence: 9.0\n") == (0, 0.0)
+    assert parse_tesseract_osd("garbage") == (0, 0.0)
+
+    with pytest.raises(ValueError, match="http://"):
+        SidecarParserClient(base_url="ftp://parser:8090", auth_token="x" * 24)
+    with pytest.raises(ValueError, match="16"):
+        SidecarParserClient(base_url="http://parser:8090", auth_token="short")
+
+    client = SidecarParserClient(base_url="http://parser.internal:8090", auth_token="secret-token-value-12345")
+    assert client.capabilities().sandbox_production_ready is True
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: dict, content_type: str = "application/json"):
+            self.status_code = status_code
+            self._raw = json.dumps(payload).encode("utf-8")
+            self.headers = {
+                "content-type": content_type,
+                "content-length": str(len(self._raw)),
+            }
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def iter_bytes(self):
+            yield self._raw
+
+    captured: dict = {}
+
+    class _FakeHttpClient:
+        def __init__(self, timeout=None, follow_redirects=False):
+            captured["timeout"] = timeout
+            captured["follow_redirects"] = follow_redirects
+
+        def stream(self, method, url, content=None, headers=None, timeout=None):
+            captured["method"] = method
+            captured["url"] = url
+            captured["headers"] = headers
+            captured["len"] = len(content or b"")
+            captured["call_timeout"] = timeout
+            return captured["next_resp"]
+
+        def close(self):
+            captured["closed"] = True
+
+    monkeypatch.setattr(httpx, "Client", _FakeHttpClient)
+
+    captured["next_resp"] = _FakeResp(401, {"ok": False, "error": "Unauthorized"})
+    with pytest.raises(ParserSandboxUnavailableError, match="authentication"):
+        client.parse_or_ocr(data=b"abc", file_extension=".png")
+
+    captured["next_resp"] = _FakeResp(503, {"ok": False, "error": "Busy"})
+    with pytest.raises(ParserSandboxUnavailableError, match="503"):
+        client.parse_or_ocr(data=b"abc", file_extension=".png")
+
+    captured["next_resp"] = _FakeResp(
+        200,
+        {
+            "ok": True,
+            "text": "Hello Legal World",
+            "page_count": 1,
+            "extraction_method": "ocr_tesseract",
+            "truncated": False,
+            "ocr_applied": True,
+        },
+    )
+    parsed, ocr_used = client.parse_or_ocr(data=b"pngdata", file_extension=".png", auto_orient=True)
+    assert ocr_used is True
+    assert parsed.text == "Hello Legal World"
+    assert captured["method"] == "POST"
+    assert captured["follow_redirects"] is False
+    assert captured["url"] == "http://parser.internal:8090/parse"
+    assert captured["headers"]["X-Nyaya-Auto-Orient"] == "1"
+    assert captured["headers"]["Authorization"] == "Bearer secret-token-value-12345"
+    client.close()
+    assert captured["closed"] is True
 
 
 # ---------------------------------------------------------------------------

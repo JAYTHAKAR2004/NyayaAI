@@ -12,7 +12,7 @@ import time
 import uuid
 
 import pytest
-from sqlalchemy import create_engine, event, select, text
+from sqlalchemy import create_engine, delete, event, select, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -1034,10 +1034,22 @@ def test_postgres_leadership_loss_via_terminated_backend():
 def test_postgres_concurrent_claim_and_skip_locked_recovery():
     engine = create_engine(_PG_TEST_URL)
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    created_user_id: uuid.UUID | None = None
+    created_doc_ids: list[uuid.UUID] = []
     try:
         stale_ts = datetime.now(timezone.utc) - timedelta(minutes=20)
         with SessionLocal() as db:
+            # Snapshot pre-existing active/stale rows so recovery checks remain isolated
+            # even when executed against a shared or reused PostgreSQL database.
+            preexisting_ids = frozenset(
+                db.scalars(
+                    select(Document.id).where(
+                        Document.processing_status.in_(("processing", "queued"))
+                    )
+                ).all()
+            )
             user = _seed_user(db)
+            created_user_id = user.id
             doc_claim = _seed_doc(db, user.id, status="uploaded")
             doc_stale_1 = _seed_doc(
                 db, user.id, status="processing", attempts=1, started_at=stale_ts, created_at=stale_ts
@@ -1050,6 +1062,7 @@ def test_postgres_concurrent_claim_and_skip_locked_recovery():
                 started_at=stale_ts,
                 created_at=stale_ts + timedelta(seconds=1),
             )
+            created_doc_ids = [doc_claim.id, doc_stale_1.id, doc_stale_2.id]
             db.commit()
             claim_id, s1_id, s2_id = doc_claim.id, doc_stale_1.id, doc_stale_2.id
 
@@ -1073,7 +1086,7 @@ def test_postgres_concurrent_claim_and_skip_locked_recovery():
         assert winners[0].expected_attempt == 1
 
         # 2. Real FOR UPDATE SKIP LOCKED: session 1 locks doc_stale_1; session 2 skips it
-        #    immediately and recovers doc_stale_2 without blocking.
+        #    immediately (and ignores any pre-existing rows) to recover doc_stale_2.
         with SessionLocal() as holder:
             holder.execute(
                 select(Document.id).where(Document.id == s1_id).with_for_update()
@@ -1083,6 +1096,7 @@ def test_postgres_concurrent_claim_and_skip_locked_recovery():
                 SessionLocal,
                 stale_after_seconds=300,
                 max_attempts=3,
+                exclude_ids=preexisting_ids,
             )
             elapsed = time.monotonic() - start
             assert outcome is not None
@@ -1095,6 +1109,105 @@ def test_postgres_concurrent_claim_and_skip_locked_recovery():
             assert db_verify.get(Document, s1_id).processing_status == "processing"  # type: ignore[union-attr]
             assert db_verify.get(Document, s2_id).processing_status == "uploaded"  # type: ignore[union-attr]
     finally:
+        if created_doc_ids or created_user_id is not None:
+            with SessionLocal() as db_cleanup:
+                try:
+                    if created_doc_ids:
+                        db_cleanup.execute(
+                            delete(Document).where(Document.id.in_(created_doc_ids))
+                        )
+                    if created_user_id is not None:
+                        db_cleanup.execute(delete(User).where(User.id == created_user_id))
+                    db_cleanup.commit()
+                except Exception:
+                    db_cleanup.rollback()
+                    raise
+        engine.dispose()
+
+
+@_pg_only
+def test_postgres_skip_locked_recovery_ignores_preexisting_stale_rows():
+    """Regression test: exclude_ids isolates recovery tests from older stale rows."""
+    engine = create_engine(_PG_TEST_URL)
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    created_user_id: uuid.UUID | None = None
+    created_doc_ids: list[uuid.UUID] = []
+    try:
+        now = datetime.now(timezone.utc)
+        sentinel_ts = now - timedelta(hours=2)
+        stale_ts = now - timedelta(minutes=20)
+        with SessionLocal() as db:
+            preexisting_ids = frozenset(
+                db.scalars(
+                    select(Document.id).where(
+                        Document.processing_status.in_(("processing", "queued"))
+                    )
+                ).all()
+            )
+            user = _seed_user(db)
+            created_user_id = user.id
+            sentinel = _seed_doc(
+                db,
+                user.id,
+                status="processing",
+                attempts=1,
+                started_at=sentinel_ts,
+                created_at=sentinel_ts,
+            )
+            doc_stale_1 = _seed_doc(
+                db,
+                user.id,
+                status="processing",
+                attempts=1,
+                started_at=stale_ts,
+                created_at=stale_ts,
+            )
+            doc_stale_2 = _seed_doc(
+                db,
+                user.id,
+                status="processing",
+                attempts=1,
+                started_at=stale_ts,
+                created_at=stale_ts + timedelta(seconds=1),
+            )
+            created_doc_ids = [sentinel.id, doc_stale_1.id, doc_stale_2.id]
+            db.commit()
+            sentinel_id, s1_id, s2_id = sentinel.id, doc_stale_1.id, doc_stale_2.id
+
+        excluded = preexisting_ids | {sentinel_id}
+        with SessionLocal() as holder:
+            holder.execute(
+                select(Document.id).where(Document.id == s1_id).with_for_update()
+            ).one()
+            outcome = recover_one_stale_job(
+                SessionLocal,
+                stale_after_seconds=300,
+                max_attempts=3,
+                exclude_ids=excluded,
+            )
+            assert outcome is not None
+            assert outcome.document_id == s2_id
+            assert outcome.action == "requeued"
+            holder.rollback()
+
+        with SessionLocal() as db_verify:
+            assert db_verify.get(Document, sentinel_id).processing_status == "processing"  # type: ignore[union-attr]
+            assert db_verify.get(Document, s1_id).processing_status == "processing"  # type: ignore[union-attr]
+            assert db_verify.get(Document, s2_id).processing_status == "uploaded"  # type: ignore[union-attr]
+    finally:
+        if created_doc_ids or created_user_id is not None:
+            with SessionLocal() as db_cleanup:
+                try:
+                    if created_doc_ids:
+                        db_cleanup.execute(
+                            delete(Document).where(Document.id.in_(created_doc_ids))
+                        )
+                    if created_user_id is not None:
+                        db_cleanup.execute(delete(User).where(User.id == created_user_id))
+                    db_cleanup.commit()
+                except Exception:
+                    db_cleanup.rollback()
+                    raise
         engine.dispose()
 
 

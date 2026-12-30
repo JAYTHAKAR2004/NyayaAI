@@ -40,3 +40,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Python wheel cache
+wheel-cache/
+
+# Python wheel cache
+wheel-cache/

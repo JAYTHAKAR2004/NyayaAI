@@ -24,7 +24,11 @@ def test_migration_graph_single_head_and_parent():
     cfg = _alembic_config("sqlite://")
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["c4a9e2b7d103"]
+    assert len(heads) == 1
+    assert heads == ["a8d3f1c9e4b2"]
+    rev_m205 = script.get_revision("a8d3f1c9e4b2")
+    assert rev_m205 is not None
+    assert rev_m205.down_revision == "c4a9e2b7d103"
     rev = script.get_revision("c4a9e2b7d103")
     assert rev is not None
     assert rev.down_revision == "f2b5d7e8a9c1"

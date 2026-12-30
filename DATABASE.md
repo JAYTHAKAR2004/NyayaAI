@@ -244,3 +244,26 @@ Every ChromaDB document chunk must carry structured metadata for temporal filter
 }
 ```
 
+---
+
+## 7. Implemented M2-04 Document Storage Schema (Alembic Head `c4a9e2b7d103`)
+
+Verified on PostgreSQL `16.16` (`upgrade head -> downgrade f2b5d7e8a9c1 -> upgrade head`):
+
+- **`documents`** (Phase 1 migrations `e1a4c8d9f2b3`, `f2b5d7e8a9c1`): user-owned legal documents (`user_id FK -> users.id ON DELETE CASCADE`, `complaint_id FK -> complaints.id ON DELETE SET NULL`, `storage_key` unique, `encryption_algorithm = 'AES-256-GCM'`, `encryption_key_version`, `file_encryption_nonce`, `text_encryption_nonce`, `extracted_text_encrypted`, `processing_status IN ('uploaded','queued','processing','processed','failed')`, `processing_attempts`, `extraction_method`, `ocr_applied`, `page_count`).
+- **`storage_blobs`** (migration `c4a9e2b7d103`, `OD-10`): authoritative physical object lifecycle (`blob_key` PK matching `^objects/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{32}_[0-9a-f]{32}\.enc$`, `document_id` with **no FK** to `documents`, `user_id FK -> users.id ON DELETE SET NULL`, `staging_dir_id` unique, `state IN ('RESERVED','ACTIVE','CLEANUP_PENDING','PURGED','QUARANTINED')`, partial unique `uq_storage_blobs_active_doc` enforcing at most one `ACTIVE` blob per document).
+- **`document_storage_intents`** (migration `c4a9e2b7d103`, `OD-10`): workflow, idempotency, and audit history (`kind IN ('UPLOAD','ROTATION','PURGE')`, `state`, `blob_key FK -> storage_blobs.blob_key ON DELETE RESTRICT`, `user_id FK -> users.id ON DELETE SET NULL`, `idempotency_key`, 64-hex `request_fingerprint`, `idempotency_expires_at`, `audit_expires_at`, partial unique `uq_intents_upload_idempotency`, `uq_intents_one_creator_per_blob`, `uq_intents_one_purge_per_blob`).
+- **Triggers / reader table:** No `BEFORE DELETE` trigger on `documents` (`OD-19`); no `storage_blob_readers` table (`OD-17` Option A best-effort contract).
+- **Concurrency & lifecycle locks:** `Txn R`/`Txn F` lock `users FOR SHARE` -> `complaints FOR SHARE` (owner-scoped, `P-24`) -> per-user `pg_advisory_xact_lock` quota -> `storage_blobs` -> `document_storage_intents` -> `documents`. Copy-on-write rotation (`v4.0 §6.8`) deactivates `old_key` **before** activating `new_key`. Worker claiming uses `UPDATE ... RETURNING` + `complete_document_job(expected_attempt, expected_key_version=...)` (`OD-21`/`P-07`) and per-document `FOR UPDATE SKIP LOCKED` recovery (`P-23`). Account deletion (`P-04`) uses 3-phase `users FOR UPDATE` + per-document cleanup + `user_id=NULL` scrub.
+- **Note:** Persistent account-deletion resumption marker (`OD-23`) remains pending owner schema approval (no migration added).
+
+---
+
+## 8. Implemented M2-05 Legal Corpus & Index Version Schema (Alembic Head `a8d3f1c9e4b2`)
+
+Additive migration `a8d3f1c9e4b2_create_legal_corpus_and_index_versions.py` chained after `c4a9e2b7d103` (reuses existing `legal_provisions` without duplication):
+
+- **`legal_sources`**: authoritative public legal source registry (`id` UUID PK, unique `source_key`, `title`, `issuing_authority`, `document_type`, `act_name`, `act_number`, `source_url`, `source_file`, `retrieved_at`, `published_date`, `effective_from`, `effective_to`, `version_label`, `language`, `sha256_checksum`, `ingestion_status IN ('source_missing','registered','chunked','indexed_bm25','indexed_vector','active','failed','superseded')`, `is_synthetic`, `chunk_count >= 0`, `error_summary`).
+- **`retrieval_index_versions`**: derived BM25/ChromaDB index lifecycle & embedding provenance (`id` UUID PK, `source_id FK -> legal_sources.id ON DELETE CASCADE`, `index_kind IN ('bm25','chromadb')`, `corpus_version`, `collection_name`, `embedding_provider`, `embedding_model`, `embedding_dimension`, `normalization_config`, `schema_version`, `chunk_count >= 0`, `status IN ('building','active','stale','failed','superseded')`, `built_at`, `error_summary`).
+- **Consistency rule:** PostgreSQL is authoritative; BM25 and ChromaDB are derived indexes checked for `corpus_version` parity before RRF fusion.
+
