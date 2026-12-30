@@ -1,0 +1,83 @@
+name: nyayaai-m205-verify
+
+# Isolated development & verification stack for M2-05 Hybrid RAG Closure.
+# Uses non-conflicting loopback ports, dedicated named volumes, internal networking,
+# health checks, and environment-variable credentials (never touches local PG 5432,
+# existing nyayaai-redis 6379, or existing nyayaai_chroma_data volume).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nyayaai-m205-postgres
+    environment:
+      POSTGRES_USER: "${M205_POSTGRES_USER:-nyaya_m205}"
+      POSTGRES_PASSWORD: "${M205_POSTGRES_PASSWORD:?M205_POSTGRES_PASSWORD is required}"
+      POSTGRES_DB: "${M205_POSTGRES_DB:-nyaya_m205_db}"
+    ports:
+      - "127.0.0.1:${M205_POSTGRES_PORT:-15435}:5432"
+    volumes:
+      - m205_postgres_data:/var/lib/postgresql/data
+    networks:
+      - m205_verify_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: nyayaai-m205-redis
+    command:
+      - redis-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    ports:
+      - "127.0.0.1:${M205_REDIS_PORT:-16379}:6379"
+    volumes:
+      - m205_redis_data:/data
+    networks:
+      - m205_verify_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped
+
+  chromadb:
+    # Same pinned verified Docker Hub ChromaDB 1.0.0 digest as backend/docker-compose.chroma.yml (migrated in M2-05.6)
+    image: docker.io/chromadb/chroma@sha256:19dd87334f64383b2d386cd4216b5331044642f62688e8397c12da4e38bec990
+    container_name: nyayaai-m205-chromadb
+    environment:
+      IS_PERSISTENT: "TRUE"
+    ports:
+      - "127.0.0.1:${M205_CHROMA_PORT:-18002}:8000"
+    volumes:
+      - m205_chroma_data:/data
+    networks:
+      - m205_verify_net
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && grep -q 'nanosecond heartbeat' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  m205_postgres_data:
+  m205_redis_data:
+  m205_chroma_data:
+
+networks:
+  m205_verify_net:
+    driver: bridge

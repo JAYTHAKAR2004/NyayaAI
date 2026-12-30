@@ -61,6 +61,7 @@ _LLM_RATE_LIMITED_PREFIXES = (
     "/api/v1/complaints/chat",
     "/api/v1/constitution/ask",
     "/api/v1/bns/ask",
+    "/api/v1/retrieval/search",
 )
 
 _MAX_INSPECTED_BODY_BYTES = 8192

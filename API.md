@@ -214,3 +214,13 @@ All endpoints live under `/api/v1/documents` in `backend/app/api/v1/endpoints/do
 
 *(Legacy `/analyze` naming in earlier drafts is superseded by `POST /api/v1/documents/{document_id}/process` and `GET /api/v1/documents/{document_id}/text`.)*
 
+### 4.5 Hybrid RAG Retrieval (Implemented — M2-05 API)
+
+All endpoints live under `/api/v1/retrieval` in `backend/app/api/v1/endpoints/retrieval.py`. Public corpus ingestion endpoints are intentionally **not** exposed.
+
+| Method | Endpoint | Auth | Status Codes | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/retrieval/search` | Bearer | `200`, `400`, `401`, `422`, `429`, `503` | Rate-limited hybrid search over public legal corpora only (Constitution v2 + BNS 2023; IPC 1860 explicitly `source_missing` and never auto-substituted with BNS). Accepts `query` (1–1000 chars), `language` (`en\|hi\|gu\|auto`), `top_k` (1–25), allowlisted `filters`, `include_related_frameworks`. Echoes `X-Correlation-ID` and returns ranked candidates, traceable citations, RRF/lexical/vector/reranker scores, and honest degraded-mode diagnostics. |
+| `GET` | `/api/v1/retrieval/sources` | Bearer | `200`, `401` | Read-only provenance & lifecycle metadata for registered legal sources (explicitly reports `ipc_1860` as `source_missing`). |
+| `GET` | `/api/v1/retrieval/health` | Public (read-only) | `200` | Reports loaded BM25 corpora, optional vector status/collection, RRF constant, reranker, index versions, and anonymous metrics (no secrets or paths). |
+

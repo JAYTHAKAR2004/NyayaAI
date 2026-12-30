@@ -232,3 +232,19 @@ Set-Location backend
     sudo umount /mnt/nyaya_fs_test && rm -f /tmp/nyaya_fs_test.img
     ```
 
+---
+
+## 9. M2-05 Hybrid RAG Engine Configuration
+
+- **Environment variables (`backend/app/core/config.py`):**
+  - Existing reused: `CHROMA_HOST` (`127.0.0.1`), `CHROMA_PORT` (`8002`), `CHROMA_V2_COLLECTION` (`nyayaai_constitution_v2`), `CONSTITUTION_V2_CHUNKS_PATH` (`reports/constitution_chunks_v2/chunks.jsonl`), `RAG_ENABLE_V2_VECTOR_RETRIEVAL` (`False`), `RAG_RRF_CONSTANT` (`60`).
+  - Added: `RAG_BM25_TIMEOUT_SECONDS` (`2.0`), `RAG_VECTOR_TIMEOUT_SECONDS` (`3.0`), `RAG_MAX_QUERY_LENGTH` (`1000`), `RAG_DEFAULT_TOP_K` (`10`), `RAG_MAX_TOP_K` (`25`), `RAG_CANDIDATE_K` (`20`), `BNS_CHUNKS_PATH` (`data/legal_corpus/bns/bns_chunks.jsonl`), `BNS_SOURCE_MANIFEST_PATH` (`data/legal_sources/bns/bns_source_manifest.json`).
+- **Migrations:** Alembic head is `a8d3f1c9e4b2` (`legal_sources`, `retrieval_index_versions`), chained after `c4a9e2b7d103`.
+- **Corpus status:** Constitution v2 (801 chunks) and BNS 2023 (with `S.O. 850(E)` Section 106(2) `not_in_force` safeguard) are verified offline. **IPC (1860) is `source_missing`** — never fabricated or auto-substituted with BNS.
+- **Verification commands:**
+  ```powershell
+  Set-Location backend
+  .\.venv\Scripts\python.exe -m pytest tests/test_m205_hybrid_rag.py tests/test_document_storage_migration.py -v
+  .\.venv\Scripts\python.exe -m pytest tests --ignore=tests/test_redis_live_integration.py -q
+  ```
+

@@ -257,3 +257,13 @@ Verified on PostgreSQL `16.16` (`upgrade head -> downgrade f2b5d7e8a9c1 -> upgra
 - **Concurrency & lifecycle locks:** `Txn R`/`Txn F` lock `users FOR SHARE` -> `complaints FOR SHARE` (owner-scoped, `P-24`) -> per-user `pg_advisory_xact_lock` quota -> `storage_blobs` -> `document_storage_intents` -> `documents`. Copy-on-write rotation (`v4.0 §6.8`) deactivates `old_key` **before** activating `new_key`. Worker claiming uses `UPDATE ... RETURNING` + `complete_document_job(expected_attempt, expected_key_version=...)` (`OD-21`/`P-07`) and per-document `FOR UPDATE SKIP LOCKED` recovery (`P-23`). Account deletion (`P-04`) uses 3-phase `users FOR UPDATE` + per-document cleanup + `user_id=NULL` scrub.
 - **Note:** Persistent account-deletion resumption marker (`OD-23`) remains pending owner schema approval (no migration added).
 
+---
+
+## 8. Implemented M2-05 Legal Corpus & Index Version Schema (Alembic Head `a8d3f1c9e4b2`)
+
+Additive migration `a8d3f1c9e4b2_create_legal_corpus_and_index_versions.py` chained after `c4a9e2b7d103` (reuses existing `legal_provisions` without duplication):
+
+- **`legal_sources`**: authoritative public legal source registry (`id` UUID PK, unique `source_key`, `title`, `issuing_authority`, `document_type`, `act_name`, `act_number`, `source_url`, `source_file`, `retrieved_at`, `published_date`, `effective_from`, `effective_to`, `version_label`, `language`, `sha256_checksum`, `ingestion_status IN ('source_missing','registered','chunked','indexed_bm25','indexed_vector','active','failed','superseded')`, `is_synthetic`, `chunk_count >= 0`, `error_summary`).
+- **`retrieval_index_versions`**: derived BM25/ChromaDB index lifecycle & embedding provenance (`id` UUID PK, `source_id FK -> legal_sources.id ON DELETE CASCADE`, `index_kind IN ('bm25','chromadb')`, `corpus_version`, `collection_name`, `embedding_provider`, `embedding_model`, `embedding_dimension`, `normalization_config`, `schema_version`, `chunk_count >= 0`, `status IN ('building','active','stale','failed','superseded')`, `built_at`, `error_summary`).
+- **Consistency rule:** PostgreSQL is authoritative; BM25 and ChromaDB are derived indexes checked for `corpus_version` parity before RRF fusion.
+

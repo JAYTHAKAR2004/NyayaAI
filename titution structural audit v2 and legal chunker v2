@@ -1,0 +1,19 @@
+ backend/app/rag/chunking/v2/__init__.py            |   22 [32m+[m
+ .../app/rag/chunking/v2/article_reconstructor.py   |  350 [32m+++++[m
+ backend/app/rag/chunking/v2/clause_parser.py       |  259 [32m+++[m
+ .../app/rag/chunking/v2/constitution_chunker_v2.py |  646 [32m++++++++[m
+ backend/app/rag/chunking/v2/models.py              |  181 [32m+++[m
+ .../rag/chunking/v2/schedule_appendix_chunker.py   |  512 [32m++++++[m
+ backend/app/rag/chunking/v2/text_cleaner.py        |  313 [32m++++[m
+ .../constitution_audit/constitution_structure.json | 1649 [32m+++++++++++++++++++[m[31m-[m
+ .../constitution_structure_report.md               |   25 [32m+[m[31m-[m
+ .../manual_review_candidates.csv                   |  958 [32m++++++[m[31m------[m
+ backend/reports/constitution_audit/page_text.jsonl |  402 [32m+++++[m
+ .../constitution_chunks_v2/chunk_audit_report.md   |  122 [32m++[m
+ .../constitution_chunks_v2/chunk_stats.json        |  544 [32m+++++++[m
+ .../reports/constitution_chunks_v2/chunks.jsonl    |  701 [32m+++++++++[m
+ backend/scripts/audit_constitution.py              |  343 [32m+++[m[31m-[m
+ backend/scripts/build_constitution_chunks_v2.py    |  264 [32m++++[m
+ backend/tests/test_audit_constitution.py           |  386 [32m+++++[m
+ backend/tests/test_constitution_chunker_v2.py      |  368 [32m+++++[m
+ 18 files changed, 7450 insertions(+), 595 deletions(-)

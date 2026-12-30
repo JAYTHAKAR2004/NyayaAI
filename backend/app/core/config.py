@@ -85,6 +85,14 @@ class Settings(BaseSettings):
     CONSTITUTION_V2_CHUNKS_PATH: str = "reports/constitution_chunks_v2/chunks.jsonl"
     RAG_ENABLE_V2_VECTOR_RETRIEVAL: bool = False
     RAG_RRF_CONSTANT: int = 60
+    RAG_BM25_TIMEOUT_SECONDS: float = 2.0
+    RAG_VECTOR_TIMEOUT_SECONDS: float = 3.0
+    RAG_MAX_QUERY_LENGTH: int = 1000
+    RAG_DEFAULT_TOP_K: int = 10
+    RAG_MAX_TOP_K: int = 25
+    RAG_CANDIDATE_K: int = 20
+    BNS_CHUNKS_PATH: str = "data/legal_corpus/bns/bns_chunks.jsonl"
+    BNS_SOURCE_MANIFEST_PATH: str = "data/legal_sources/bns/bns_source_manifest.json"
     TRUSTED_PROXIES: list[str] = []
 
     # Distributed rate limiting (WEB_CONCURRENCY must match actual process manager workers)

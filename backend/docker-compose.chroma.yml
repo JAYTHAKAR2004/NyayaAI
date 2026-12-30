@@ -2,8 +2,8 @@ name: nyayaai-chroma
 
 services:
   chromadb:
-    # Pinned verified ChromaDB 1.0.0 digest (avoids :latest drift and unverified schema upgrades)
-    image: ghcr.io/chroma-core/chroma@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
+    # Pinned verified Docker Hub ChromaDB 1.0.0 digest (migrated from GHCR in M2-05.6; avoids :latest drift)
+    image: docker.io/chromadb/chroma@sha256:19dd87334f64383b2d386cd4216b5331044642f62688e8397c12da4e38bec990
     container_name: nyayaai-chromadb
     ports:
       - "127.0.0.1:8002:8000"
@@ -11,6 +11,12 @@ services:
       IS_PERSISTENT: "TRUE"
     volumes:
       - nyayaai_chroma_data:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && grep -q 'nanosecond heartbeat' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
 volumes:
