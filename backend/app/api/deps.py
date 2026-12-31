@@ -96,3 +96,14 @@ async def enforce_password_change_user_rate_limit(
     if limiter is not None:
         await limiter.enforce_authenticated_user_limit(f"pw-user:{current_user.id}")
     return current_user
+
+
+async def enforce_retrieval_answer_user_rate_limit(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Enforce secondary per-user rate limit on unified legal answer requests post-auth."""
+    limiter = getattr(request.state, "_rate_limiter", None)
+    if limiter is not None:
+        await limiter.enforce_authenticated_user_limit(f"ans-user:{current_user.id}")
+    return current_user

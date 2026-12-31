@@ -306,6 +306,8 @@ export interface ApiErrorResponse {
   message: string;
   isNetworkError: boolean;
   endpoint: string;
+  retryAfter?: string;
+  correlationId?: string;
 }
 
 export interface ApiResult<T> {

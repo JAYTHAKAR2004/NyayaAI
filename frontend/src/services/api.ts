@@ -129,11 +129,16 @@ export async function request<T>(
         notifyUnauthorized(endpoint);
       }
 
+      const retryAfter = response.headers.get("retry-after") ?? undefined;
+      const correlationId = response.headers.get("x-correlation-id") ?? undefined;
+
       const error: ApiErrorResponse = {
         status: response.status,
         message: detail,
         isNetworkError: response.status === 503 && detail.includes("Unable to reach"),
         endpoint,
+        ...(retryAfter ? { retryAfter } : {}),
+        ...(correlationId ? { correlationId } : {}),
       };
       return { ok: false, error };
     }

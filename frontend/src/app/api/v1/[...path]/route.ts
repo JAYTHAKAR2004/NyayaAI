@@ -67,6 +67,14 @@ async function proxyRequest(
     if (backendContentType) {
       resHeaders.set("content-type", backendContentType);
     }
+    const retryAfter = backendRes.headers.get("retry-after");
+    if (retryAfter) {
+      resHeaders.set("retry-after", retryAfter);
+    }
+    const correlationId = backendRes.headers.get("x-correlation-id");
+    if (correlationId) {
+      resHeaders.set("x-correlation-id", correlationId);
+    }
 
     const nextRes = new NextResponse(resBody, {
       status: backendRes.status,

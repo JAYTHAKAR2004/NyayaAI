@@ -16,6 +16,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 import logging
+import re
 import threading
 import time
 from typing import Any, Protocol, runtime_checkable
@@ -221,6 +222,113 @@ def _matches_filters(row: dict[str, Any], filters: dict[str, Any] | None) -> boo
     return True
 
 
+_CROSS_CORPUS_STOPWORDS = frozenset(
+    {
+        "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have",
+        "in", "is", "it", "of", "on", "or", "that", "the", "this", "to", "under", "was",
+        "were", "what", "when", "where", "which", "who", "with",
+    }
+)
+_WORD_RE = re.compile(r"\w+")
+
+
+def _norm_term(tok: str) -> str:
+    if len(tok) >= 5 and tok.endswith("ies") and tok[-4] not in "aeiou":
+        return tok[:-3] + "y"
+    if len(tok) >= 4 and tok.endswith("s") and not tok.endswith(("ss", "us", "is", "as")):
+        return tok[:-1]
+    return tok
+
+
+def _tokenize_query_terms(query_text: str) -> frozenset[str]:
+    return frozenset(
+        _norm_term(t)
+        for t in _WORD_RE.findall((query_text or "").lower())
+        if t not in _CROSS_CORPUS_STOPWORDS
+    )
+
+
+def _query_term_coverage(
+    query_text: str,
+    row: dict[str, Any],
+    *,
+    query_terms: frozenset[str] | None = None,
+) -> float:
+    """Corpus-independent [0, 1] fraction of query content terms appearing in candidate text/title."""
+    q_terms = query_terms if query_terms is not None else _tokenize_query_terms(query_text)
+    if not q_terms:
+        return 0.0
+    total_q = len(q_terms)
+    meta = row.get("metadata") or {}
+    matched: set[str] = set()
+    for field_val in (
+        meta.get("article_title"),
+        meta.get("topic_subheading"),
+        meta.get("part_title"),
+        meta.get("section_title"),
+        meta.get("chapter_title"),
+        row.get("content"),
+    ):
+        if not field_val:
+            continue
+        for raw_tok in _WORD_RE.findall(str(field_val).lower()):
+            nt = _norm_term(raw_tok)
+            if nt in q_terms:
+                matched.add(nt)
+                if len(matched) == total_q:
+                    return 1.0
+    return len(matched) / float(total_q)
+
+
+def _merge_per_corpus_bm25(
+    *,
+    const_rows: list[dict[str, Any]],
+    bns_rows: list[dict[str, Any]],
+    processed: ProcessedLegalQuery,
+    candidate_k: int,
+) -> list[dict[str, Any]]:
+    """Merge independently ranked per-corpus BM25 lists WITHOUT comparing raw BM25 scores."""
+    dedup_const: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in const_rows:
+        cid = str(row.get("chunk_id") or "").strip()
+        if cid and cid not in seen:
+            seen.add(cid)
+            dedup_const.append(row)
+
+    dedup_bns: list[dict[str, Any]] = []
+    for row in bns_rows:
+        cid = str(row.get("chunk_id") or "").strip()
+        if cid and cid not in seen:
+            seen.add(cid)
+            dedup_bns.append(row)
+
+    if not dedup_bns:
+        return dedup_const[:candidate_k]
+    if not dedup_const:
+        return dedup_bns[:candidate_k]
+
+    query_terms = _tokenize_query_terms(processed.normalized_query)
+    tagged: list[tuple[int, int, float, int, str, dict[str, Any]]] = []
+    for corpus_idx, doc_type, rows in ((0, "constitution", dedup_const), (1, "bns", dedup_bns)):
+        fw_match = 1 if processed.law_framework == doc_type else 0
+        for corpus_rank, row in enumerate(rows, start=1):
+            coverage = round(
+                _query_term_coverage(
+                    processed.normalized_query,
+                    row,
+                    query_terms=query_terms,
+                ),
+                4,
+            )
+            tagged.append(
+                (corpus_rank, -fw_match, -coverage, corpus_idx, str(row["chunk_id"]), row)
+            )
+
+    tagged.sort(key=lambda item: item[:5])
+    return [item[5] for item in tagged[:candidate_k]]
+
+
 class UnifiedHybridRAGEngine:
     """Orchestrates M2-05 query processing, multi-corpus BM25 + vector RRF, reranking, and citations."""
 
@@ -230,6 +338,7 @@ class UnifiedHybridRAGEngine:
         constitution_retriever: Any | None = None,
         bns_retriever: Any | None = None,
         vector_adapter: Any | None = None,
+        bns_vector_adapter: Any | None = None,
         query_embedder: QueryEmbedderProtocol | None = None,
         reranker: RerankingServiceProtocol | None = None,
         query_processor: LegalQueryProcessor | None = None,
@@ -240,6 +349,7 @@ class UnifiedHybridRAGEngine:
         vector_timeout_seconds: float = 3.0,
         candidate_k: int = 20,
         vector_corpus_version: str | None = None,
+        bns_vector_corpus_version: str | None = None,
         metrics: HybridRetrievalMetrics | None = None,
     ) -> None:
         if isinstance(rrf_constant, bool) or not isinstance(rrf_constant, int) or rrf_constant <= 0:
@@ -247,6 +357,7 @@ class UnifiedHybridRAGEngine:
         self._const = constitution_retriever
         self._bns = bns_retriever
         self._vector = vector_adapter
+        self._bns_vector = bns_vector_adapter
         self._embedder = query_embedder
         self._reranker = reranker or LegalIdentifierReranker()
         self._qp = query_processor or LegalQueryProcessor()
@@ -257,7 +368,11 @@ class UnifiedHybridRAGEngine:
         self._vector_timeout = float(vector_timeout_seconds)
         self._candidate_k = int(candidate_k)
         self._vector_corpus_version = vector_corpus_version
+        self._bns_vector_corpus_version = bns_vector_corpus_version
         self._metrics = metrics or HybridRetrievalMetrics()
+        self._coverage_lock = threading.Lock()
+        self._last_const_coverage: Any | None = None
+        self._last_bns_coverage: Any | None = None
 
     @property
     def source_registry(self) -> LegalCorpusRegistry:
@@ -270,22 +385,54 @@ class UnifiedHybridRAGEngine:
     def _index_versions(self) -> dict[str, str | None]:
         const_rec = self._registry.get("constitution_of_india_v2")
         bns_rec = self._registry.get("bns_2023")
+        const_vec_enabled = bool(self._vector is not None and getattr(self._vector, "enabled", False))
+        bns_vec_enabled = bool(self._bns_vector is not None and getattr(self._bns_vector, "enabled", False))
         return {
             "constitution_bm25": const_rec.version_label if const_rec else None,
             "bns_bm25": bns_rec.version_label if bns_rec else None,
             "constitution_vector": self._vector_corpus_version or (
-                const_rec.version_label if (self._vector is not None and getattr(self._vector, "enabled", False) and const_rec) else None
+                const_rec.version_label if (const_vec_enabled and const_rec) else None
             ),
+            "bns_vector": self._bns_vector_corpus_version or (
+                bns_rec.version_label if (bns_vec_enabled and bns_rec) else None
+            ),
+        }
+
+    @staticmethod
+    def _format_vector_coverage(adapter: Any | None, last_cov: Any | None) -> dict[str, Any] | None:
+        if adapter is None:
+            return None
+        if last_cov is not None and hasattr(last_cov, "to_dict"):
+            return last_cov.to_dict()
+        return {
+            "enabled": bool(getattr(adapter, "enabled", False)),
+            "collection_name": getattr(adapter, "collection_name", None),
+            "indexed_chunks": None,
+            "total_corpus_chunks": getattr(adapter, "total_corpus_chunks", None),
+            "is_partial": None,
+            "coverage_ratio": None,
         }
 
     def health_snapshot(self) -> dict[str, Any]:
         """Return safe read-only index status without exposing secrets or local filesystem paths."""
-        vector_enabled = bool(self._vector is not None and getattr(self._vector, "enabled", False))
+        const_vector_enabled = bool(self._vector is not None and getattr(self._vector, "enabled", False))
+        bns_vector_enabled = bool(self._bns_vector is not None and getattr(self._bns_vector, "enabled", False))
+        with self._coverage_lock:
+            last_const_cov = self._last_const_coverage
+            last_bns_cov = self._last_bns_coverage
         return {
             "constitution_bm25_loaded": self._const is not None,
             "bns_bm25_loaded": self._bns is not None,
-            "vector_enabled": vector_enabled,
+            "vector_enabled": const_vector_enabled or bns_vector_enabled,
             "vector_collection": getattr(self._vector, "collection_name", None) if self._vector is not None else None,
+            "constitution_vector_enabled": const_vector_enabled,
+            "constitution_vector_collection": getattr(self._vector, "collection_name", None) if self._vector is not None else None,
+            "bns_vector_enabled": bns_vector_enabled,
+            "bns_vector_collection": getattr(self._bns_vector, "collection_name", None) if self._bns_vector is not None else None,
+            "vector_coverage": {
+                "constitution": self._format_vector_coverage(self._vector, last_const_cov),
+                "bns": self._format_vector_coverage(self._bns_vector, last_bns_cov),
+            },
             "rrf_constant": self._rrf_constant,
             "reranker": self._reranker.name,
             "index_versions": self._index_versions(),
@@ -329,7 +476,7 @@ class UnifiedHybridRAGEngine:
         if processed.detected_language in ("hi", "gu", "mixed") and processed.section_numbers:
             bns_query = " ".join(f"Section {num}" for num in processed.section_numbers)
 
-        rows: list[dict[str, Any]] = []
+        const_rows: list[dict[str, Any]] = []
         if want_const and self._const is not None:
             if hasattr(self._const, "search_articles"):
                 raw_hits = self._const.search_articles(
@@ -344,8 +491,11 @@ class UnifiedHybridRAGEngine:
                 res = self._const.search(const_query, k=candidate_k)
                 raw_hits = getattr(res, "hits", res) if not isinstance(res, list) else res
             for h in raw_hits:
-                rows.append(_normalize_constitution_hit(h))
+                norm = _normalize_constitution_hit(h)
+                if _matches_filters(norm, filters):
+                    const_rows.append(norm)
 
+        bns_rows: list[dict[str, Any]] = []
         if want_bns and self._bns is not None:
             if hasattr(self._bns, "retrieve"):
                 res = self._bns.retrieve(bns_query, top_k=candidate_k)
@@ -354,10 +504,16 @@ class UnifiedHybridRAGEngine:
                 res = self._bns.search(bns_query, k=candidate_k)
                 raw_hits = getattr(res, "results", getattr(res, "hits", res)) if not isinstance(res, list) else res
             for h in raw_hits:
-                rows.append(_normalize_bns_hit(h))
+                norm = _normalize_bns_hit(h)
+                if _matches_filters(norm, filters):
+                    bns_rows.append(norm)
 
-        filtered = [r for r in rows if _matches_filters(r, filters)]
-        return sorted(filtered, key=lambda r: (-float(r.get("score") or 0.0), r["chunk_id"]))[:candidate_k]
+        return _merge_per_corpus_bm25(
+            const_rows=const_rows,
+            bns_rows=bns_rows,
+            processed=processed,
+            candidate_k=candidate_k,
+        )
 
     def _run_vector(
         self,
@@ -367,30 +523,110 @@ class UnifiedHybridRAGEngine:
         filters: dict[str, Any] | None,
         query_embedding: list[float] | None,
         include_related_frameworks: bool,
+        run_const_vector: bool | None = None,
+        run_bns_vector: bool | None = None,
+        partial_errors: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         doc_type_filter = str((filters or {}).get("document_type") or "").strip().lower()
-        # Constitution-only vector index must never answer IPC/BNS-only queries without opt-in.
-        if doc_type_filter in ("ipc", "bns", "statute"):
+        # IPC corpus is unavailable; never substitute Constitution or BNS vectors.
+        if doc_type_filter == "ipc":
             return []
         if processed.law_framework == "ipc" and not include_related_frameworks:
             return []
+
+        const_active = (
+            bool(self._vector is not None and getattr(self._vector, "enabled", False))
+            if run_const_vector is None
+            else bool(run_const_vector and self._vector is not None)
+        )
+        bns_active = (
+            bool(self._bns_vector is not None and getattr(self._bns_vector, "enabled", False))
+            if run_bns_vector is None
+            else bool(run_bns_vector and self._bns_vector is not None)
+        )
+
+        want_const = const_active and doc_type_filter not in ("bns", "statute")
+        want_bns = bns_active and doc_type_filter != "constitution"
+        # Respect framework isolation on BNS adapter (refuse Constitution-only queries).
+        if want_bns and processed.law_framework == "constitution" and doc_type_filter not in ("bns", "statute"):
+            want_bns = False
+
+        if not want_const and not want_bns:
+            return []
+
         vec_emb = query_embedding
         if vec_emb is None:
             if self._embedder is None:
                 raise RuntimeError("No query embedder configured for vector retrieval.")
             vec_emb = self._embedder.embed_query(processed.normalized_query)
 
-        raw_hits, _coverage = self._vector.search_by_embedding(
-            vec_emb,
-            k=candidate_k,
-            exclude_synthetic=True,
-        )
-        normalized: list[dict[str, Any]] = []
-        for h in raw_hits:
-            norm = _normalize_constitution_hit(h)
-            if _matches_filters(norm, filters):
-                normalized.append(norm)
-        return normalized[:candidate_k]
+        const_hits: list[dict[str, Any]] = []
+        bns_hits: list[dict[str, Any]] = []
+        errors: list[tuple[str, Exception]] = []
+
+        if want_const:
+            try:
+                raw_const, const_cov = self._vector.search_by_embedding(
+                    vec_emb,
+                    k=candidate_k,
+                    exclude_synthetic=True,
+                )
+                if const_cov is not None:
+                    with self._coverage_lock:
+                        self._last_const_coverage = const_cov
+                for h in raw_const:
+                    norm = _normalize_constitution_hit(h)
+                    doc_type = str((norm.get("metadata") or {}).get("document_type") or "").strip().lower()
+                    if doc_type != "constitution":
+                        continue
+                    if _matches_filters(norm, filters):
+                        const_hits.append(norm)
+            except Exception as exc:
+                errors.append(("constitution", exc))
+
+        if want_bns:
+            try:
+                raw_bns, bns_cov = self._bns_vector.search_by_embedding(
+                    vec_emb,
+                    k=candidate_k,
+                    exclude_synthetic=True,
+                    law_framework=processed.law_framework,
+                )
+                if bns_cov is not None:
+                    with self._coverage_lock:
+                        self._last_bns_coverage = bns_cov
+                for h in raw_bns:
+                    norm = _normalize_bns_hit(h)
+                    meta = norm.get("metadata") or {}
+                    doc_type = str(meta.get("document_type") or "").strip().lower()
+                    doc_id = str(meta.get("document_id") or "").strip().lower()
+                    if doc_type != "bns" or doc_id != "bns_2023":
+                        continue
+                    if _matches_filters(norm, filters):
+                        bns_hits.append(norm)
+            except Exception as exc:
+                errors.append(("bns", exc))
+
+        attempted = int(want_const) + int(want_bns)
+        if errors and len(errors) == attempted:
+            raise errors[0][1]
+        if errors and partial_errors is not None:
+            for channel, exc in errors:
+                partial_errors.append(
+                    f"{channel.upper()} vector retrieval failed ({type(exc).__name__})."
+                )
+
+        if const_hits and bns_hits:
+            # Interleave across collections so L2 scales from one corpus cannot crowd out the other.
+            merged: list[dict[str, Any]] = []
+            max_len = max(len(const_hits), len(bns_hits))
+            for idx in range(max_len):
+                if idx < len(const_hits):
+                    merged.append(const_hits[idx])
+                if idx < len(bns_hits):
+                    merged.append(bns_hits[idx])
+            return merged[:candidate_k]
+        return (const_hits or bns_hits)[:candidate_k]
 
     def search(
         self,
@@ -415,32 +651,53 @@ class UnifiedHybridRAGEngine:
 
         if processed.temporal_warning:
             warnings.append(processed.temporal_warning)
-        if processed.law_framework == "ipc":
+        doc_type_filter = str((filters or {}).get("document_type") or "").strip().lower()
+        if processed.law_framework == "ipc" or doc_type_filter == "ipc":
             ipc_rec = self._registry.get("ipc_1860")
             if ipc_rec is None or ipc_rec.ingestion_status == "source_missing":
                 warnings.append(
                     "Authoritative IPC (1860) corpus is SOURCE NOT AVAILABLE; BNS (2023) is not automatically substituted."
                 )
 
-        # Check corpus-version parity before enabling vector fusion.
+        # Check corpus-version parity independently per vector collection.
         index_versions = self._index_versions()
-        vector_enabled = bool(self._vector is not None and getattr(self._vector, "enabled", False))
-        bm25_status: ChannelStatus = "ok"
-        vector_status: ChannelStatus = "disabled"
-        bm25_results: list[dict[str, Any]] = []
-        vector_results: list[dict[str, Any]] = []
-        bm25_ms = 0.0
-        vector_ms = 0.0
+        const_vec_enabled = bool(self._vector is not None and getattr(self._vector, "enabled", False))
+        bns_vec_enabled = bool(self._bns_vector is not None and getattr(self._bns_vector, "enabled", False))
+        any_vec_configured_enabled = const_vec_enabled or bns_vec_enabled
+        version_mismatch_seen = False
 
-        if vector_enabled:
+        if const_vec_enabled:
             const_bm25_ver = index_versions.get("constitution_bm25")
             const_vec_ver = index_versions.get("constitution_vector")
             if const_bm25_ver and const_vec_ver and const_bm25_ver != const_vec_ver:
-                vector_status = "version_mismatch"
+                version_mismatch_seen = True
                 notes.append(
-                    f"Vector index skipped due to corpus version mismatch (bm25={const_bm25_ver}, vector={const_vec_ver})."
+                    f"Constitution vector index skipped due to corpus version mismatch (bm25={const_bm25_ver}, vector={const_vec_ver})."
                 )
-                vector_enabled = False
+                const_vec_enabled = False
+
+        if bns_vec_enabled:
+            bns_bm25_ver = index_versions.get("bns_bm25")
+            bns_vec_ver = index_versions.get("bns_vector")
+            if bns_bm25_ver and bns_vec_ver and bns_bm25_ver != bns_vec_ver:
+                version_mismatch_seen = True
+                notes.append(
+                    f"BNS vector index skipped due to corpus version mismatch (bm25={bns_bm25_ver}, vector={bns_vec_ver})."
+                )
+                bns_vec_enabled = False
+
+        vector_enabled = const_vec_enabled or bns_vec_enabled
+        bm25_status: ChannelStatus = "ok"
+        vector_status: ChannelStatus = (
+            "version_mismatch"
+            if (any_vec_configured_enabled and not vector_enabled and version_mismatch_seen)
+            else "disabled"
+        )
+        bm25_results: list[dict[str, Any]] = []
+        vector_results: list[dict[str, Any]] = []
+        vector_partial_errors: list[str] = []
+        bm25_ms = 0.0
+        vector_ms = 0.0
 
         # Run independent retrieval channels in parallel with bounded timeouts.
         max_workers = 2 if vector_enabled else 1
@@ -463,6 +720,9 @@ class UnifiedHybridRAGEngine:
                     filters=filters,
                     query_embedding=query_embedding,
                     include_related_frameworks=include_related_frameworks,
+                    run_const_vector=const_vec_enabled,
+                    run_bns_vector=bns_vec_enabled,
+                    partial_errors=vector_partial_errors,
                 )
                 return out, (time.monotonic() - t0) * 1000.0
 
@@ -490,8 +750,11 @@ class UnifiedHybridRAGEngine:
                     vector_status = "error"
                     notes.append(f"Vector retrieval failed ({type(exc).__name__}).")
 
+        if vector_partial_errors:
+            notes.extend(vector_partial_errors)
+
         # Determine honest retrieval mode — never claim hybrid when a channel failed/mismatched.
-        degraded = False
+        degraded = bool(version_mismatch_seen or vector_partial_errors)
         if bm25_status == "ok" and vector_status == "ok":
             mode: RetrievalMode = "hybrid"
         elif bm25_status == "ok" and vector_status == "disabled":

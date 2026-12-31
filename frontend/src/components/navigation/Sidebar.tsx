@@ -12,6 +12,7 @@ import {
   FileText,
   History,
   Settings,
+  Sparkles,
   X,
   PhoneCall,
   PanelLeftClose,
@@ -27,6 +28,12 @@ interface SidebarProps {
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  {
+    href: "/assistant",
+    label: "Legal Assistant",
+    icon: Sparkles,
+    badge: "Unified",
+  },
   {
     href: "/complaint",
     label: "Legal Complaint Assistant",

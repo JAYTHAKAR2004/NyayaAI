@@ -173,16 +173,28 @@ def detect_missing_statutory_scope(query: str) -> list[str]:
     return list(dict.fromkeys(missing))
 
 
+def _normalize_english_token(tok: str) -> str:
+    """Apply conservative symmetric plural-to-singular normalization for lexical matching."""
+    if len(tok) >= 5 and tok.endswith("ies") and tok[-4] not in "aeiou":
+        return tok[:-3] + "y"
+    if len(tok) >= 4 and tok.endswith("s") and not tok.endswith(("ss", "us", "is", "as")):
+        return tok[:-1]
+    return tok
+
+
 class _ConstitutionPrecisionBM25(BM25Retriever):
     """Stopword-filtered BM25 index preserving legacy `BM25Retriever` untouched."""
 
     @staticmethod
     def tokenize(text: str) -> list[str]:
-        return [
-            tok
-            for tok in re.findall(r"\w+", text.lower())
-            if tok not in _ENGLISH_STOPWORDS
-        ]
+        tokens: list[str] = []
+        for raw_tok in re.findall(r"\w+", text.lower()):
+            if raw_tok in _ENGLISH_STOPWORDS:
+                continue
+            norm = _normalize_english_token(raw_tok)
+            if norm not in _ENGLISH_STOPWORDS:
+                tokens.append(norm)
+        return tokens
 
     def index_documents(self, documents: list[dict[str, Any]]) -> None:
         if not documents:
@@ -196,6 +208,7 @@ class _ConstitutionPrecisionBM25(BM25Retriever):
             meta = doc.get("metadata") or {}
             title_parts = [
                 str(meta.get("article_title") or ""),
+                str(meta.get("topic_subheading") or ""),
                 str(meta.get("part_title") or ""),
                 str(meta.get("schedule_title") or ""),
             ]
@@ -434,7 +447,12 @@ class ConstitutionV2Retriever:
         """Extract content tokens, concept-aligned terms, and statutory flags from a query."""
         lower = (query or "").lower()
         raw_tokens = set(_ConstitutionPrecisionBM25.tokenize(lower))
-        specific_tokens = raw_tokens - _GENERIC_LEGAL_BOILERPLATE
+        generic_norm = {_normalize_english_token(t) for t in _GENERIC_LEGAL_BOILERPLATE}
+        phrase_tokens: set[str] = set()
+        for phrase in _LEGAL_PHRASE_BOOSTS:
+            if phrase in lower:
+                phrase_tokens.update(_ConstitutionPrecisionBM25.tokenize(phrase))
+        specific_tokens = (raw_tokens - generic_norm) | phrase_tokens
 
         is_statutory_out_of_corpus = bool(
             raw_tokens & _STATUTORY_OUT_OF_CORPUS_KEYWORDS
@@ -465,7 +483,7 @@ class ConstitutionV2Retriever:
                 ]
             )
 
-        weighted_tokens = [tok for tok in re.findall(r"\w+", lower) if tok not in _ENGLISH_STOPWORDS]
+        weighted_tokens = _ConstitutionPrecisionBM25.tokenize(lower)
         if specific_tokens:
             # Downweight generic boilerplate when specific content terms exist
             query_tokens_clean = [tok for tok in weighted_tokens if tok in specific_tokens]
@@ -492,7 +510,7 @@ class ConstitutionV2Retriever:
         sched_upper = str(meta.get("schedule_number") or "").strip().upper()
         unit_type = str(meta.get("unit_type") or "").strip().lower()
         title_text = " ".join(
-            str(meta.get(k) or "") for k in ("article_title", "part_title", "schedule_title")
+            str(meta.get(k) or "") for k in ("article_title", "topic_subheading", "part_title", "schedule_title")
         )
         content_lower = f"{title_text} {hit.get('content') or ''}".lower()
         chunk_tokens = set(_ConstitutionPrecisionBM25.tokenize(content_lower))
