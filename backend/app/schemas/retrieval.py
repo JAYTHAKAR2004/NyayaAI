@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.rag.generation.grounded_orchestrator import GroundedAnswerResponse
 
 
 class RetrievalFilters(BaseModel):
@@ -137,12 +140,38 @@ class RetrievalSourcesResponse(BaseModel):
     sources: list[LegalSourceOut]
 
 
+class LegalAnswerRequest(BaseModel):
+    """Strict request payload for ``POST /api/v1/retrieval/answer``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(..., min_length=1, max_length=1000)
+    language: Literal["en", "hi", "gu", "auto"] = "auto"
+    top_k: int = Field(default=5, ge=1, le=25)
+    filters: RetrievalFilters | None = None
+    include_related_frameworks: bool = False
+    conversation_id: UUID | None = None
+
+    @field_validator("question")
+    @classmethod
+    def _reject_blank_question(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("question must not be empty or whitespace only.")
+        return cleaned
+
+
 class RetrievalHealthResponse(BaseModel):
     status: Literal["healthy", "degraded"]
     constitution_bm25_loaded: bool
     bns_bm25_loaded: bool
     vector_enabled: bool
     vector_collection: str | None = None
+    constitution_vector_enabled: bool = False
+    constitution_vector_collection: str | None = None
+    bns_vector_enabled: bool = False
+    bns_vector_collection: str | None = None
+    vector_coverage: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
     rrf_constant: int
     reranker: str
     index_versions: dict[str, str | None]

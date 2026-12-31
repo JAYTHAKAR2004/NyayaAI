@@ -36,8 +36,8 @@ _IPC_RE = re.compile(r"\b(?:ipc|indian penal code|1860)\b", re.IGNORECASE)
 _BNS_RE = re.compile(r"\b(?:bns|bharatiya nyaya sanhita|nyaya sanhita)\b", re.IGNORECASE)
 _BNSS_RE = re.compile(r"\b(?:bnss|bharatiya nagarik suraksha sanhita|crpc|criminal procedure)\b", re.IGNORECASE)
 _CONST_RE = re.compile(
-    r"\b(?:constitution|constitutional|fundamental right|fundamental duty|directive principle|"
-    r"preamble|schedule|amendment|article|art\.)\b|संविधान|अनुच्छेद|બંધારણ|અનુચ્છેદ",
+    r"\b(?:constitution|constitutional|fundamental rights?|fundamental dut(?:y|ies)|directive principles?|"
+    r"preamble|schedules?|amendments?|articles?|art\.)\b|संविधान|अनुच्छेद|બંધારણ|અનુચ્છેદ",
     re.IGNORECASE,
 )
 

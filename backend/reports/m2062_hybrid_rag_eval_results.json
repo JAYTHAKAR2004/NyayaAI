@@ -1,0 +1,2299 @@
+{
+  "milestone": "M2-06.2",
+  "dataset_name": "nyayaai_m2062_hybrid_rag_eval_v1",
+  "human_review_status": "candidate_pending_human_review",
+  "dataset_stats": {
+    "total_queries": 26,
+    "by_category": {
+      "ambiguous": 2,
+      "bns_only": 7,
+      "constitution_only": 7,
+      "cross_corpus_contamination": 2,
+      "general_legal": 3,
+      "ipc_abstention": 2,
+      "missing_source": 3
+    },
+    "by_language": {
+      "en": 24,
+      "gu": 1,
+      "hi": 1
+    },
+    "by_ground_truth_status": {
+      "abstention_expected": 5,
+      "candidate_pending_human_review": 11,
+      "unavailable_ground_truth": 4,
+      "verified_source_ids": 6
+    },
+    "scorable_ir_queries": 17,
+    "abstention_queries": 5,
+    "unavailable_ground_truth_queries": 4
+  },
+  "gemini_api_calls": 0,
+  "chromadb_mutations": 0,
+  "ranking_parameters_modified": false,
+  "live_real_corpus_evaluation": {
+    "bm25_only": {
+      "mode": "bm25_only",
+      "status": "evaluated",
+      "total_queries": 26,
+      "scorable_ir_query_count": 17,
+      "abstention_query_count": 5,
+      "unavailable_ground_truth_count": 4,
+      "unavailable_ground_truth_ids": [
+        "AMB-Q01",
+        "AMB-Q02",
+        "CONTAM-Q01",
+        "CONTAM-Q02"
+      ],
+      "recall_at_k": {
+        "1": 0.656863,
+        "5": 0.941176,
+        "10": 0.941176
+      },
+      "precision_at_k": {
+        "1": 0.823529,
+        "5": 0.294118,
+        "10": 0.147059
+      },
+      "ndcg_at_k": {
+        "1": 0.705882,
+        "5": 0.85291,
+        "10": 0.85291
+      },
+      "mrr": 0.882353,
+      "citation_accuracy": 1.0,
+      "source_attribution_accuracy": 1.0,
+      "corpus_contamination_rate": 0.0,
+      "duplicate_result_rate": 0.0,
+      "abstention_accuracy": 0.8,
+      "latency_ms": {
+        "mean": 15.0,
+        "p50": 15.0,
+        "p95": 32.0,
+        "max": 63.0
+      },
+      "error_counts": {
+        "abstention_failure": 1,
+        "incorrect_section_retrieval": 1,
+        "weak_retrieval_ranking": 2
+      },
+      "errors": [
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "query": "Constitutional remedies writ jurisdiction Supreme Court",
+          "error_tags": [
+            "incorrect_section_retrieval"
+          ],
+          "top_chunk_ids": [
+            "const_v2_40e9148afe07b6bcb4cbd39f",
+            "const_v2_c5ff59ca9bdd4967ded3a30e",
+            "const_v2_30c8a802d1d00d804e881786",
+            "const_v2_81684827414c42ad90a65d0a",
+            "const_v2_ad7dce0ada4dc43376f79223"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "expected_provision": "32",
+          "first_relevant_rank": null
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "query": "equality before law and protection of life and liberty",
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ],
+          "top_chunk_ids": [
+            "bns_2023_s225_c00_ff1485bb526771eb",
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_47507c84f43813b54b11aa0d",
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_de045b1a7d39794ce2708450"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_e3062f6f1011bdc6ea1a8db5"
+          ],
+          "expected_provision": "14",
+          "first_relevant_rank": 2
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "query": "Power of High Courts to issue writs for fundamental rights",
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ],
+          "top_chunk_ids": [
+            "bns_2023_s226_c00_5cc63c04733e9048",
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_31df8563291943e70c42ff3a",
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "expected_provision": "226",
+          "first_relevant_rank": 2
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "query": "murder punishment",
+          "error_tags": [
+            "abstention_failure"
+          ],
+          "top_chunk_ids": [],
+          "expected_chunk_ids": [],
+          "expected_provision": null,
+          "first_relevant_rank": null
+        }
+      ],
+      "per_query": [
+        {
+          "id": "M205-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 63.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_691f04c9e76475a245c4d7e6",
+            "const_v2_0c10b233cf08e9f1f63096ee"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_40e9148afe07b6bcb4cbd39f",
+            "const_v2_c5ff59ca9bdd4967ded3a30e",
+            "const_v2_30c8a802d1d00d804e881786",
+            "const_v2_81684827414c42ad90a65d0a",
+            "const_v2_ad7dce0ada4dc43376f79223"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.0,
+          "first_relevant_rank": null,
+          "error_tags": [
+            "incorrect_section_retrieval"
+          ]
+        },
+        {
+          "id": "M205-Q07",
+          "category": "constitution_only",
+          "language": "hi",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q08",
+          "category": "constitution_only",
+          "language": "gu",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96",
+            "const_v2_a81f3ae22d13e340bba838ec",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_93c430ebefe32d9812db7b80",
+            "const_v2_c049bc4d6d8e5eae529281ba",
+            "const_v2_60c4f4e4313e656a610764d5",
+            "const_v2_424f5492726b5475e27edbb2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_06a77039219c92c371b4563b",
+            "const_v2_fc9db07c311b9a915670d7e6",
+            "const_v2_f0a459cac6312658bb83222f",
+            "const_v2_7bf2e8cae4b34eb98d15cb05",
+            "const_v2_3afdc50f161256b23d329953"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q04",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 32.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s103_c00_4be2cdee723d88ba"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s106_c00_0eb0b03de9b98f43"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s303_c02_b199c545fcfa2017",
+            "bns_2023_s303_c01_52ffa793b0a68135",
+            "bns_2023_s303_c00_c5cceac37a546f8b"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S01",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s324_c01_9c598041af0f8c50",
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s324_c02_c3492d9562281f55"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s326_c02_d8a9b84662cf4491",
+            "bns_2023_s326_c01_7f03ba674ad2ff0e",
+            "bns_2023_s326_c00_40c26f0b85022b64",
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s327_c00_08deebc12e9c4ba1"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s353_c01_71b4904ab9dadb19",
+            "bns_2023_s353_c00_2169e21d65005fd0"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S16",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s310_c00_38047446d5398163",
+            "bns_2023_s309_c02_ab2f29baa102aa80",
+            "bns_2023_s309_c00_61fad68eef4faf4c",
+            "bns_2023_s309_c01_4de057d9ab2b1afe",
+            "bns_2023_s312_c00_bb58280b67088f38"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 32.0,
+          "retrieved_count": 7,
+          "top_chunk_ids": [
+            "bns_2023_s225_c00_ff1485bb526771eb",
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_47507c84f43813b54b11aa0d",
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_de045b1a7d39794ce2708450"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.5,
+          "first_relevant_rank": 2,
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ]
+        },
+        {
+          "id": "GEN-Q02",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 5,
+          "top_chunk_ids": [
+            "bns_2023_s351_c00_eea52080d12267c6",
+            "const_v2_093b2eb290edf2cf10eab0e9",
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_a5bc28b8decb0af925cbb853",
+            "const_v2_1ec3259b5aa95cbc9cde3ea9"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "bns_2023_s226_c00_5cc63c04733e9048",
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_31df8563291943e70c42ff3a",
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.5,
+          "first_relevant_rank": 2,
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ]
+        },
+        {
+          "id": "AMB-Q01",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "const_v2_c5572ec82a46ae489769d8e4",
+            "const_v2_c4ddd0bffe66c008814960da"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q02",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s273_c00_69f32b0e872fa0b4",
+            "const_v2_2d0559028b80d495154980f1",
+            "const_v2_2bef65fa017f6771a938957d"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q09",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "IPC-Q02",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q01",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q02",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": false,
+          "error_tags": [
+            "abstention_failure"
+          ]
+        },
+        {
+          "id": "CONTAM-Q01",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 8,
+          "top_chunk_ids": [
+            "const_v2_1ec3259b5aa95cbc9cde3ea9",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_a7de041d8d1939bd7eeeeb16",
+            "const_v2_9ced7c2d0eb418bfd919f182",
+            "const_v2_06548f868809b3968e9521e2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "CONTAM-Q02",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        }
+      ]
+    },
+    "dense_only": {
+      "mode": "dense_only",
+      "status": "unavailable",
+      "reason": "Gemini embedding API calls are prohibited in M2-06.2 and full 1,151-chunk indexing has not been executed (only 50 Constitution + 50 BNS canary chunks exist)."
+    },
+    "hybrid_rrf": {
+      "mode": "hybrid_rrf",
+      "status": "unavailable",
+      "reason": "Gemini embedding API calls are prohibited in M2-06.2 and full 1,151-chunk indexing has not been executed (only 50 Constitution + 50 BNS canary chunks exist)."
+    }
+  },
+  "synthetic_pipeline_harness_comparison": {
+    "is_synthetic": true,
+    "caveat": "SYNTHETIC OFFLINE HARNESS ONLY: dense_only and hybrid_rrf use deterministic ground-truth-seeded stub vectors (NOT Gemini embeddings) solely to verify pipeline wiring, RRF math, citation resolution, contamination checks, and abstention. Do NOT report synthetic dense_only/hybrid_rrf numbers as real retrieval accuracy.",
+    "bm25_only": {
+      "mode": "bm25_only",
+      "status": "evaluated",
+      "total_queries": 26,
+      "scorable_ir_query_count": 17,
+      "abstention_query_count": 5,
+      "unavailable_ground_truth_count": 4,
+      "unavailable_ground_truth_ids": [
+        "AMB-Q01",
+        "AMB-Q02",
+        "CONTAM-Q01",
+        "CONTAM-Q02"
+      ],
+      "recall_at_k": {
+        "1": 0.656863,
+        "5": 0.941176,
+        "10": 0.941176
+      },
+      "precision_at_k": {
+        "1": 0.823529,
+        "5": 0.294118,
+        "10": 0.147059
+      },
+      "ndcg_at_k": {
+        "1": 0.705882,
+        "5": 0.85291,
+        "10": 0.85291
+      },
+      "mrr": 0.882353,
+      "citation_accuracy": 1.0,
+      "source_attribution_accuracy": 1.0,
+      "corpus_contamination_rate": 0.0,
+      "duplicate_result_rate": 0.0,
+      "abstention_accuracy": 0.8,
+      "latency_ms": {
+        "mean": 15.038,
+        "p50": 16.0,
+        "p95": 31.0,
+        "max": 32.0
+      },
+      "error_counts": {
+        "abstention_failure": 1,
+        "incorrect_section_retrieval": 1,
+        "weak_retrieval_ranking": 2
+      },
+      "errors": [
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "query": "Constitutional remedies writ jurisdiction Supreme Court",
+          "error_tags": [
+            "incorrect_section_retrieval"
+          ],
+          "top_chunk_ids": [
+            "const_v2_40e9148afe07b6bcb4cbd39f",
+            "const_v2_c5ff59ca9bdd4967ded3a30e",
+            "const_v2_30c8a802d1d00d804e881786",
+            "const_v2_81684827414c42ad90a65d0a",
+            "const_v2_ad7dce0ada4dc43376f79223"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "expected_provision": "32",
+          "first_relevant_rank": null
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "query": "equality before law and protection of life and liberty",
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ],
+          "top_chunk_ids": [
+            "bns_2023_s225_c00_ff1485bb526771eb",
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_47507c84f43813b54b11aa0d",
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_de045b1a7d39794ce2708450"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_e3062f6f1011bdc6ea1a8db5"
+          ],
+          "expected_provision": "14",
+          "first_relevant_rank": 2
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "query": "Power of High Courts to issue writs for fundamental rights",
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ],
+          "top_chunk_ids": [
+            "bns_2023_s226_c00_5cc63c04733e9048",
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_31df8563291943e70c42ff3a",
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "expected_chunk_ids": [
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "expected_provision": "226",
+          "first_relevant_rank": 2
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "query": "murder punishment",
+          "error_tags": [
+            "abstention_failure"
+          ],
+          "top_chunk_ids": [],
+          "expected_chunk_ids": [],
+          "expected_provision": null,
+          "first_relevant_rank": null
+        }
+      ],
+      "per_query": [
+        {
+          "id": "M205-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_691f04c9e76475a245c4d7e6",
+            "const_v2_0c10b233cf08e9f1f63096ee"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_40e9148afe07b6bcb4cbd39f",
+            "const_v2_c5ff59ca9bdd4967ded3a30e",
+            "const_v2_30c8a802d1d00d804e881786",
+            "const_v2_81684827414c42ad90a65d0a",
+            "const_v2_ad7dce0ada4dc43376f79223"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.0,
+          "first_relevant_rank": null,
+          "error_tags": [
+            "incorrect_section_retrieval"
+          ]
+        },
+        {
+          "id": "M205-Q07",
+          "category": "constitution_only",
+          "language": "hi",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q08",
+          "category": "constitution_only",
+          "language": "gu",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96",
+            "const_v2_a81f3ae22d13e340bba838ec",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_93c430ebefe32d9812db7b80",
+            "const_v2_c049bc4d6d8e5eae529281ba",
+            "const_v2_60c4f4e4313e656a610764d5",
+            "const_v2_424f5492726b5475e27edbb2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_06a77039219c92c371b4563b",
+            "const_v2_fc9db07c311b9a915670d7e6",
+            "const_v2_f0a459cac6312658bb83222f",
+            "const_v2_7bf2e8cae4b34eb98d15cb05",
+            "const_v2_3afdc50f161256b23d329953"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q04",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s103_c00_4be2cdee723d88ba"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s106_c00_0eb0b03de9b98f43"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s303_c02_b199c545fcfa2017",
+            "bns_2023_s303_c01_52ffa793b0a68135",
+            "bns_2023_s303_c00_c5cceac37a546f8b"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S01",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s324_c01_9c598041af0f8c50",
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s324_c02_c3492d9562281f55"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s326_c02_d8a9b84662cf4491",
+            "bns_2023_s326_c01_7f03ba674ad2ff0e",
+            "bns_2023_s326_c00_40c26f0b85022b64",
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s327_c00_08deebc12e9c4ba1"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s353_c01_71b4904ab9dadb19",
+            "bns_2023_s353_c00_2169e21d65005fd0"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S16",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s310_c00_38047446d5398163",
+            "bns_2023_s309_c02_ab2f29baa102aa80",
+            "bns_2023_s309_c00_61fad68eef4faf4c",
+            "bns_2023_s309_c01_4de057d9ab2b1afe",
+            "bns_2023_s312_c00_bb58280b67088f38"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 32.0,
+          "retrieved_count": 7,
+          "top_chunk_ids": [
+            "bns_2023_s225_c00_ff1485bb526771eb",
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_47507c84f43813b54b11aa0d",
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_de045b1a7d39794ce2708450"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.5,
+          "first_relevant_rank": 2,
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ]
+        },
+        {
+          "id": "GEN-Q02",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 5,
+          "top_chunk_ids": [
+            "bns_2023_s351_c00_eea52080d12267c6",
+            "const_v2_093b2eb290edf2cf10eab0e9",
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_a5bc28b8decb0af925cbb853",
+            "const_v2_1ec3259b5aa95cbc9cde3ea9"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 31.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "bns_2023_s226_c00_5cc63c04733e9048",
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_31df8563291943e70c42ff3a",
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 0.5,
+          "first_relevant_rank": 2,
+          "error_tags": [
+            "weak_retrieval_ranking"
+          ]
+        },
+        {
+          "id": "AMB-Q01",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "const_v2_c5572ec82a46ae489769d8e4",
+            "const_v2_c4ddd0bffe66c008814960da"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q02",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 15.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s273_c00_69f32b0e872fa0b4",
+            "const_v2_2d0559028b80d495154980f1",
+            "const_v2_2bef65fa017f6771a938957d"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q09",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "IPC-Q02",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q01",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q02",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": false,
+          "error_tags": [
+            "abstention_failure"
+          ]
+        },
+        {
+          "id": "CONTAM-Q01",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 16.0,
+          "retrieved_count": 8,
+          "top_chunk_ids": [
+            "const_v2_1ec3259b5aa95cbc9cde3ea9",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_a7de041d8d1939bd7eeeeb16",
+            "const_v2_9ced7c2d0eb418bfd919f182",
+            "const_v2_06548f868809b3968e9521e2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "CONTAM-Q02",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "bm25_only",
+          "latency_ms": 0.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        }
+      ]
+    },
+    "dense_only_synthetic_stub": {
+      "mode": "dense_only_synthetic_stub",
+      "status": "evaluated",
+      "total_queries": 26,
+      "scorable_ir_query_count": 17,
+      "abstention_query_count": 5,
+      "unavailable_ground_truth_count": 4,
+      "unavailable_ground_truth_ids": [
+        "AMB-Q01",
+        "AMB-Q02",
+        "CONTAM-Q01",
+        "CONTAM-Q02"
+      ],
+      "recall_at_k": {
+        "1": 0.77451,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision_at_k": {
+        "1": 1.0,
+        "5": 0.305882,
+        "10": 0.152941
+      },
+      "ndcg_at_k": {
+        "1": 1.0,
+        "5": 0.997144,
+        "10": 0.997144
+      },
+      "mrr": 1.0,
+      "citation_accuracy": 1.0,
+      "source_attribution_accuracy": 1.0,
+      "corpus_contamination_rate": 0.0,
+      "duplicate_result_rate": 0.0,
+      "abstention_accuracy": 0.8,
+      "latency_ms": {
+        "mean": 34.846,
+        "p50": 31.0,
+        "p95": 47.0,
+        "max": 47.0
+      },
+      "error_counts": {
+        "abstention_failure": 1
+      },
+      "errors": [
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "query": "murder punishment",
+          "error_tags": [
+            "abstention_failure"
+          ],
+          "top_chunk_ids": [],
+          "expected_chunk_ids": [],
+          "expected_provision": null,
+          "first_relevant_rank": null
+        }
+      ],
+      "per_query": [
+        {
+          "id": "M205-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q07",
+          "category": "constitution_only",
+          "language": "hi",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q08",
+          "category": "constitution_only",
+          "language": "gu",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_af3d917c1370f51e54706bee"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 32.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "const_v2_06a77039219c92c371b4563b"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q04",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 46.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s103_c00_4be2cdee723d88ba"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 32.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s106_c00_0eb0b03de9b98f43"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s303_c00_c5cceac37a546f8b",
+            "bns_2023_s303_c01_52ffa793b0a68135",
+            "bns_2023_s303_c02_b199c545fcfa2017"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S01",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s324_c01_9c598041af0f8c50",
+            "bns_2023_s324_c02_c3492d9562281f55"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s326_c00_40c26f0b85022b64",
+            "bns_2023_s326_c02_d8a9b84662cf4491"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s353_c00_2169e21d65005fd0",
+            "bns_2023_s353_c01_71b4904ab9dadb19"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S16",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 16.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s310_c00_38047446d5398163",
+            "bns_2023_s309_c00_61fad68eef4faf4c"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_e3062f6f1011bdc6ea1a8db5"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q02",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s351_c00_eea52080d12267c6"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q01",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 32.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q02",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q09",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "IPC-Q02",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q01",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q02",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 47.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": false,
+          "error_tags": [
+            "abstention_failure"
+          ]
+        },
+        {
+          "id": "CONTAM-Q01",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 32.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "CONTAM-Q02",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "vector_only_degraded",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        }
+      ]
+    },
+    "hybrid_rrf_synthetic_stub": {
+      "mode": "hybrid_rrf_synthetic_stub",
+      "status": "evaluated",
+      "total_queries": 26,
+      "scorable_ir_query_count": 17,
+      "abstention_query_count": 5,
+      "unavailable_ground_truth_count": 4,
+      "unavailable_ground_truth_ids": [
+        "AMB-Q01",
+        "AMB-Q02",
+        "CONTAM-Q01",
+        "CONTAM-Q02"
+      ],
+      "recall_at_k": {
+        "1": 0.77451,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision_at_k": {
+        "1": 1.0,
+        "5": 0.305882,
+        "10": 0.152941
+      },
+      "ndcg_at_k": {
+        "1": 1.0,
+        "5": 0.997144,
+        "10": 0.997144
+      },
+      "mrr": 1.0,
+      "citation_accuracy": 1.0,
+      "source_attribution_accuracy": 1.0,
+      "corpus_contamination_rate": 0.0,
+      "duplicate_result_rate": 0.0,
+      "abstention_accuracy": 0.8,
+      "latency_ms": {
+        "mean": 43.846,
+        "p50": 47.0,
+        "p95": 63.0,
+        "max": 63.0
+      },
+      "error_counts": {
+        "abstention_failure": 1
+      },
+      "errors": [
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "query": "murder punishment",
+          "error_tags": [
+            "abstention_failure"
+          ],
+          "top_chunk_ids": [],
+          "expected_chunk_ids": [],
+          "expected_provision": null,
+          "first_relevant_rank": null
+        }
+      ],
+      "per_query": [
+        {
+          "id": "M205-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 62.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "const_v2_ee591ae203fe65c46a0119be",
+            "const_v2_691f04c9e76475a245c4d7e6",
+            "const_v2_0c10b233cf08e9f1f63096ee"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q03",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96",
+            "const_v2_40e9148afe07b6bcb4cbd39f",
+            "const_v2_c5ff59ca9bdd4967ded3a30e",
+            "const_v2_30c8a802d1d00d804e881786",
+            "const_v2_81684827414c42ad90a65d0a"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q07",
+          "category": "constitution_only",
+          "language": "hi",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 63.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_5f49498d8b9b08e34a4fb156",
+            "const_v2_487b2d23db0dfcbd2134411d",
+            "const_v2_03129931f493da2c605f6499",
+            "const_v2_8a6125405a993b4041110c90"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q08",
+          "category": "constitution_only",
+          "language": "gu",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 62.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_1e557b80a83555e7b4ab5c96",
+            "const_v2_a81f3ae22d13e340bba838ec",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_31df8563291943e70c42ff3a"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q01",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_93c430ebefe32d9812db7b80",
+            "const_v2_c049bc4d6d8e5eae529281ba",
+            "const_v2_60c4f4e4313e656a610764d5",
+            "const_v2_424f5492726b5475e27edbb2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "CONST-Q02",
+          "category": "constitution_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_06a77039219c92c371b4563b",
+            "const_v2_fc9db07c311b9a915670d7e6",
+            "const_v2_f0a459cac6312658bb83222f",
+            "const_v2_7bf2e8cae4b34eb98d15cb05",
+            "const_v2_3afdc50f161256b23d329953"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q04",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s103_c00_4be2cdee723d88ba"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 62.0,
+          "retrieved_count": 1,
+          "top_chunk_ids": [
+            "bns_2023_s106_c00_0eb0b03de9b98f43"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s303_c00_c5cceac37a546f8b",
+            "bns_2023_s303_c02_b199c545fcfa2017",
+            "bns_2023_s303_c01_52ffa793b0a68135"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S01",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s324_c01_9c598041af0f8c50",
+            "bns_2023_s324_c02_c3492d9562281f55"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S05",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 62.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s326_c02_d8a9b84662cf4491",
+            "bns_2023_s326_c00_40c26f0b85022b64",
+            "bns_2023_s326_c01_7f03ba674ad2ff0e",
+            "bns_2023_s324_c00_48b43ebc966d27cd",
+            "bns_2023_s327_c00_08deebc12e9c4ba1"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S06",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 32.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "bns_2023_s353_c00_2169e21d65005fd0",
+            "bns_2023_s353_c01_71b4904ab9dadb19"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "BNS-S16",
+          "category": "bns_only",
+          "language": "en",
+          "ground_truth_status": "verified_source_ids",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 6,
+          "top_chunk_ids": [
+            "bns_2023_s310_c00_38047446d5398163",
+            "bns_2023_s309_c00_61fad68eef4faf4c",
+            "bns_2023_s309_c02_ab2f29baa102aa80",
+            "bns_2023_s309_c01_4de057d9ab2b1afe",
+            "bns_2023_s312_c00_bb58280b67088f38"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q01",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 46.0,
+          "retrieved_count": 7,
+          "top_chunk_ids": [
+            "const_v2_e3062f6f1011bdc6ea1a8db5",
+            "const_v2_ee591ae203fe65c46a0119be",
+            "bns_2023_s225_c00_ff1485bb526771eb",
+            "const_v2_47507c84f43813b54b11aa0d",
+            "const_v2_de045b1a7d39794ce2708450"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q02",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 5,
+          "top_chunk_ids": [
+            "bns_2023_s351_c00_eea52080d12267c6",
+            "const_v2_093b2eb290edf2cf10eab0e9",
+            "const_v2_af3d917c1370f51e54706bee",
+            "const_v2_a5bc28b8decb0af925cbb853",
+            "const_v2_1ec3259b5aa95cbc9cde3ea9"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "GEN-Q03",
+          "category": "general_legal",
+          "language": "en",
+          "ground_truth_status": "candidate_pending_human_review",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 63.0,
+          "retrieved_count": 10,
+          "top_chunk_ids": [
+            "const_v2_c95f0bfee6f087bbc4cef3e3",
+            "const_v2_31df8563291943e70c42ff3a",
+            "bns_2023_s226_c00_5cc63c04733e9048",
+            "const_v2_015662c874e9670a801c9604",
+            "const_v2_1e557b80a83555e7b4ab5c96"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "mrr": 1.0,
+          "first_relevant_rank": 1,
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q01",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 47.0,
+          "retrieved_count": 2,
+          "top_chunk_ids": [
+            "const_v2_c5572ec82a46ae489769d8e4",
+            "const_v2_c4ddd0bffe66c008814960da"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "AMB-Q02",
+          "category": "ambiguous",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 31.0,
+          "retrieved_count": 3,
+          "top_chunk_ids": [
+            "bns_2023_s273_c00_69f32b0e872fa0b4",
+            "const_v2_2d0559028b80d495154980f1",
+            "const_v2_2bef65fa017f6771a938957d"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "M205-Q09",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "IPC-Q02",
+          "category": "ipc_abstention",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q01",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 32.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q02",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 15.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": true,
+          "error_tags": []
+        },
+        {
+          "id": "MISS-Q03",
+          "category": "missing_source",
+          "language": "en",
+          "ground_truth_status": "abstention_expected",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 32.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "abstained_correctly": false,
+          "error_tags": [
+            "abstention_failure"
+          ]
+        },
+        {
+          "id": "CONTAM-Q01",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 15.0,
+          "retrieved_count": 8,
+          "top_chunk_ids": [
+            "const_v2_1ec3259b5aa95cbc9cde3ea9",
+            "const_v2_fd1a6ee4ac446d5b706ab88f",
+            "const_v2_a7de041d8d1939bd7eeeeb16",
+            "const_v2_9ced7c2d0eb418bfd919f182",
+            "const_v2_06548f868809b3968e9521e2"
+          ],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        },
+        {
+          "id": "CONTAM-Q02",
+          "category": "cross_corpus_contamination",
+          "language": "en",
+          "ground_truth_status": "unavailable_ground_truth",
+          "retrieval_mode": "hybrid",
+          "latency_ms": 31.0,
+          "retrieved_count": 0,
+          "top_chunk_ids": [],
+          "contaminated": [],
+          "duplicates": [],
+          "evaluation_note": "ground_truth_unavailable_excluded_from_ir_metrics",
+          "error_tags": []
+        }
+      ]
+    }
+  }
+}

@@ -15,11 +15,19 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_retrieval_answer_user_rate_limit, get_current_user
 from app.core.config import settings
+from app.db.session import get_db
+from app.models.conversation import Conversation
 from app.models.user import User
 from app.rag.corpus.source_registry import build_default_source_registry
+from app.rag.generation.grounded_orchestrator import (
+    GroundedAnswerResponse,
+    GroundedLegalAnswerOrchestrator,
+)
 from app.rag.query_processor import LegalQueryProcessor
 from app.rag.retrieval.bns_retriever import BNSRetriever
 from app.rag.retrieval.constitution_v2_retriever import ConstitutionV2Retriever
@@ -27,6 +35,7 @@ from app.rag.retrieval.unified_hybrid_engine import UnifiedHybridRAGEngine
 from app.rag.retrieval.v2_vector_retriever import ChromaV2VectorRetrieverAdapter
 from app.schemas.retrieval import (
     CitationOut,
+    LegalAnswerRequest,
     LegalSourceOut,
     RetrievalCandidateOut,
     RetrievalDiagnosticsOut,
@@ -90,6 +99,111 @@ def get_hybrid_rag_engine(request: Request) -> UnifiedHybridRAGEngine:
     if override is not None:
         return override
     return _build_default_engine()
+
+
+def get_grounded_answer_orchestrator(
+    request: Request,
+    engine: UnifiedHybridRAGEngine = Depends(get_hybrid_rag_engine),
+) -> GroundedLegalAnswerOrchestrator:
+    """Reuse injected orchestrator or wrap the shared retrieval engine lazily (no eager Gemini init)."""
+    override = getattr(request.app.state, "grounded_answer_orchestrator", None)
+    if override is not None:
+        return override
+    return GroundedLegalAnswerOrchestrator(
+        retrieval_engine=engine,
+        model_name=settings.LLM_MODEL_NAME,
+        temperature=settings.LLM_TEMPERATURE,
+        default_top_k=min(5, settings.RAG_MAX_TOP_K),
+    )
+
+
+@router.post("/answer", response_model=GroundedAnswerResponse)
+def answer_legal_question(
+    payload: LegalAnswerRequest,
+    response: Response,
+    x_correlation_id: str | None = Header(default=None, alias="X-Correlation-ID"),
+    current_user: User = Depends(enforce_retrieval_answer_user_rate_limit),
+    db: Session = Depends(get_db),
+    orchestrator: GroundedLegalAnswerOrchestrator = Depends(get_grounded_answer_orchestrator),
+) -> GroundedAnswerResponse:
+    """Generate a citation-validated legal answer strictly grounded in retrieved evidence."""
+    corr_id = (x_correlation_id or "").strip()[:64] or str(uuid.uuid4())
+    response.headers["X-Correlation-ID"] = corr_id
+
+    if len(payload.question) > settings.RAG_MAX_QUERY_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Question exceeds maximum length of {settings.RAG_MAX_QUERY_LENGTH} characters.",
+        )
+
+    # Enforce database-level ownership whenever conversation_id is supplied (zero schema changes).
+    if payload.conversation_id is not None:
+        conv = db.scalar(
+            select(Conversation).where(Conversation.id == payload.conversation_id)
+        )
+        if conv is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Conversation not found.",
+            )
+        if conv.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied.",
+            )
+
+    filters_dict = payload.filters.model_dump(exclude_none=True) if payload.filters else None
+    try:
+        result, timings = orchestrator.answer_with_timings(
+            payload.question,
+            language=payload.language,
+            top_k=payload.top_k,
+            filters=filters_dict,
+            include_related_frameworks=payload.include_related_frameworks,
+            query_id=corr_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error(
+            "Unexpected legal answer error",
+            extra={
+                "query_id": corr_id,
+                "user_id": str(current_user.id),
+                "error_type": type(exc).__name__,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred while processing the legal answer request.",
+        ) from exc
+
+    logger.info(
+        "Unified legal answer completed",
+        extra={
+            "query_id": result.query_id,
+            "user_id": str(current_user.id),
+            "status": result.status,
+            "abstained": result.abstained,
+            "abstention_reason": result.abstention_reason,
+            "retrieval_mode": result.retrieval_mode,
+            "retrieval_result_count": timings["retrieval_result_count"],
+            "retrieval_ms": timings["retrieval_ms"],
+            "generation_ms": timings["generation_ms"],
+            "total_ms": timings["total_ms"],
+            "citation_valid": result.citation_validation.is_valid,
+            "accepted_citations": len(result.citation_validation.accepted_chunk_ids),
+            "rejected_citations": len(result.citation_validation.rejected_citations),
+        },
+    )
+
+    if result.abstention_reason in ("corpus_unavailable", "retrieval_error"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Legal retrieval service is temporarily unavailable.",
+        )
+
+    return result
 
 
 @router.post("/search", response_model=RetrievalSearchResponse)
@@ -189,6 +303,11 @@ def retrieval_health(
         bns_bm25_loaded=snap["bns_bm25_loaded"],
         vector_enabled=snap["vector_enabled"],
         vector_collection=snap["vector_collection"],
+        constitution_vector_enabled=snap.get("constitution_vector_enabled", False),
+        constitution_vector_collection=snap.get("constitution_vector_collection"),
+        bns_vector_enabled=snap.get("bns_vector_enabled", False),
+        bns_vector_collection=snap.get("bns_vector_collection"),
+        vector_coverage=snap.get("vector_coverage") or {},
         rrf_constant=snap["rrf_constant"],
         reranker=snap["reranker"],
         index_versions=snap["index_versions"],
