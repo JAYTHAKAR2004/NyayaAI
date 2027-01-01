@@ -26,6 +26,8 @@ export interface LegalAnswerRequestDto {
   filters?: LegalAnswerFilters;
   include_related_frameworks?: boolean;
   conversation_id?: string | null;
+  create_conversation?: boolean;
+  client_message_id?: string | null;
 }
 
 export interface VerifiedSourceBlockDto {
@@ -66,7 +68,11 @@ export interface CitationValidationResultDto {
 
 export interface GroundedAnswerResponseDto {
   query_id: string;
+  conversation_id?: string | null;
   question: string;
+  resolved_query?: string | null;
+  detected_language?: string | null;
+  evidence_quality?: string | null;
   status: GroundedAnswerStatus;
   abstained: boolean;
   abstention_reason: string | null;
@@ -149,7 +155,11 @@ export interface CitationValidationResult {
 
 export interface GroundedAnswerResult {
   queryId: string;
+  conversationId: string | null;
   question: string;
+  resolvedQuery: string | null;
+  detectedLanguage: string | null;
+  evidenceQuality: string | null;
   status: GroundedAnswerStatus;
   abstained: boolean;
   abstentionReason: string | null;
@@ -178,10 +188,90 @@ export interface RetrievalHealthStatus {
   indexVersions: Record<string, string | null>;
 }
 
+export interface UnifiedConversationSummaryDto {
+  id: string;
+  module: string;
+  title: string;
+  language: string;
+  linked_complaint_id: string | null;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UnifiedConversationListResponseDto {
+  items: UnifiedConversationSummaryDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface PersistedMessageDto {
+  id: string;
+  role: string;
+  content: string;
+  stage: string | null;
+  is_emergency: boolean;
+  metadata_json: Record<string, unknown> | null;
+  citations: Array<Record<string, unknown>>;
+  created_at: string;
+}
+
+export interface UnifiedConversationDetailDto extends UnifiedConversationSummaryDto {
+  messages: PersistedMessageDto[];
+}
+
+export interface UnifiedConversationSummary {
+  id: string;
+  module: string;
+  title: string;
+  language: string;
+  linkedComplaintId: string | null;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface LegalAssistantMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   timestamp: string;
   result?: GroundedAnswerResult;
+}
+
+export interface SourceRegistryItemDto {
+  source_id: string;
+  source_name: string;
+  issuing_authority: string;
+  official_source_url: string;
+  local_filename: string | null;
+  sha256_checksum: string | null;
+  retrieval_timestamp: string | null;
+  publication_date: string | null;
+  commencement_date: string | null;
+  effective_date: string | null;
+  amendment_version: string;
+  language: string;
+  jurisdiction: string;
+  legal_status: string;
+  supersedes_version: string | null;
+  source_format: string | null;
+  provenance_status: string;
+  legal_review_status: string;
+}
+
+export interface SourceProvisionItemDto {
+  chunk_id: string;
+  source_id: string;
+  corpus: string;
+  provision_type: string;
+  provision_number: string;
+  title: string;
+  part?: string | null;
+  chapter?: string | null;
+  effective_from: string | null;
+  legal_status: string;
+  is_synthetic?: boolean;
+  excerpt: string;
 }

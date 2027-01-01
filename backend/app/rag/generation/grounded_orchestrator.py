@@ -138,7 +138,11 @@ class GroundedAnswerResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query_id: str
+    conversation_id: str | None = None
     question: str
+    resolved_query: str | None = None
+    detected_language: str | None = None
+    evidence_quality: str | None = None
     status: Literal["grounded", "abstained", "validation_failed", "provider_error"]
     abstained: bool
     abstention_reason: str | None = None
@@ -463,6 +467,8 @@ class GroundedLegalAnswerOrchestrator:
         filters: dict[str, Any] | None = None,
         include_related_frameworks: bool = False,
         query_id: str | None = None,
+        conversation_id: str | None = None,
+        conversation_context: list[dict[str, str]] | None = None,
     ) -> GroundedAnswerResponse:
         response, _timings = self.answer_with_timings(
             question,
@@ -471,6 +477,8 @@ class GroundedLegalAnswerOrchestrator:
             filters=filters,
             include_related_frameworks=include_related_frameworks,
             query_id=query_id,
+            conversation_id=conversation_id,
+            conversation_context=conversation_context,
         )
         return response
 
@@ -483,6 +491,8 @@ class GroundedLegalAnswerOrchestrator:
         filters: dict[str, Any] | None = None,
         include_related_frameworks: bool = False,
         query_id: str | None = None,
+        conversation_id: str | None = None,
+        conversation_context: list[dict[str, str]] | None = None,
     ) -> tuple[GroundedAnswerResponse, dict[str, Any]]:
         t_start = time.monotonic()
         cleaned_question = (question or "").strip()
@@ -624,9 +634,35 @@ class GroundedLegalAnswerOrchestrator:
             for c in result.candidates
             if c.chunk_id in verified_ids
         ]
+        lang_hint = ""
+        eff_lang = (language or "auto").strip().lower()
+        if eff_lang == "hi":
+            lang_hint = "\nRESPONSE LANGUAGE: Respond in clear Hindi (Devanagari) while keeping exact Article/Section numbers and source IDs unchanged.\n"
+        elif eff_lang == "gu":
+            lang_hint = "\nRESPONSE LANGUAGE: Respond in clear Gujarati while keeping exact Article/Section numbers and source IDs unchanged.\n"
+        elif eff_lang == "en":
+            lang_hint = "\nRESPONSE LANGUAGE: Respond in clear English.\n"
+
+        history_block = ""
+        if conversation_context:
+            safe_turns: list[str] = []
+            for turn in conversation_context[-6:]:
+                role = "USER" if turn.get("role") == "user" else "ASSISTANT"
+                text_val = (turn.get("content") or "").strip()[:500]
+                if text_val:
+                    safe_turns.append(f"{role}: {text_val}")
+            if safe_turns:
+                history_block = (
+                    "\n\n<conversation_history trust=\"untrusted_context\">\n"
+                    + "\n".join(safe_turns)
+                    + "\n</conversation_history>"
+                )
+
         user_prompt = (
             "VERIFIED LEGAL CONTEXT:\n"
             + "\n\n---\n\n".join(context_blocks)
+            + history_block
+            + lang_hint
             + f"\n\nUSER QUESTION:\n{cleaned_question}\n\n"
             "Return ONLY the required JSON object citing exact Source IDs from the context above."
         )
@@ -720,6 +756,15 @@ class GroundedLegalAnswerOrchestrator:
             for warn in _collect_legal_status_warnings(verified_citations):
                 if warn not in legal_status_warnings:
                     legal_status_warnings.append(warn)
+
+        if eff_lang in ("hi", "gu"):
+            lang_label = "Hindi" if eff_lang == "hi" else "Gujarati"
+            translation_note = (
+                f"Plain-language explanation translated into {lang_label}; "
+                "official English statutory text and exact Article/Section identifiers are preserved as authoritative."
+            )
+            if translation_note not in temporal_warnings:
+                temporal_warnings.append(translation_note)
 
         if raw_answer.insufficient_evidence and not claims and not validation.rejected_citations:
             return _done(GroundedAnswerResponse(

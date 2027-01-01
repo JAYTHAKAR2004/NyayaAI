@@ -21,17 +21,15 @@ export default function DocumentsPage() {
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#D97706]" />
           <div>
             <p className="font-semibold text-[#142B42]">
-              Document Upload &amp; OCR API Not Yet Implemented
+              Document Upload UI Not Yet Connected (Backend M2-04 API Ready)
             </p>
             <p className="mt-1 leading-relaxed text-[#64748B]">
-              The FastAPI backend currently exposes authentication, formal cases
-              (<span className="font-mono">/complaints</span>), Complaint AI chat
-              (<span className="font-mono">/complaints/chat</span>), and
-              Constitution AI (<span className="font-mono">/constitution/*</span>),
-              but does not yet expose{" "}
-              <span className="font-mono">/api/v1/documents</span> upload or
-              OCR extraction routes. Demonstration documents are not shown as
-              uploaded user records.
+              The FastAPI backend exposes authenticated{" "}
+              <span className="font-mono">/api/v1/documents</span> endpoints
+              with AES-256-GCM encryption and isolated OCR/parser sandbox
+              integration (M2-04). However, this frontend upload interface is
+              not yet connected and OCR sidecar deployment is pending approval.
+              Demonstration documents are never shown as uploaded user records.
             </p>
           </div>
         </div>
@@ -55,7 +53,7 @@ export default function DocumentsPage() {
 
         <EmptyState
           icon={<FileText className="h-6 w-6" />}
-          title="No document upload endpoint connected yet"
+          title="Document upload UI not yet connected"
           description="To get structured legal intake and citation grounding today, enter the dates, facts, and key text from your documents directly inside the Legal Complaint Assistant."
           action={
             <Link

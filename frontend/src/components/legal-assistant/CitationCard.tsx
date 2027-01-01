@@ -1,7 +1,21 @@
 "use client";
 
-import { AlertTriangle, BookOpen, CheckCircle2, Gavel, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, BookOpen, CheckCircle2, Gavel, Link2, Loader2, ShieldAlert } from "lucide-react";
+import { legalAnswerService } from "@/services/legalAnswerService";
 import type { VerifiedSourceBlock } from "@/types/legalAnswer";
+
+interface RelatedProvisionItem {
+  chunk_id: string;
+  corpus: string;
+  provision_type: string;
+  provision_number: string;
+  title: string;
+  part?: string | null;
+  chapter?: string | null;
+  commencement_status?: string | null;
+  relationship_basis: string;
+}
 
 interface CitationCardProps {
   source: VerifiedSourceBlock;
@@ -37,6 +51,23 @@ export function CitationCard({ source, index }: CitationCardProps) {
   const shortHash = source.sourceSha256
     ? `${source.sourceSha256.slice(0, 12)}…`
     : null;
+  const [related, setRelated] = useState<RelatedProvisionItem[] | null>(null);
+  const [loadingRelated, setLoadingRelated] = useState(false);
+  const [relatedError, setRelatedError] = useState<string | null>(null);
+  const [showFullHash, setShowFullHash] = useState(false);
+
+  const handleLoadRelated = async () => {
+    if (loadingRelated || related !== null) return;
+    setLoadingRelated(true);
+    setRelatedError(null);
+    const res = await legalAnswerService.getRelatedProvisions(source.chunkId, 5);
+    if (res.ok && res.data) {
+      setRelated(res.data.related);
+    } else {
+      setRelatedError("Related provisions could not be loaded.");
+    }
+    setLoadingRelated(false);
+  };
 
   return (
     <article
@@ -126,10 +157,17 @@ export function CitationCard({ source, index }: CitationCardProps) {
           </dd>
         </div>
         {shortHash && (
-          <div className="truncate sm:col-span-2">
+          <div className="sm:col-span-2">
             <dt className="inline font-medium text-[#64748B]">SHA-256: </dt>
-            <dd className="inline font-mono text-[10px]" title={source.sourceSha256 ?? undefined}>
-              {shortHash}
+            <dd className="inline font-mono text-[10px] break-all">
+              {showFullHash ? source.sourceSha256 : shortHash}{" "}
+              <button
+                type="button"
+                onClick={() => setShowFullHash((prev) => !prev)}
+                className="ml-1 font-sans text-[10px] font-medium text-[#2563EB] hover:underline"
+              >
+                {showFullHash ? "Hide" : "Full"}
+              </button>
             </dd>
           </div>
         )}
@@ -151,6 +189,55 @@ export function CitationCard({ source, index }: CitationCardProps) {
           </pre>
         </details>
       )}
+
+      <div className="mt-2.5 border-t border-[#F1F5F9] pt-2">
+        {related === null ? (
+          <button
+            type="button"
+            onClick={() => void handleLoadRelated()}
+            disabled={loadingRelated}
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#203C56] hover:text-[#142B42] hover:underline disabled:opacity-50"
+          >
+            {loadingRelated ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <Link2 className="h-3 w-3" />
+            )}
+            <span>Explore verified cross-referenced provisions</span>
+          </button>
+        ) : related.length === 0 ? (
+          <p className="text-[11px] text-[#64748B]">
+            No explicit same-corpus cross-references detected in this provision text.
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium text-[#475569]">
+              Explicitly Cross-Referenced Provisions ({related.length}):
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {related.map((item) => (
+                <li
+                  key={item.chunk_id}
+                  title={`Basis: ${item.relationship_basis}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#334155]"
+                >
+                  <span className="font-semibold capitalize">
+                    {item.provision_type} {item.provision_number}
+                  </span>
+                  {item.commencement_status === "not_in_force" && (
+                    <span className="rounded bg-[#FEF2F2] px-1 text-[9px] font-semibold text-[#991B1B]">
+                      [NOT IN FORCE]
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {relatedError && (
+          <p className="mt-1 text-[11px] text-[#991B1B]">{relatedError}</p>
+        )}
+      </div>
     </article>
   );
 }

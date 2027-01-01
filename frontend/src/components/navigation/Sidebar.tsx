@@ -11,6 +11,7 @@ import {
   Briefcase,
   FileText,
   History,
+  Library,
   Settings,
   Sparkles,
   X,
@@ -54,6 +55,7 @@ const NAV_ITEMS = [
   },
   { href: "/cases", label: "My Cases", icon: Briefcase },
   { href: "/documents", label: "Documents", icon: FileText },
+  { href: "/sources", label: "Source Explorer", icon: Library },
   { href: "/history", label: "Chat History", icon: History },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

@@ -15,6 +15,7 @@ const REASON_LABELS: Record<string, string> = {
   insufficient_evidence: "Insufficient Evidence",
   corpus_unavailable: "Legal Corpus Unavailable",
   retrieval_error: "Retrieval Temporarily Unavailable",
+  ambiguous_followup: "Clarification Needed — Multiple Provisions Discussed",
 };
 
 export function AbstentionMessage({ result }: AbstentionMessageProps) {

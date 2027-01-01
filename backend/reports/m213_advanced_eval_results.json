@@ -1,0 +1,94 @@
+{
+  "milestone": "M2-13",
+  "timestamp_utc": "2027-01-01T12:42:39.500650+00:00",
+  "environment": {
+    "python": "3.12.6",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "evaluation_tiers": {
+    "offline_deterministic": {
+      "multilingual_detection_accuracy": 1.0,
+      "multilingual_passed": 4,
+      "multilingual_total": 4,
+      "multilingual_details": [
+        {
+          "query": "What does Article 21 protect?",
+          "detected": "en",
+          "arts": [
+            "21"
+          ],
+          "secs": [],
+          "pass": true
+        },
+        {
+          "query": "अनुच्छेद २१ जीवन और व्यक्तिगत स्वतंत्रता",
+          "detected": "hi",
+          "arts": [
+            "21"
+          ],
+          "secs": [],
+          "pass": true
+        },
+        {
+          "query": "અનુચ્છેદ ૩૨ બંધારણીય ઉપચાર",
+          "detected": "gu",
+          "arts": [
+            "32"
+          ],
+          "secs": [],
+          "pass": true
+        },
+        {
+          "query": "Explain Section 103 BNS हत्या punishment",
+          "detected": "mixed",
+          "arts": [],
+          "secs": [
+            "103"
+          ],
+          "pass": true
+        }
+      ],
+      "followup_resolution_accuracy": 1.0,
+      "followup_passed": 4,
+      "followup_total": 4,
+      "followup_details": [
+        {
+          "query": "What are its important exceptions?",
+          "status": "resolved",
+          "needs_clarification": false,
+          "pass": true
+        },
+        {
+          "query": "Explain its applicability.",
+          "status": "needs_clarification",
+          "needs_clarification": true,
+          "pass": true
+        },
+        {
+          "query": "Explain its applicability.",
+          "status": "no_prior_context",
+          "needs_clarification": true,
+          "pass": true
+        },
+        {
+          "query": "What is Article 14?",
+          "status": "explicit",
+          "needs_clarification": false,
+          "pass": true
+        }
+      ],
+      "ipc_missing_source_abstention": true
+    },
+    "mocked_llm": {
+      "suite": "backend/tests/test_m213_advanced_legal_ai.py",
+      "note": "Executed separately via pytest; zero live Gemini calls."
+    },
+    "live_provider": {
+      "status": "NOT_RUN",
+      "reason": "Live Gemini API calls are not authorized in M2-13."
+    }
+  },
+  "m207_bm25_baseline_reference": {
+    "source": "m207_hybrid_rag_eval_results.json"
+  }
+}

@@ -68,6 +68,41 @@ _LLM_RATE_LIMITED_PREFIXES = (
 _MAX_INSPECTED_BODY_BYTES = 8192
 _MAX_INSPECTED_ASGI_MESSAGES = 64
 
+_ALLOWED_CORS_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+_ALLOWED_CORS_HEADERS = [
+    "Authorization",
+    "Content-Type",
+    "Idempotency-Key",
+    "X-Correlation-ID",
+    "Accept",
+    "Origin",
+]
+_EXPOSED_CORS_HEADERS = ["X-Correlation-ID", "Retry-After"]
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach baseline HTTP security headers across all FastAPI responses."""
+
+    def __init__(self, app, *, enable_hsts: bool = False):
+        super().__init__(app)
+        self.enable_hsts = bool(enable_hsts)
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        if self.enable_hsts:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        return response
+
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Middleware enforcing IP, login-account, and verified-user limits via a RateLimitStore."""
@@ -660,13 +695,20 @@ def create_app(
     application.state.document_metrics = document_metrics
     application.state.parser_client = active_parser
 
-    # Configure CORS
+    # Configure CORS with explicit method/header allowlists
     application.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=_ALLOWED_CORS_METHODS,
+        allow_headers=_ALLOWED_CORS_HEADERS,
+        expose_headers=_EXPOSED_CORS_HEADERS,
+    )
+
+    # Add baseline HTTP security response headers
+    application.add_middleware(
+        SecurityHeadersMiddleware,
+        enable_hsts=is_production,
     )
 
     # Add rate limiting middleware (disabled in test environment)

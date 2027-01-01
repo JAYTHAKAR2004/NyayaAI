@@ -155,8 +155,8 @@ export async function request<T>(
     const error: ApiErrorResponse = {
       status: 0,
       message: isAbort
-        ? `Request to ${API_BASE_URL} timed out after ${Math.round(timeoutMs / 1000)}s.`
-        : `Unable to connect to the NyayaAI backend at ${API_BASE_URL}. Please ensure the FastAPI server is running.`,
+        ? `Request to the NyayaAI backend service timed out after ${Math.round(timeoutMs / 1000)}s.`
+        : "Unable to connect to the NyayaAI backend service. Please ensure the FastAPI server is running.",
       isNetworkError: true,
       endpoint,
     };

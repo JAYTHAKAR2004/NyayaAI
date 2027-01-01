@@ -9,6 +9,12 @@ import type {
   LegalAnswerRequestDto,
   RetrievalHealthResponseDto,
   RetrievalHealthStatus,
+  SourceProvisionItemDto,
+  SourceRegistryItemDto,
+  UnifiedConversationDetailDto,
+  UnifiedConversationListResponseDto,
+  UnifiedConversationSummary,
+  UnifiedConversationSummaryDto,
   VerifiedSourceBlock,
   VerifiedSourceBlockDto,
 } from "@/types/legalAnswer";
@@ -25,6 +31,8 @@ export interface AskLegalAnswerPayload {
   filters?: LegalAnswerFilters;
   includeRelatedFrameworks?: boolean;
   conversationId?: string | null;
+  createConversation?: boolean;
+  clientMessageId?: string | null;
 }
 
 function mapSourceBlock(dto: VerifiedSourceBlockDto): VerifiedSourceBlock {
@@ -56,7 +64,11 @@ export function mapGroundedAnswerResponse(
 ): GroundedAnswerResult {
   return {
     queryId: dto.query_id,
+    conversationId: dto.conversation_id ?? null,
     question: dto.question,
+    resolvedQuery: dto.resolved_query ?? null,
+    detectedLanguage: dto.detected_language ?? null,
+    evidenceQuality: dto.evidence_quality ?? null,
     status: dto.status,
     abstained: Boolean(dto.abstained),
     abstentionReason: dto.abstention_reason ?? null,
@@ -213,6 +225,8 @@ export function buildLegalAnswerRequest(
     ...(Object.keys(mergedFilters).length > 0 ? { filters: mergedFilters } : {}),
     include_related_frameworks: Boolean(payload.includeRelatedFrameworks),
     ...(conversationId ? { conversation_id: conversationId } : {}),
+    ...(payload.createConversation ? { create_conversation: true } : {}),
+    ...(payload.clientMessageId ? { client_message_id: payload.clientMessageId } : {}),
   };
 
   return { body };
@@ -247,4 +261,136 @@ export const legalAnswerService = {
     }
     return { ok: true, data: mapRetrievalHealthResponse(res.data) };
   },
+
+  async listConversations(
+    moduleFilter?: "assistant" | "constitution" | "complaint",
+    limit = 50,
+    offset = 0
+  ): Promise<ApiResult<{ items: UnifiedConversationSummary[]; total: number }>> {
+    const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (moduleFilter) qs.set("module", moduleFilter);
+    const res = await apiClient.get<UnifiedConversationListResponseDto>(
+      `/conversations?${qs.toString()}`
+    );
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error };
+    }
+    return {
+      ok: true,
+      data: {
+        items: res.data.items.map(mapConversationSummary),
+        total: res.data.total,
+      },
+    };
+  },
+
+  async createConversation(payload: {
+    title: string;
+    module?: "assistant" | "constitution" | "complaint";
+    language?: "en" | "hi" | "gu";
+  }): Promise<ApiResult<UnifiedConversationSummary>> {
+    const res = await apiClient.post<UnifiedConversationSummaryDto>("/conversations", {
+      title: payload.title.trim(),
+      module: payload.module ?? "assistant",
+      language: payload.language ?? "en",
+    });
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error };
+    }
+    return { ok: true, data: mapConversationSummary(res.data) };
+  },
+
+  async getConversation(
+    conversationId: string
+  ): Promise<ApiResult<UnifiedConversationDetailDto>> {
+    return apiClient.get<UnifiedConversationDetailDto>(`/conversations/${conversationId}`);
+  },
+
+  async renameConversation(
+    conversationId: string,
+    title: string
+  ): Promise<ApiResult<UnifiedConversationSummary>> {
+    const res = await apiClient.patch<UnifiedConversationSummaryDto>(
+      `/conversations/${conversationId}`,
+      { title: title.trim() }
+    );
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error };
+    }
+    return { ok: true, data: mapConversationSummary(res.data) };
+  },
+
+  async deleteConversation(conversationId: string): Promise<ApiResult<void>> {
+    return apiClient.delete<void>(`/conversations/${conversationId}`);
+  },
+
+  async getRelatedProvisions(
+    chunkId: string,
+    topK = 5
+  ): Promise<
+    ApiResult<{
+      source_chunk_id: string;
+      corpus: string;
+      related: Array<{
+        chunk_id: string;
+        corpus: string;
+        provision_type: string;
+        provision_number: string;
+        title: string;
+        part?: string | null;
+        chapter?: string | null;
+        commencement_status?: string | null;
+        relationship_basis: string;
+      }>;
+    }>
+  > {
+    const qs = new URLSearchParams({ chunk_id: chunkId, top_k: String(topK) });
+    return apiClient.get(`/retrieval/related-provisions?${qs.toString()}`);
+  },
+
+  async listSources(): Promise<ApiResult<{ sources: SourceRegistryItemDto[]; total: number }>> {
+    return apiClient.get("/sources");
+  },
+
+  async getSourceDetail(sourceId: string): Promise<ApiResult<SourceRegistryItemDto>> {
+    return apiClient.get(`/sources/${encodeURIComponent(sourceId)}`);
+  },
+
+  async listSourceProvisions(
+    sourceId: string,
+    params?: { q?: string; limit?: number; offset?: number }
+  ): Promise<
+    ApiResult<{
+      source_id: string;
+      total: number;
+      limit: number;
+      offset: number;
+      items: SourceProvisionItemDto[];
+    }>
+  > {
+    const qs = new URLSearchParams();
+    if (params?.q?.trim()) qs.set("q", params.q.trim());
+    qs.set("limit", String(params?.limit ?? 20));
+    qs.set("offset", String(params?.offset ?? 0));
+    return apiClient.get(`/sources/${encodeURIComponent(sourceId)}/provisions?${qs.toString()}`);
+  },
+
+  async getCitationDetail(citationId: string): Promise<ApiResult<Record<string, unknown>>> {
+    return apiClient.get(`/citations/${encodeURIComponent(citationId)}`);
+  },
 };
+
+function mapConversationSummary(
+  dto: UnifiedConversationSummaryDto
+): UnifiedConversationSummary {
+  return {
+    id: dto.id,
+    module: dto.module,
+    title: dto.title,
+    language: dto.language,
+    linkedComplaintId: dto.linked_complaint_id,
+    messageCount: dto.message_count,
+    createdAt: dto.created_at,
+    updatedAt: dto.updated_at,
+  };
+}
