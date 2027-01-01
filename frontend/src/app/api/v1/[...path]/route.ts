@@ -32,6 +32,19 @@ async function proxyRequest(
   if (incomingContentType) {
     headers.set("content-type", incomingContentType);
   }
+  const incomingCorrId = req.headers.get("x-correlation-id")?.trim();
+  if (incomingCorrId && /^[A-Za-z0-9._-]{1,64}$/.test(incomingCorrId)) {
+    headers.set("x-correlation-id", incomingCorrId);
+  }
+  const incomingIdempotencyKey = req.headers.get("idempotency-key")?.trim();
+  if (
+    incomingIdempotencyKey &&
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
+      incomingIdempotencyKey
+    )
+  ) {
+    headers.set("idempotency-key", incomingIdempotencyKey);
+  }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -54,11 +67,12 @@ async function proxyRequest(
     });
 
     if (backendRes.status === 204) {
-      const noContentRes = new NextResponse(null, { status: 204 });
-      if (backendRes.status === 204 && !token) {
-        return noContentRes;
+      const noContentHeaders = new Headers();
+      const correlationId204 = backendRes.headers.get("x-correlation-id");
+      if (correlationId204) {
+        noContentHeaders.set("x-correlation-id", correlationId204);
       }
-      return noContentRes;
+      return new NextResponse(null, { status: 204, headers: noContentHeaders });
     }
 
     const resBody = await backendRes.arrayBuffer();

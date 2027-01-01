@@ -11,7 +11,9 @@ const SAFE_HOST_HEADER_RE =
 
 export function getBackendApiBaseUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+    process.env.BACKEND_INTERNAL_API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:8000/api/v1"
   ).replace(/\/+$/, "");
 }
 

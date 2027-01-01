@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, Globe, Library, ShieldAlert } from "lucide-react";
 import { AbstentionMessage } from "./AbstentionMessage";
 import { CitationCard } from "./CitationCard";
 import { LegalWarning } from "./LegalWarning";
@@ -46,11 +47,44 @@ export function AssistantAnswerMessage({ result }: AssistantAnswerMessageProps) 
           <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium uppercase text-[#475569]">
             {result.lawFramework}
           </span>
+          {result.evidenceQuality && (
+            <span className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#334155]">
+              {result.evidenceQuality}
+            </span>
+          )}
+          {result.detectedLanguage && (
+            <span className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#475569]">
+              <Globe className="h-3 w-3" />
+              {result.detectedLanguage === "hi"
+                ? "Hindi"
+                : result.detectedLanguage === "gu"
+                  ? "Gujarati"
+                  : result.detectedLanguage === "mixed"
+                    ? "Mixed"
+                    : "English"}
+            </span>
+          )}
         </div>
-        <span className="font-mono text-[10px] text-[#94A3B8]">
-          {result.retrievalMode}
-        </span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/sources"
+            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#203C56] hover:underline"
+          >
+            <Library className="h-3 w-3" />
+            Sources
+          </Link>
+          <span className="font-mono text-[10px] text-[#94A3B8]">
+            {result.retrievalMode}
+          </span>
+        </div>
       </div>
+
+      {result.resolvedQuery && (
+        <p className="rounded-lg border border-[#E2E8F0] bg-[#FAF8F2] px-3 py-1.5 text-[11px] text-[#475569]">
+          <span className="font-semibold text-[#142B42]">Follow-up context resolved:</span>{" "}
+          {result.resolvedQuery}
+        </p>
+      )}
 
       {/* Plain-language AI explanation (explicitly labeled as AI explanation, not verbatim law) */}
       <div>

@@ -280,7 +280,7 @@ export interface LegalCase {
 export interface ConversationSummary {
   id: string;
   title: string;
-  module: "complaint" | "constitution";
+  module: "complaint" | "constitution" | "assistant";
   language?: SupportedLanguage;
   updatedAt: string;
   createdAt?: string;

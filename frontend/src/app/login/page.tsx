@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { DisclaimerBanner } from "@/components/common/DisclaimerBanner";
 import { useAuth } from "@/context/AuthContext";
-import { API_BASE_URL } from "@/services/api";
 
 type AuthMode = "login" | "register";
 
@@ -236,7 +235,7 @@ function LoginFormContent() {
       <div className="mt-5 flex items-start gap-2 rounded-lg border border-[#E7E2D6] bg-[#FAF8F2] p-3 text-[11px] text-[#64748B]">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A]" />
         <p className="leading-relaxed">
-          Authenticates against FastAPI (<span className="font-mono">{API_BASE_URL}</span>). Tokens are kept out of browser <span className="font-mono">localStorage</span> using a server-managed <span className="font-mono">HttpOnly</span> cookie proxy.
+          Authenticates through the server-side API proxy. Tokens are kept out of browser <span className="font-mono">localStorage</span> using a server-managed <span className="font-mono">HttpOnly</span> cookie.
         </p>
       </div>
     </div>

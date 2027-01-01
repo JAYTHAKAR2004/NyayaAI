@@ -352,3 +352,71 @@ test("SSR rendering verifies Constitution, BNS [NOT IN FORCE], abstention, warni
   const loadHtml = renderToStaticMarkup(createElement(ChatLoading));
   assert.match(loadHtml, /Searching verified legal sources/);
 });
+
+test("legalAnswerService conversation CRUD maps list, create, rename, and delete cleanly", async () => {
+  const convId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  const calls: Array<{ url: string; method: string; body?: string }> = [];
+  const restore = installFetchMock(async (url, init) => {
+    calls.push({ url, method: init?.method ?? "GET", body: init?.body ? String(init.body) : undefined });
+    if (init?.method === "DELETE") {
+      return new Response(null, { status: 204 });
+    }
+    if (url.includes("/conversations?")) {
+      return new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: convId,
+              module: "assistant",
+              title: "Article 21 Notes",
+              language: "en",
+              linked_complaint_id: null,
+              message_count: 2,
+              created_at: "2026-12-31T10:00:00Z",
+              updated_at: "2026-12-31T10:05:00Z",
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        id: convId,
+        module: "assistant",
+        title: "Renamed Title",
+        language: "en",
+        linked_complaint_id: null,
+        message_count: 2,
+        created_at: "2026-12-31T10:00:00Z",
+        updated_at: "2026-12-31T10:06:00Z",
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  });
+
+  try {
+    const listed = await legalAnswerService.listConversations("assistant");
+    assert.equal(listed.ok, true);
+    assert.equal(listed.data?.total, 1);
+    assert.equal(listed.data?.items[0].messageCount, 2);
+
+    const created = await legalAnswerService.createConversation({ title: "  New  " });
+    assert.equal(created.ok, true);
+    assert.equal(JSON.parse(calls[1].body ?? "{}").title, "New");
+
+    const renamed = await legalAnswerService.renameConversation(convId, "  Renamed Title  ");
+    assert.equal(renamed.ok, true);
+    assert.equal(renamed.data?.title, "Renamed Title");
+    assert.equal(calls[2].method, "PATCH");
+
+    const deleted = await legalAnswerService.deleteConversation(convId);
+    assert.equal(deleted.ok, true);
+    assert.equal(calls[3].method, "DELETE");
+  } finally {
+    restore();
+  }
+});

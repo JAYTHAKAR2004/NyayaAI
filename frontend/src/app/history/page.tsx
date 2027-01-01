@@ -6,11 +6,12 @@ import {
   Search,
   MessageSquareText,
   BookOpen,
+  Sparkles,
+  Trash2,
   Clock,
   ArrowRight,
   RefreshCw,
   AlertCircle,
-  Info,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -19,7 +20,8 @@ import { DisclaimerBanner } from "@/components/common/DisclaimerBanner";
 import { useAuth } from "@/context/AuthContext";
 import { complaintService } from "@/services/complaintService";
 import { constitutionService } from "@/services/constitutionService";
-import { ConversationSummary } from "@/types";
+import { legalAnswerService } from "@/services/legalAnswerService";
+import { ConversationSummary, SupportedLanguage } from "@/types";
 
 export default function HistoryPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -28,19 +30,38 @@ export default function HistoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [moduleFilter, setModuleFilter] = useState<
-    "All" | "complaint" | "constitution"
+    "All" | "assistant" | "complaint" | "constitution"
   >("All");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [complaintRes, constitutionRes] = await Promise.all([
+    const [assistantRes, complaintRes, constitutionRes] = await Promise.all([
+      legalAnswerService.listConversations("assistant", 100, 0),
       complaintService.listConversations(),
       constitutionService.listConversations(),
     ]);
 
     const errors: string[] = [];
     const combined: ConversationSummary[] = [];
+
+    if (assistantRes.ok && assistantRes.data) {
+      combined.push(
+        ...assistantRes.data.items.map((c) => ({
+          id: c.id,
+          title: c.title,
+          module: "assistant" as const,
+          language: c.language as SupportedLanguage,
+          updatedAt: c.updatedAt,
+          createdAt: c.createdAt,
+          preview: `${c.messageCount} persisted message(s)`,
+          messageCount: c.messageCount,
+        }))
+      );
+    } else if (assistantRes.error) {
+      errors.push(assistantRes.error.message);
+    }
 
     if (complaintRes.ok && complaintRes.data) {
       combined.push(...complaintRes.data);
@@ -61,11 +82,23 @@ export default function HistoryPage() {
     setLoading(false);
   }, []);
 
+  const handleDeleteConversation = async (id: string) => {
+    const res = await legalAnswerService.deleteConversation(id);
+    if (res.ok) {
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      setConfirmDeleteId(null);
+    } else {
+      setError(res.error?.message || "Failed to delete conversation.");
+      setConfirmDeleteId(null);
+    }
+  };
+
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
     let active = true;
     const fetchInitial = async () => {
-      const [complaintRes, constitutionRes] = await Promise.all([
+      const [assistantRes, complaintRes, constitutionRes] = await Promise.all([
+        legalAnswerService.listConversations("assistant", 100, 0),
         complaintService.listConversations(),
         constitutionService.listConversations(),
       ]);
@@ -73,6 +106,23 @@ export default function HistoryPage() {
 
       const errors: string[] = [];
       const combined: ConversationSummary[] = [];
+
+      if (assistantRes.ok && assistantRes.data) {
+        combined.push(
+          ...assistantRes.data.items.map((c) => ({
+            id: c.id,
+            title: c.title,
+            module: "assistant" as const,
+            language: c.language as SupportedLanguage,
+            updatedAt: c.updatedAt,
+            createdAt: c.createdAt,
+            preview: `${c.messageCount} persisted message(s)`,
+            messageCount: c.messageCount,
+          }))
+        );
+      } else if (assistantRes.error) {
+        errors.push(assistantRes.error.message);
+      }
 
       if (complaintRes.ok && complaintRes.data) {
         combined.push(...complaintRes.data);
@@ -143,6 +193,7 @@ export default function HistoryPage() {
             {(
               [
                 { value: "All", label: "All Sessions" },
+                { value: "assistant", label: "Legal Assistant" },
                 { value: "complaint", label: "Complaint AI" },
                 { value: "constitution", label: "Constitution AI" },
               ] as const
@@ -151,11 +202,10 @@ export default function HistoryPage() {
                 key={tab.value}
                 type="button"
                 onClick={() => setModuleFilter(tab.value)}
-                className={`rounded-lg px-3 py-1.5 transition-colors ${
-                  moduleFilter === tab.value
+                className={`rounded-lg px-3 py-1.5 transition-colors ${moduleFilter === tab.value
                     ? "bg-white font-semibold text-[#142B42] shadow-2xs"
                     : "text-[#64748B] hover:text-[#172B3A]"
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -196,9 +246,11 @@ export default function HistoryPage() {
           <div className="space-y-3">
             {filtered.map((conv) => {
               const targetHref =
-                conv.module === "constitution"
-                  ? `/constitution?conversationId=${conv.id}`
-                  : `/complaint?conversationId=${conv.id}`;
+                conv.module === "assistant"
+                  ? `/assistant?conversation=${conv.id}`
+                  : conv.module === "constitution"
+                    ? `/constitution?conversationId=${conv.id}`
+                    : `/complaint?conversationId=${conv.id}`;
 
               return (
                 <div
@@ -207,13 +259,16 @@ export default function HistoryPage() {
                 >
                   <div className="flex min-w-0 items-start gap-3.5">
                     <div
-                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E7E2D6] ${
-                        conv.module === "constitution"
-                          ? "bg-[#FAF8F2] text-[#8C7042]"
-                          : "bg-[#F7F9FC] text-[#142B42]"
-                      }`}
+                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E7E2D6] ${conv.module === "assistant"
+                          ? "bg-[#142B42] text-[#D4BE90]"
+                          : conv.module === "constitution"
+                            ? "bg-[#FAF8F2] text-[#8C7042]"
+                            : "bg-[#F7F9FC] text-[#142B42]"
+                        }`}
                     >
-                      {conv.module === "constitution" ? (
+                      {conv.module === "assistant" ? (
+                        <Sparkles className="h-5 w-5" />
+                      ) : conv.module === "constitution" ? (
                         <BookOpen className="h-5 w-5" />
                       ) : (
                         <MessageSquareText className="h-5 w-5" />
@@ -225,9 +280,11 @@ export default function HistoryPage() {
                           {conv.title}
                         </h2>
                         <span className="rounded-md border border-[#E2E8F0] bg-[#F7F9FC] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#203C56]">
-                          {conv.module === "constitution"
-                            ? "Constitution Tutor"
-                            : "Complaint Assistant"}
+                          {conv.module === "assistant"
+                            ? "Legal Assistant"
+                            : conv.module === "constitution"
+                              ? "Constitution Tutor"
+                              : "Complaint Assistant"}
                         </span>
                         {conv.language && (
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-[#64748B]">
@@ -246,6 +303,34 @@ export default function HistoryPage() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    {confirmDeleteId === conv.id ? (
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteConversation(conv.id)}
+                          className="rounded-lg bg-[#DC2626] px-2.5 py-1.5 font-semibold text-white hover:bg-[#B91C1C]"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-medium text-[#334155]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(conv.id)}
+                        aria-label={`Delete ${conv.title}`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#64748B] hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    )}
                     <Link
                       href={targetHref}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#142B42] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#203C56]"
@@ -259,15 +344,6 @@ export default function HistoryPage() {
             })}
           </div>
         )}
-
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-3.5 text-xs text-[#64748B]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C7042]" />
-          <p>
-            Individual conversation deletion endpoints are not yet exposed on
-            the FastAPI backend, so conversation deletion is omitted here rather
-            than simulated locally.
-          </p>
-        </div>
 
         <DisclaimerBanner compact />
       </div>

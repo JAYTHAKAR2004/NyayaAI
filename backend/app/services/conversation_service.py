@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.complaint import Complaint
@@ -18,7 +18,7 @@ from app.models.conversation import (
 )
 from app.services.rag_service import StructuredCitation
 
-VALID_CONVERSATION_MODULES = frozenset({"complaint", "constitution"})
+VALID_CONVERSATION_MODULES = frozenset({"complaint", "constitution", "assistant"})
 VALID_CONVERSATION_LANGUAGES = frozenset({"en", "hi", "gu"})
 VALID_MESSAGE_ROLES = frozenset({"user", "assistant", "system"})
 
@@ -226,6 +226,98 @@ class ConversationService:
             .limit(max(1, min(int(limit), 200)))
         )
         return list(db.scalars(stmt).all())
+
+    @staticmethod
+    def list_user_conversations_with_counts(
+        db: Session,
+        *,
+        user_id: uuid.UUID | str,
+        module: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[tuple[Conversation, int]], int]:
+        """Return paginated user-owned conversations with message counts in aggregate queries (no N+1)."""
+        uid = _require_uuid(user_id)
+        count_stmt = select(func.count(Conversation.id)).where(Conversation.user_id == uid)
+        base_filter = [Conversation.user_id == uid]
+        if module is not None:
+            norm_mod = _normalize_module(module)
+            base_filter.append(Conversation.module == norm_mod)
+            count_stmt = count_stmt.where(Conversation.module == norm_mod)
+
+        total = int(db.scalar(count_stmt) or 0)
+        msg_counts_sq = (
+            select(
+                Message.conversation_id.label("conv_id"),
+                func.count(Message.id).label("msg_count"),
+            )
+            .where(Message.user_id == uid)
+            .group_by(Message.conversation_id)
+            .subquery()
+        )
+        stmt = (
+            select(Conversation, func.coalesce(msg_counts_sq.c.msg_count, 0))
+            .outerjoin(msg_counts_sq, Conversation.id == msg_counts_sq.c.conv_id)
+            .where(*base_filter)
+            .order_by(Conversation.updated_at.desc(), Conversation.created_at.desc())
+            .offset(max(0, int(offset)))
+            .limit(max(1, min(int(limit), 200)))
+        )
+        rows = [(row[0], int(row[1])) for row in db.execute(stmt).all()]
+        return rows, total
+
+    @staticmethod
+    def rename_user_conversation(
+        db: Session,
+        *,
+        conversation_id: uuid.UUID | str,
+        user_id: uuid.UUID | str,
+        title: str,
+    ) -> Conversation:
+        uid = _require_uuid(user_id)
+        clean_title = (title or "").strip()
+        if not clean_title:
+            raise ConversationValidationError("Conversation title must not be empty.")
+        try:
+            conversation = ConversationService.get_user_conversation(
+                db,
+                conversation_id=conversation_id,
+                user_id=uid,
+            )
+            conversation.title = clean_title[:255]
+            conversation.updated_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(conversation)
+            return conversation
+        except Exception:
+            db.rollback()
+            raise
+
+    @staticmethod
+    def has_assistant_turn_for_client_message_id(
+        db: Session,
+        *,
+        conversation_id: uuid.UUID | str,
+        user_id: uuid.UUID | str,
+        client_message_id: str,
+    ) -> bool:
+        """Check whether an assistant turn with the given idempotency key already exists."""
+        clean_key = (client_message_id or "").strip()
+        if not clean_key:
+            return False
+        cid = _require_uuid(conversation_id)
+        uid = _require_uuid(user_id)
+        msgs = db.scalars(
+            select(Message.metadata_json).where(
+                Message.conversation_id == cid,
+                Message.user_id == uid,
+                Message.role == "assistant",
+            )
+        ).all()
+        for meta in msgs:
+            if isinstance(meta, dict) and meta.get("client_message_id") == clean_key:
+                return True
+        return False
 
     @staticmethod
     def get_user_conversation(

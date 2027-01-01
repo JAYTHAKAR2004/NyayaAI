@@ -49,7 +49,7 @@ export default function DashboardPage() {
       setBackendStatus("error");
       setBackendMessage(
         res.error?.message ||
-          "Cannot reach the FastAPI health endpoint. Verify the backend server on port 8000."
+          "Cannot reach the FastAPI health endpoint. Verify the backend server is running and reachable."
       );
     }
   }, []);
@@ -184,8 +184,8 @@ export default function DashboardPage() {
           />
           <DashboardCard
             title="Documents & OCR"
-            value="Pending"
-            subtitle="Backend upload API not yet built"
+            value="API Ready"
+            subtitle="Backend M2-04 built; UI upload pending"
             icon={<FileText className="h-4 w-4" />}
           />
         </div>
@@ -376,13 +376,14 @@ export default function DashboardPage() {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8C7042]" />
           <div>
             <p className="font-semibold text-[#142B42]">
-              Document Upload &amp; OCR Endpoint Pending
+              Document Upload UI Not Yet Connected
             </p>
             <p className="mt-0.5 leading-relaxed">
               The FastAPI <span className="font-mono">/api/v1/documents</span>{" "}
-              and OCR pipeline endpoints are not implemented in this release.
-              Include critical dates, facts, and text directly in your
-              complaint messages rather than relying on file attachments.
+              backend API (M2-04) is implemented with AES-256-GCM encryption and
+              sandboxed OCR support, but the frontend upload workflow is not yet
+              wired to this page. Include critical dates, facts, and text
+              directly in your complaint messages for now.
             </p>
           </div>
         </section>

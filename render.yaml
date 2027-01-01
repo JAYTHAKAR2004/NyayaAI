@@ -1,0 +1,125 @@
+# NyayaAI — Render Blueprint DRAFT (M2-15 Audit & Preparation)
+# WARNING: DO NOT APPLY OR CREATE PAID RESOURCES WITHOUT EXPLICIT OWNER APPROVAL.
+#
+# Notes:
+# - `autoDeployTrigger: off` prevents accidental deploys on Git push.
+# - No `databases:` or `keyvalue:` blocks are declared here so applying this file
+#   cannot silently provision paid Render Postgres or Key Value instances.
+# - All sensitive variables use `sync: false` (entered manually in Render Dashboard
+#   or secret manager; NEVER committed to Git).
+# - Production `ENVIRONMENT=production` fails closed unless ALL of these are set:
+#   JWT_SECRET_KEY (>=32 chars, high entropy), BACKEND_CORS_ORIGINS (HTTPS only,
+#   no localhost/wildcard), RATE_LIMIT_BACKEND=redis, REDIS_URL (rediss:// TLS),
+#   DOCUMENT_ENCRYPTION_ENABLED=true, DOCUMENT_ENCRYPTION_KEY (32-byte key),
+#   PARSER_BACKEND=sidecar, PARSER_SIDECAR_URL, PARSER_SIDECAR_TOKEN (>=32 chars).
+# - See docs/M2-15-RENDER-BLUEPRINT.md and docs/M2-15-CHROMADB-DEPLOYMENT-PLAN.md.
+
+services:
+  - type: web
+    name: nyayaai-backend
+    runtime: python
+    # Select region after owner confirmation (must match Postgres/Redis/Chroma/Sidecar):
+    # region: singapore  # or oregon / frankfurt (lowest latency to India: singapore)
+    region: singapore
+    # Paid plan required for always-on + Persistent Disk + Private Network services:
+    plan: starter
+    branch: feature/redis-rate-limiter
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --log-level info
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: off
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: ENVIRONMENT
+        value: production
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: RATE_LIMIT_BACKEND
+        value: redis
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL_NAME
+        value: gemini-3.8-flash
+      - key: RAG_ENABLE_V2_VECTOR_RETRIEVAL
+        value: "false"
+      - key: CHROMA_V2_COLLECTION
+        value: nyayaai_constitution_v2
+      - key: DOCUMENT_ENCRYPTION_ENABLED
+        value: "true"
+      - key: PARSER_BACKEND
+        value: sidecar
+      # Manual secret / environment entries (never commit values):
+      - key: BACKEND_CORS_ORIGINS
+        sync: false # JSON array of approved HTTPS Vercel origin(s), e.g. ["https://<app>.vercel.app"]
+      - key: DATABASE_URL
+        sync: false # Use postgresql+psycopg://... with sslmode=require
+      - key: REDIS_URL
+        sync: false # MUST use rediss:// TLS URL in ENVIRONMENT=production
+      - key: JWT_SECRET_KEY
+        sync: false # >=32-char CSPRNG secret
+      - key: GOOGLE_API_KEY
+        sync: false # Gemini API key (NOT GEMINI_API_KEY)
+      - key: DOCUMENT_ENCRYPTION_KEY
+        sync: false # 32-byte AES-256-GCM key (64-char hex or URL-safe base64)
+      - key: PARSER_SIDECAR_URL
+        sync: false # Internal URL, e.g. http://nyayaai-parser-sandbox:8090
+      - key: PARSER_SIDECAR_TOKEN
+        sync: false # >=32-char shared token matching NYAYA_PARSER_SIDECAR_TOKEN on sidecar
+      - key: CHROMA_HOST
+        sync: false # Private hostname (e.g. nyayaai-chromadb) once ChromaDB is deployed
+      - key: CHROMA_PORT
+        sync: false # Internal port (e.g. 8000)
+
+# --- REFERENCE ONLY (COMMENTED OUT — DO NOT UNCOMMENT WITHOUT APPROVAL) ---
+#
+#   - type: pserv
+#     name: nyayaai-parser-sandbox
+#     runtime: docker
+#     region: singapore
+#     plan: starter  # Check current Render pricing before enabling
+#     dockerfilePath: ./infrastructure/parser-sandbox/Dockerfile
+#     dockerContext: .
+#     dockerCommand: python -I /app/sidecar_server.py
+#     autoDeployTrigger: off
+#     envVars:
+#       - key: NYAYA_PARSER_SIDECAR_HOST
+#         value: 0.0.0.0
+#       - key: NYAYA_PARSER_SIDECAR_PORT
+#         value: "8090"
+#       - key: NYAYA_PARSER_SIDECAR_TOKEN
+#         sync: false
+#
+#   - type: pserv
+#     name: nyayaai-chromadb
+#     runtime: image
+#     image:
+#       url: docker.io/chromadb/chroma@sha256:19dd87334f64383b2d386cd4216b5331044642f62688e8397c12da4e38bec990
+#     region: singapore
+#     plan: starter  # Persistent disk required — NEVER use ephemeral storage!
+#     autoDeployTrigger: off
+#     envVars:
+#       - key: IS_PERSISTENT
+#         value: "TRUE"
+#     disk:
+#       name: nyayaai-chroma-data
+#       mountPath: /data
+#       sizeGB: 5
+#
+# databases:
+#   - name: nyayaai-postgres
+#     databaseName: nyayaai_db
+#     region: singapore
+#     plan: basic-256mb  # Paid tier recommended; Free expires in 30 days w/ no backups
+#
+#   # Render Key Value (Redis/Valkey-compatible):
+#   # NOTE: Render internal URL uses redis:// while config.py requires rediss:// in prod.
+#   # Prefer managed TLS Redis (rediss://) OR Render external TLS URL with IP allowlist.
+#   # - type: keyvalue
+#   #   name: nyayaai-redis
+#   #   region: singapore
+#   #   plan: starter
+#   #   maxmemoryPolicy: noeviction
