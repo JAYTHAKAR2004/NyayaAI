@@ -1,4 +1,7 @@
 # NyayaAI — Render Blueprint DRAFT (M2-15 Audit & Preparation)
+# STATUS (M2-16): PAUSED — Decision: Local full-stack operation (no paid cloud hosting).
+# Historical Note: Previous Render startup failed because required env vars
+# `JWT_SECRET_KEY` and `DATABASE_URL` were not configured on Render.
 # WARNING: DO NOT APPLY OR CREATE PAID RESOURCES WITHOUT EXPLICIT OWNER APPROVAL.
 #
 # Notes:
